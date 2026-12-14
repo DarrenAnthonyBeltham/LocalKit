@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CssAnimator from '../../tools/css-animator/CssAnimator';
+---
+
+<BaseLayout
+  title="CSS, Tailwind & Framer Motion Animation Generator — LocalKit"
+  description="Visually craft multi-stop CSS keyframe animations on a Swiss utilitarian timeline with an interactive cubic-bezier editor and 14 UI presets. Export Raw CSS, Tailwind v3/v4, or Framer Motion with prefers-reduced-motion."
+  fullWidth={true}
+>
+  <div class="mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
+    <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+      CSS &amp; Tailwind Animation Studio
+    </h1>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Multi-stop timeline • Cubic-bezier editor • CSS, Tailwind v3/v4 &amp; Framer Motion
+    </p>
+  </div>
+  <CssAnimator client:load />
+</BaseLayout>

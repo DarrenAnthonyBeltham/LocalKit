@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PdfMerger from '../../tools/pdf-merger/PdfMerger';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit PDF Merger, Splitter & Organizer',
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Web',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Merge PDFs, mix JPG and PNG images as A4 pages, reorder thumbnails, multi-select bulk rotate or extract, undo/redo, edit PDF metadata, watermark, and export to PDF or 2x DPI PNG ZIP 100% locally in your browser.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are my PDF files uploaded to a server?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. All thumbnail rendering, image-to-A4 conversion, page reordering, merging, watermarking, metadata editing, and ZIP packaging run locally inside your browser with zero server uploads.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I mix JPG or PNG images with PDF pages?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Drop JPG or PNG images alongside PDF files and LocalKit converts each image into a centered A4 page that you can reorder, rotate, watermark, and merge with your PDF pages.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is included in the Free tier vs Pro?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'The Free tier merges, mixes images, reorders, multi-select bulk edits, undoes/redoes, edits PDF metadata, splits to PDF ZIP, and exports 2x DPI PNG ZIPs for up to 3 source files. Pro unlocks unlimited files, diagonal or tiled text watermarks, bottom-center page numbers, and custom page-range PDF extraction.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title="Private PDF Merger, Splitter & Organizer — LocalKit"
+  description="Merge PDFs, mix JPG/PNG images as A4 pages, visually reorder thumbnails, bulk edit, undo/redo, edit metadata, watermark, and export to PDF or 2x PNG ZIP completely offline in your browser."
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+
+  <div class="mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
+    <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">PDF Merger, Splitter &amp; Organizer</h1>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      PDF + JPG/PNG • Drag reorder • Shift-select • ⌘Z history • 2x PNG ZIP
+    </p>
+  </div>
+
+  <PdfMerger client:load />
+
+  <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">100% Client-Side Privacy</h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Sensitive contracts, tax forms, scanned receipts, and personal records never leave your device. LocalKit renders low-memory page thumbnails lazily in a browser Web Worker and compiles output PDFs, 2x DPI PNGs, and ZIP archives directly in local memory.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-3 space-y-3 text-sm">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Are my PDFs uploaded anywhere?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Never. Zero bytes are transmitted over the network when organizing, merging, watermarking, or rasterizing pages to PNG.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">How do Images-to-PDF and 2x PNG ZIP work?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Drop JPG or PNG files alongside PDFs to embed them as centered A4 pages, or export all/selected pages at 2x DPI into a single PNG ZIP archive.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Why can&apos;t an encrypted PDF be opened?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Password-protected PDFs require decryption before pages can be copied. Unlock the PDF first, then drop it in to organize.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

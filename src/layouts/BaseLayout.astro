@@ -1,0 +1,188 @@
+---
+import '../styles/global.css';
+import CommandPalette from '../components/layout/CommandPalette';
+import ProModal from '../components/layout/ProModal';
+
+interface Props {
+  title: string;
+  description: string;
+  fullWidth?: boolean;
+}
+
+const { title, description, fullWidth } = Astro.props;
+const currentPath = Astro.url.pathname;
+const normalizedPath = currentPath.replace(/\/+$/, '') || '/';
+const useWideLayout = fullWidth ?? normalizedPath.startsWith('/tools/');
+
+const navLinks = [
+  { href: '/tools/image-compressor', label: 'Images' },
+  { href: '/tools/pdf-merger', label: 'PDF' },
+  { href: '/tools/invoice-generator', label: 'Invoice' },
+  { href: '/tools/ats-resume', label: 'Resume' },
+  { href: '/tools/css-animator', label: 'Animator' },
+];
+---
+
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fafafa" />
+    <script is:inline>
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem('localkit_theme');
+        } catch {}
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = stored === 'dark' || (!stored && prefersDark);
+        document.documentElement.classList.toggle('dark', isDark);
+        var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+        if (schemeMeta) {
+          schemeMeta.setAttribute('content', stored === 'dark' || stored === 'light' ? stored : 'light dark');
+        }
+        var themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) {
+          themeMeta.setAttribute('content', isDark ? '#09090b' : '#fafafa');
+        }
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen bg-[#FAFAFA] text-zinc-950 dark:bg-[#09090B] dark:text-zinc-100 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950">
+    <header class="no-print sticky top-0 z-40 h-12 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-[#FAFAFA]/90 dark:bg-[#09090B]/90 backdrop-blur-md">
+      <div class="mx-auto flex h-full w-full max-w-[1600px] items-center justify-between gap-2 px-3 sm:px-5">
+        <div class="flex min-w-0 items-center gap-3">
+          <a
+            href="/"
+            class="flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight text-zinc-950 dark:text-white"
+          >
+            <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-zinc-950 text-[11px] font-mono font-semibold text-white dark:bg-white dark:text-zinc-950">
+              LK
+            </span>
+            <span>LocalKit</span>
+          </a>
+
+          <span class="hidden lg:block h-4 w-px bg-zinc-200/80 dark:bg-zinc-800/80" aria-hidden="true"></span>
+
+          <nav class="hidden lg:flex items-center gap-0.5" aria-label="Workspaces">
+            {navLinks.map((link) => {
+              const isActive = normalizedPath === link.href;
+              return (
+                <a
+                  href={link.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  class:list={[
+                    'inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors',
+                    isActive
+                      ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
+                      : 'text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-zinc-100',
+                  ]}
+                >
+                  {isActive && (
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 dark:bg-emerald-600" aria-hidden="true"></span>
+                  )}
+                  <span>{link.label}</span>
+                </a>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-1.5">
+          <span class="hidden md:inline-flex h-7 items-center gap-1.5 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] px-2 text-[11px] font-mono tabular-readout text-zinc-600 dark:text-zinc-400">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+            <span>Local • 0B sent</span>
+          </span>
+
+          <button
+            type="button"
+            onclick="window.dispatchEvent(new CustomEvent('open-command-palette'))"
+            class="inline-flex h-7 items-center gap-1.5 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] px-2 text-xs text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-950 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-white"
+            aria-label="Open command palette"
+          >
+            <span class="hidden sm:inline">Search</span>
+            <kbd class="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">⌘K</kbd>
+          </button>
+
+          <button
+            type="button"
+            onclick="window.dispatchEvent(new CustomEvent('toggle-theme'))"
+            class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-950 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-white"
+            aria-label="Toggle color theme"
+          >
+            <svg class="hidden h-3.5 w-3.5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" />
+              <path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" />
+              <path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+            <svg class="block h-3.5 w-3.5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+
+          <button
+            id="header-pro-btn"
+            type="button"
+            onclick="window.dispatchEvent(new CustomEvent('open-pro-modal'))"
+            class="inline-flex h-7 items-center gap-1.5 rounded-md bg-zinc-950 px-2.5 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+          >
+            <span id="header-pro-dot" class="hidden h-1.5 w-1.5 rounded-full bg-emerald-400 dark:bg-emerald-600" aria-hidden="true"></span>
+            <span id="header-pro-label">Pro</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main
+      class:list={[
+        'mx-auto w-full',
+        useWideLayout ? 'max-w-[1600px] px-3 py-4 sm:px-5 sm:py-5' : 'max-w-6xl px-4 py-8 sm:px-6 sm:py-10',
+      ]}
+    >
+      <slot />
+    </main>
+
+    <CommandPalette client:load />
+    <ProModal client:load />
+
+    <script is:inline>
+      (function () {
+        function syncProButton() {
+          var label = document.getElementById('header-pro-label');
+          var dot = document.getElementById('header-pro-dot');
+          if (!label || !dot) return;
+          var isPro = false;
+          try {
+            var raw = localStorage.getItem('localkit_pro_license');
+            if (raw) {
+              var parsed = JSON.parse(raw);
+              isPro = Boolean(parsed && parsed.isPro);
+            }
+          } catch {}
+          label.textContent = isPro ? 'Pro Active' : 'Pro';
+          dot.classList.toggle('hidden', !isPro);
+        }
+        syncProButton();
+        window.addEventListener('pro-status-changed', syncProButton);
+      })();
+    </script>
+  </body>
+</html>

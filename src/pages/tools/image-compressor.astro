@@ -1,0 +1,110 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ImageCompressor from '../../tools/image-compressor/ImageCompressor';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Image Compressor & Converter',
+  applicationCategory: 'MultimediaApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Compress JPG, quantize PNG with UPNG, hit exact KB target sizes, crop OG/Square presets, generate Favicon Pack ZIPs, inspect with a 200% zoom loupe, and strip EXIF metadata locally in a Web Worker.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are my images uploaded to a server?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Every image is decoded, quantized, resized, and inspected locally inside your browser using a dedicated Web Worker and OffscreenCanvas with automatic Canvas fallback.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How does Target File Size (KB) mode work?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'In Target KB mode, the Web Worker runs a binary search over encoder quality for JPEG and WebP, or over UPNG color palettes for PNG, automatically finding the highest visual quality that fits beneath your byte budget.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is EXIF and GPS metadata removed on export?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. LocalKit inspects source JPEG/PNG/WebP headers locally for transparency and strips all EXIF, GPS, XMP, and text metadata chunks when re-encoding the output file.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title="Private Image Compressor & Converter — LocalKit"
+  description="Compress JPG, quantize PNG with UPNG, hit exact KB targets, export Favicon Packs, inspect at 200% zoom, and strip EXIF metadata locally in your browser."
+>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+
+  <div class="mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
+    <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+      Image Compressor & Converter
+    </h1>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Web Worker JPG • UPNG PNG • WebP • Target KB • 200% Loupe • Paste ⌘V
+    </p>
+  </div>
+
+  <ImageCompressor client:load />
+
+  <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+    <div>
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">
+        100% Local Web Worker Workbench
+      </h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Decoding, smart cover cropping, binary-search target size optimization, UPNG palette quantization, and Favicon Pack generation execute off the main thread in your browser. Zero bytes leave your device, and all EXIF and GPS headers are stripped on export.
+      </p>
+    </div>
+
+    <div class="space-y-4">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">
+        Frequently Asked Questions
+      </h2>
+      <div>
+        <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+          Are my images uploaded to a server?
+        </h3>
+        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          Never. All compression happens strictly inside browser memory, with automatic cleanup of object URLs and decoded image bitmaps.
+        </p>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+          How does Target KB mode hit exact file size budgets?
+        </h3>
+        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          The worker binary-searches encoder quality for JPEG and WebP, or UPNG palette color counts for PNG, selecting the sharpest output that stays under your KB ceiling.
+        </p>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+          What does LocalKit Pro unlock?
+        </h3>
+        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          Pro removes the 3-image batch limit and unlocks WebP conversion, custom Max Width resizing, and one-click bulk ZIP archives.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
