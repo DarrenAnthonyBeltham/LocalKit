@@ -1,0 +1,110 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import VCardQrWorkbench from '../../tools/vcard-qr/VCardQrWorkbench';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit vCard & QR Contact Card Generator',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Generate offline vCard 3.0 contact QR codes, digital business card previews, .vcf files, PNG/SVG QR exports, WCAG contrast-checked custom palettes, center logo overlays, and print-ready multi-card PDF sheets.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Is my contact information uploaded to any server?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. All vCard 3.0 encoding, QR matrix generation, logo compositing, and multi-card PDF rendering execute 100% locally in your browser with zero network uploads.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Do the generated QR codes work offline on iOS and Android?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. The QR code embeds the complete RFC 2426 vCard 3.0 payload directly inside the matrix, so any phone camera can save your contact even without an internet connection.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Why does adding a center logo increase error correction?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Covering the center of a QR code obscures data modules. Switching to Level H (30% redundancy) ensures smartphones still decode the vCard reliably.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title="Offline vCard & QR Contact Card Generator — LocalKit"
+  description="Create scannable vCard 3.0 QR contact cards offline in your browser. Export .vcf, PNG, and SVG free, or customize colors, center logos, and multi-card print PDF sheets."
+  fullWidth={true}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+
+  <div class="no-print mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
+    <div class="flex items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        vCard &amp; QR Contact Card
+      </h1>
+      <span class="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+        vCard 3.0 • Offline Matrix
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Live digital card • .vcf, PNG &amp; SVG export • Print-ready PDF sheet
+    </p>
+  </div>
+
+  <VCardQrWorkbench client:load />
+
+  <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Static Offline Contact QR Codes
+      </h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Unlike dynamic link-shortener QR services that expire or track scans, LocalKit encodes your full vCard 3.0 contact block directly inside the QR symbol. Your phone numbers, email, and links never touch a remote server and never stop working.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Frequently Asked Questions
+      </h2>
+      <dl class="mt-3 space-y-3 text-sm">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">
+            Which devices support vCard 3.0 QR scanning?
+          </dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            iOS Camera, Android Camera, and desktop QR readers natively recognize standard vCard 3.0 payloads and prompt to add the contact directly into the address book.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">
+            What contrast ratio should custom QR colors maintain?
+          </dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Aim for at least 4.5:1 WCAG contrast (7.0:1+ AAA recommended) with darker foreground modules on a lighter background for fast scanning under dim lighting.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

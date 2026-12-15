@@ -3,6 +3,7 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   Check,
   Download,
@@ -22,6 +23,7 @@ import {
 import { DropOverlay, InspectorSection } from '../../components/ui/StudioControls';
 import { getProStatus, openProModal } from '../../lib/license';
 import { deleteRecord, listRecords, saveRecord, type SavedRecord } from '../../lib/storage';
+import { stageHandoffPayload } from '../../lib/transfer';
 import { lintBullet, lintResumeBullets, MAX_BULLET_CHARS } from './bulletLinter';
 import { analyzeJobMatch, appendSkillToResume } from './keywords';
 import ResumePaperStage, { type StageViewMode } from './ResumePaperStage';
@@ -150,6 +152,7 @@ export default function AtsResume() {
   const [jobDesc, setJobDesc] = useState('');
   const [versions, setVersions] = useState<SavedRecord[]>([]);
   const [isExportingDocx, setIsExportingDocx] = useState(false);
+  const [isStagingCoverLetter, setIsStagingCoverLetter] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
@@ -482,6 +485,38 @@ export default function AtsResume() {
       setErrorMessage('Failed to generate .docx file. Please check your resume content and try again.');
     } finally {
       setIsExportingDocx(false);
+    }
+  }
+
+  async function handleGenerateCoverLetter() {
+    setErrorMessage(null);
+    setIsStagingCoverLetter(true);
+    try {
+      const emailMatch = resume.contact.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+      const phoneMatch = resume.contact.match(/\+?\d[\d\s().-]{6,}\d/);
+      const skillsArray = resume.skills
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const targetRole = resume.experience.find((entry) => entry.role.trim())?.role.trim() || undefined;
+
+      await stageHandoffPayload(
+        'resume-to-cover-letter',
+        'cover-letter',
+        {
+          fullName: resume.fullName.trim() || 'Alex Morgan',
+          email: emailMatch ? emailMatch[0] : undefined,
+          phone: phoneMatch ? phoneMatch[0].trim() : undefined,
+          summary: resume.summary.trim() || undefined,
+          skills: skillsArray.length > 0 ? skillsArray : undefined,
+          targetRole,
+        },
+        'ats-resume'
+      );
+      window.location.href = '/tools/cover-letter';
+    } catch {
+      setErrorMessage('Could not stage resume data for the Cover Letter Builder.');
+      setIsStagingCoverLetter(false);
     }
   }
 
@@ -1152,6 +1187,21 @@ export default function AtsResume() {
               <span>{isPro ? 'Save' : 'Save (Pro)'}</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={handleGenerateCoverLetter}
+            disabled={isStagingCoverLetter}
+            className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111113] px-3 text-xs font-medium text-zinc-900 transition-colors hover:border-zinc-400 hover:bg-zinc-100 disabled:opacity-60 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
+          >
+            {isStagingCoverLetter ? (
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+            ) : (
+              <FileText className="h-3.5 w-3.5 shrink-0" />
+            )}
+            <span>{isStagingCoverLetter ? 'Preparing Cover Letter...' : 'Generate Cover Letter'}</span>
+            {!isStagingCoverLetter && <ArrowRight className="h-3.5 w-3.5 shrink-0" />}
+          </button>
         </div>
 
         {errorMessage && (

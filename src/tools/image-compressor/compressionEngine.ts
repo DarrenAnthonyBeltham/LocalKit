@@ -1,4 +1,5 @@
 import UPNG from 'upng-js';
+import { compressToTargetSize } from '../../lib/target-compress';
 import {
   PNG_PALETTE_LADDER,
   buildOutputName,
@@ -96,51 +97,19 @@ async function encodeLossyTargetSizeMain(
   format: 'image/jpeg' | 'image/webp',
   targetBytes: number
 ): Promise<{ blob: Blob; quality: number; targetMet: boolean; iterations: number }> {
-  let low = 0.05;
-  let high = 0.98;
-  let bestBlob: Blob | null = null;
-  let bestQuality = low;
-  let smallestBlob: Blob | null = null;
-  let smallestQuality = low;
-  let iterations = 0;
-
-  for (let step = 0; step < 8; step += 1) {
-    const mid = Number(((low + high) / 2).toFixed(3));
-    const blob = await canvasToBlobAsync(canvas, format, mid);
-    iterations += 1;
-
-    if (!smallestBlob || blob.size < smallestBlob.size) {
-      smallestBlob = blob;
-      smallestQuality = mid;
-    }
-
-    if (blob.size <= targetBytes) {
-      bestBlob = blob;
-      bestQuality = mid;
-      low = mid;
-    } else {
-      high = mid;
-    }
-
-    if (high - low < 0.015) break;
-  }
-
-  if (bestBlob) {
-    return { blob: bestBlob, quality: bestQuality, targetMet: true, iterations };
-  }
-
-  const minBlob = await canvasToBlobAsync(canvas, format, 0.05);
-  iterations += 1;
-  if (!smallestBlob || minBlob.size < smallestBlob.size) {
-    smallestBlob = minBlob;
-    smallestQuality = 0.05;
-  }
+  const result = await compressToTargetSize({
+    maxBytes: targetBytes,
+    minQuality: 0.05,
+    maxQuality: 0.95,
+    maxIterations: 7,
+    renderAtQuality: (quality) => canvasToBlobAsync(canvas, format, quality),
+  });
 
   return {
-    blob: smallestBlob,
-    quality: smallestQuality,
-    targetMet: smallestBlob.size <= targetBytes,
-    iterations,
+    blob: result.blob,
+    quality: result.quality,
+    targetMet: result.metTarget,
+    iterations: result.iterations,
   };
 }
 

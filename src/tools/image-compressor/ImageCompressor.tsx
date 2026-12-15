@@ -24,10 +24,12 @@ import {
   SliderField,
 } from '../../components/ui/StudioControls';
 import { getProStatus, openProModal } from '../../lib/license';
+import { subscribeLaunchFiles } from '../../lib/launch-queue';
 import { consumeTransferFiles, stageTransferBlob } from '../../lib/transfer';
 import BeforeAfterSlider from './BeforeAfterSlider';
 import { CompressionEngine } from './compressionEngine';
 import { createFaviconPackZip } from './faviconPack';
+import IdPhotoStudio from './IdPhotoStudio';
 import MetadataCard from './MetadataCard';
 import { inspectImageMetadata } from './metadataInspector';
 import { generateSampleImageFile } from './sampleGenerator';
@@ -104,9 +106,13 @@ function normalizeClipboardFile(file: File, index: number): File {
   return new File([file], name, { type: file.type || 'image/png' });
 }
 
-type IntakeSource = 'picker' | 'drop' | 'paste' | 'sample' | 'transfer';
+type StudioMode = 'compress' | 'id-photo';
+
+type IntakeSource = 'picker' | 'drop' | 'paste' | 'sample' | 'transfer' | 'launch';
 
 export default function ImageCompressor() {
+  const [studioMode, setStudioMode] = useState<StudioMode>('compress');
+  const [idExternalFile, setIdExternalFile] = useState<{ file: File; seq: number } | null>(null);
   const [isPro, setIsPro] = useState(false);
   const [items, setItems] = useState<ImageItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -124,6 +130,8 @@ export default function ImageCompressor() {
   const [errorBanner, setErrorBanner] = useState<string>('');
   const [statusNotice, setStatusNotice] = useState<string>('');
 
+  const studioModeRef = useRef<StudioMode>('compress');
+  const idExternalSeqRef = useRef(0);
   const engineRef = useRef<CompressionEngine | null>(null);
   const itemsRef = useRef<ImageItem[]>([]);
   const processingRef = useRef(false);
@@ -134,13 +142,18 @@ export default function ImageCompressor() {
   );
 
   itemsRef.current = items;
+  studioModeRef.current = studioMode;
 
   useEffect(() => {
     engineRef.current = new CompressionEngine();
     setIsPro(getProStatus().isPro);
     const onProChange = () => setIsPro(getProStatus().isPro);
     window.addEventListener('pro-status-changed', onProChange);
+    const unsubscribeLaunch = subscribeLaunchFiles((files) => {
+      void handleFilesRef.current(files, 'launch');
+    });
     return () => {
+      unsubscribeLaunch();
       window.removeEventListener('pro-status-changed', onProChange);
       engineRef.current?.dispose();
       engineRef.current = null;
@@ -252,6 +265,12 @@ export default function ImageCompressor() {
       return;
     }
 
+    if (studioModeRef.current === 'id-photo') {
+      idExternalSeqRef.current += 1;
+      setIdExternalFile({ file: validImages[0], seq: idExternalSeqRef.current });
+      return;
+    }
+
     if (!isPro && itemsRef.current.length + validImages.length > FREE_BATCH_LIMIT) {
       setErrorBanner(
         `Free tier supports up to ${FREE_BATCH_LIMIT} images per batch. Remove existing items or unlock Pro for unlimited batches.`
@@ -322,6 +341,10 @@ export default function ImageCompressor() {
         } else if (source === 'transfer') {
           setStatusNotice(
             `Loaded ${created.length} transferred ${created.length === 1 ? 'image' : 'images'} into workbench.`
+          );
+        } else if (source === 'launch') {
+          setStatusNotice(
+            `Opened ${created.length} ${created.length === 1 ? 'image' : 'images'} from OS file launch.`
           );
         } else if (source === 'sample') {
           setStatusNotice('Loaded 1600 × 1066 procedural calibration specimen.');
@@ -503,7 +526,13 @@ export default function ImageCompressor() {
         items.findIndex((entry) => entry.id === item.id)
       );
       const filename = resolveItemName(item, idx);
-      await stageTransferBlob('invoice-logo', item.compressedBlob, filename, 'image-compressor');
+      await stageTransferBlob(
+        'invoice-logo',
+        item.compressedBlob,
+        filename,
+        'image-compressor',
+        'image-to-logo'
+      );
       window.location.href = '/tools/invoice-generator';
     } catch {
       setErrorBanner('Could not stage image for Invoice Generator. Please try again.');
@@ -567,14 +596,67 @@ export default function ImageCompressor() {
 
   return (
     <div className="relative">
+      <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-1.5">
+        <div
+          role="radiogroup"
+          aria-label="Photo studio mode"
+          className="inline-flex w-full sm:w-auto items-center gap-1 rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] p-0.5"
+        >
+          <button
+            type="button"
+            role="radio"
+            aria-checked={studioMode === 'compress'}
+            onClick={() => setStudioMode('compress')}
+            className={`flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              studioMode === 'compress'
+                ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
+                : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
+            }`}
+          >
+            Compress &amp; Resize
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={studioMode === 'id-photo'}
+            onClick={() => setStudioMode('id-photo')}
+            className={`flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              studioMode === 'id-photo'
+                ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
+                : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
+            }`}
+          >
+            ID / Passport Photo
+          </button>
+        </div>
+
+        <span className="hidden md:inline-block px-2 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+          {studioMode === 'compress'
+            ? 'Web Worker Compression • UPNG • Target KB'
+            : '300 DPI Cropper • Official Presets • 4×6 Print Sheet'}
+        </span>
+      </div>
+
       <DropOverlay
         disabled={processing}
         onDropFiles={(files) => {
           void processIncomingFiles(files, 'drop');
         }}
-        title="Drop images into workbench"
-        subtitle="JPG, PNG, WebP, GIF, or AVIF • Processed locally in Web Worker"
-        acceptLabel="Local Web Worker + UPNG • 0B uploaded"
+        title={
+          studioMode === 'id-photo'
+            ? 'Drop portrait photo into ID Studio'
+            : 'Drop images into workbench'
+        }
+        subtitle={
+          studioMode === 'id-photo'
+            ? 'JPG, PNG, WebP, GIF, or AVIF • Cropped locally in browser'
+            : 'JPG, PNG, WebP, GIF, or AVIF • Processed locally in Web Worker'
+        }
+        acceptLabel={
+          studioMode === 'id-photo'
+            ? 'Local 300 DPI ID Studio • 0B uploaded'
+            : 'Local Web Worker + UPNG • 0B uploaded'
+        }
       />
 
       <input
@@ -592,6 +674,9 @@ export default function ImageCompressor() {
         }}
       />
 
+      {studioMode === 'id-photo' ? (
+        <IdPhotoStudio queueItems={items} externalFile={idExternalFile} />
+      ) : (
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <aside
           aria-label="Compression inspector"
@@ -719,7 +804,7 @@ export default function ImageCompressor() {
                   <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
                     {format === 'image/png'
                       ? 'Binary-searches UPNG palette sizes (8–256 colors) to fit under target.'
-                      : 'Runs 8-pass binary search on encoder quality inside Web Worker.'}
+                      : 'Runs binary search on encoder quality inside Web Worker.'}
                   </p>
                 </div>
               )}
@@ -1135,6 +1220,7 @@ export default function ImageCompressor() {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

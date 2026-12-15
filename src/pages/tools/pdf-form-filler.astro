@@ -1,0 +1,102 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import FormFillerWorkbench from '../../tools/pdf-form-filler/FormFillerWorkbench';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit PDF Form Filler',
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Detect fillable AcroForm fields, checkboxes, radio groups, and flat lines in PDF application forms, type answers, check or uncheck boxes, sign, and export a flattened PDF 100% locally.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How does PDF field auto-detection work?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'LocalKit reads native AcroForm widgets (text inputs, checkboxes, radio buttons, dropdowns) directly from the PDF and automatically scans flat PDF pages for colon labels, fill lines, and square checkboxes so you can click and fill them in place.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Are my job applications or personal PDF forms uploaded anywhere?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Never. All PDF rendering, field detection, auto-fill profile storage, signature drawing, and PDF flattening run strictly inside your browser with zero server uploads.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What does flattening the filled PDF do?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Flattening bakes your typed text, checkmarks, and signatures permanently into the PDF page content so every PDF viewer renders them consistently without accidental edits.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title="PDF Application Form Filler & Checkbox Detector — LocalKit"
+  description="Fill PDF job applications, tax forms, and intake sheets locally in your browser. Auto-detects text inputs and checkboxes, supports click-to-check boxes, auto-fill, signatures, and PDF flattening."
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+
+  <div class="mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
+    <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+      PDF Form Filler &amp; Field Detector
+    </h1>
+    <p class="text-xs text-zinc-500 dark:text-zinc-400">
+      Auto-detects AcroForm &amp; flat fields • Click to type, check boxes, sign &amp; flatten locally
+    </p>
+  </div>
+
+  <FormFillerWorkbench client:load />
+
+  <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight">100% Client-Side Form Filling</h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Job applications, HR onboarding packets, and intake forms contain sensitive personal data. LocalKit detects interactive PDF fields and flat checkboxes directly in browser memory and compiles the finished PDF locally with zero uploads.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight">Frequently Asked Questions</h2>
+      <dl class="mt-3 space-y-3 text-sm">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Can I check and uncheck boxes directly on the form?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Click any detected checkbox or radio option directly on the PDF stage or in the left field inspector to toggle it on or off.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">What if my PDF has no fillable AcroForm fields?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            LocalKit automatically scans flat PDFs for drawn checkboxes, colon labels, and fill lines, and lets you place custom text, checkboxes, dates, or signatures anywhere with one click.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">How does Quick Auto-Fill work?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Save your name, email, phone, location, role, and portfolio locally once, then click Auto-Fill Matching Fields to populate empty fields across any application form.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,110 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PayCalculatorWorkbench from '../../tools/pay-calculator/PayCalculatorWorkbench';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Gross-to-Net Take-Home Pay Calculator',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Calculate gross-to-net take-home pay locally in USD, IDR, EUR, GBP, or SGD across annual, monthly, and hourly bases with overtime multipliers, pre-tax and post-tax deductions, rate conversion tables, Offer A vs B comparison, and CSV export.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Does the pay calculator send my salary or offer details to a server?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. All compensation math, offer comparisons, and CSV exports run 100% locally in your browser. Inputs are saved only to localStorage on your device.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How are pre-tax and post-tax deductions applied?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Pre-tax retirement or pension deductions are subtracted from total gross pay before applying the effective tax rate. Post-tax deductions such as health insurance or fixed monthly items are subtracted after tax.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is included in LocalKit Pro for the Pay Calculator?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Free users get full gross-to-net breakdowns, multi-currency conversion, overtime math, and proportional visualizations. LocalKit Pro unlocks Offer A vs Offer B side-by-side comparison with exact annual and monthly net deltas and 1-click CSV breakdown export.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title="Free Gross-to-Net Take-Home Pay Calculator — LocalKit"
+  description="Convert annual, monthly, or hourly pay into net take-home compensation across USD, IDR, EUR, GBP, and SGD with overtime, pre/post-tax deductions, offer comparison, and CSV export."
+  fullWidth={true}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+
+  <div class="mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
+    <div class="flex items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Take-Home Pay Calculator
+      </h1>
+      <span class="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+        Gross-to-Net • Multi-Currency
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Annual / Monthly / Hourly • Overtime 1.5x–2x • Pre/Post-Tax • Offer A vs B
+    </p>
+  </div>
+
+  <PayCalculatorWorkbench client:load />
+
+  <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Private Compensation Modeling
+      </h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Job offers, contractor rates, tax assumptions, and benefit deductions remain completely private in your browser. Model base salary or hourly wages across five currencies with instant rate conversions down to your effective net hourly rate.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Frequently Asked Questions
+      </h2>
+      <dl class="mt-3 space-y-3 text-sm">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">
+            How is effective hourly net pay calculated?
+          </dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Annual net pay is divided by your total annual working hours, combining regular weekly hours across working weeks per year plus monthly overtime hours.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">
+            Can I compare a salaried offer against an hourly contract?
+          </dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. With LocalKit Pro, Offer A and Offer B maintain independent input bases, schedules, overtime rules, and deductions while computing exact annual and monthly net deltas.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

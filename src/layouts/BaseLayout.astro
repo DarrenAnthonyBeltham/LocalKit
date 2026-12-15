@@ -2,6 +2,11 @@
 import '../styles/global.css';
 import CommandPalette from '../components/layout/CommandPalette';
 import ProModal from '../components/layout/ProModal';
+import {
+  TOOL_CATEGORIES,
+  getToolByPath,
+  getToolsByCategory,
+} from '../lib/tools-registry';
 
 interface Props {
   title: string;
@@ -13,14 +18,7 @@ const { title, description, fullWidth } = Astro.props;
 const currentPath = Astro.url.pathname;
 const normalizedPath = currentPath.replace(/\/+$/, '') || '/';
 const useWideLayout = fullWidth ?? normalizedPath.startsWith('/tools/');
-
-const navLinks = [
-  { href: '/tools/image-compressor', label: 'Images' },
-  { href: '/tools/pdf-merger', label: 'PDF' },
-  { href: '/tools/invoice-generator', label: 'Invoice' },
-  { href: '/tools/ats-resume', label: 'Resume' },
-  { href: '/tools/css-animator', label: 'Animator' },
-];
+const activeTool = getToolByPath(normalizedPath);
 ---
 
 <!doctype html>
@@ -63,7 +61,7 @@ const navLinks = [
   <body class="min-h-screen bg-[#FAFAFA] text-zinc-950 dark:bg-[#09090B] dark:text-zinc-100 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950">
     <header class="no-print sticky top-0 z-40 h-12 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-[#FAFAFA]/90 dark:bg-[#09090B]/90 backdrop-blur-md">
       <div class="mx-auto flex h-full w-full max-w-[1600px] items-center justify-between gap-2 px-3 sm:px-5">
-        <div class="flex min-w-0 items-center gap-3">
+        <div class="flex min-w-0 items-center gap-2.5">
           <a
             href="/"
             class="flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight text-zinc-950 dark:text-white"
@@ -74,27 +72,99 @@ const navLinks = [
             <span>LocalKit</span>
           </a>
 
+          {activeTool && (
+            <div class="flex min-w-0 items-center gap-2">
+              <span class="h-4 w-px shrink-0 bg-zinc-200/80 dark:bg-zinc-800/80" aria-hidden="true"></span>
+              <span class="inline-flex max-w-[120px] sm:max-w-[180px] items-center gap-1.5 truncate rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] px-2 py-0.5 text-xs font-medium text-zinc-950 dark:text-white">
+                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                <span class="truncate">{activeTool.shortName}</span>
+              </span>
+            </div>
+          )}
+
           <span class="hidden lg:block h-4 w-px bg-zinc-200/80 dark:bg-zinc-800/80" aria-hidden="true"></span>
 
-          <nav class="hidden lg:flex items-center gap-0.5" aria-label="Workspaces">
-            {navLinks.map((link) => {
-              const isActive = normalizedPath === link.href;
+          <nav class="hidden lg:flex items-center gap-0.5" aria-label="Workspace categories">
+            {TOOL_CATEGORIES.map((category) => {
+              const tools = getToolsByCategory(category.id);
+              const hasActiveTool = activeTool?.category === category.id;
+              const popoverId = `nav-cat-${category.id}`;
               return (
-                <a
-                  href={link.href}
-                  aria-current={isActive ? 'page' : undefined}
-                  class:list={[
-                    'inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors',
-                    isActive
-                      ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
-                      : 'text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-zinc-100',
-                  ]}
-                >
-                  {isActive && (
-                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 dark:bg-emerald-600" aria-hidden="true"></span>
-                  )}
-                  <span>{link.label}</span>
-                </a>
+                <div class="relative">
+                  <button
+                    type="button"
+                    popovertarget={popoverId}
+                    popovertargetaction="toggle"
+                    aria-controls={popoverId}
+                    aria-expanded="false"
+                    class:list={[
+                      'nav-category-trigger inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors',
+                      hasActiveTool
+                        ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
+                        : 'text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-zinc-100',
+                    ]}
+                  >
+                    <span>{category.label}</span>
+                    <svg class="h-3 w-3 opacity-65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+
+                  <div
+                    id={popoverId}
+                    popover="auto"
+                    class="nav-category-popover w-72 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-1.5 text-zinc-950 dark:text-zinc-100 shadow-xl"
+                  >
+                    <div class="flex items-center justify-between px-2.5 py-1.5">
+                      <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                        {category.label}
+                      </span>
+                      <span class="font-mono text-[10px] tabular-readout text-zinc-400 dark:text-zinc-500">
+                        {tools.length} {tools.length === 1 ? 'tool' : 'tools'}
+                      </span>
+                    </div>
+
+                    {tools.length > 0 ? (
+                      <ul class="space-y-0.5">
+                        {tools.map((tool) => {
+                          const isCurrent = normalizedPath === tool.href;
+                          return (
+                            <li>
+                              <a
+                                href={tool.href}
+                                aria-current={isCurrent ? 'page' : undefined}
+                                class:list={[
+                                  'flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors',
+                                  isCurrent
+                                    ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
+                                    : 'text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800/80 dark:hover:text-white',
+                                ]}
+                              >
+                                <span class="min-w-0 truncate font-medium">{tool.name}</span>
+                                {tool.shortcut && (
+                                  <kbd
+                                    class:list={[
+                                      'inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded border px-1 font-mono text-[10px] tabular-readout',
+                                      isCurrent
+                                        ? 'border-zinc-700 bg-zinc-900 text-zinc-200 dark:border-zinc-300 dark:bg-zinc-100 dark:text-zinc-800'
+                                        : 'border-zinc-200/80 bg-zinc-50 text-zinc-500 dark:border-zinc-800/80 dark:bg-[#09090B] dark:text-zinc-400',
+                                    ]}
+                                  >
+                                    {tool.shortcut}
+                                  </kbd>
+                                )}
+                              </a>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : (
+                      <p class="px-2.5 py-3 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                        Coming soon — {category.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
               );
             })}
           </nav>
@@ -147,6 +217,89 @@ const navLinks = [
             <span id="header-pro-dot" class="hidden h-1.5 w-1.5 rounded-full bg-emerald-400 dark:bg-emerald-600" aria-hidden="true"></span>
             <span id="header-pro-label">Pro</span>
           </button>
+
+          <div class="lg:hidden">
+            <button
+              type="button"
+              popovertarget="mobile-nav-menu"
+              popovertargetaction="toggle"
+              aria-controls="mobile-nav-menu"
+              aria-expanded="false"
+              aria-label="Open workspace menu"
+              class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-950 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-white"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" x2="20" y1="6" y2="6" />
+                <line x1="4" x2="20" y1="12" y2="12" />
+                <line x1="4" x2="20" y1="18" y2="18" />
+              </svg>
+            </button>
+
+            <nav
+              id="mobile-nav-menu"
+              popover="auto"
+              aria-label="Mobile workspaces"
+              class="mobile-nav-popover max-h-[80dvh] w-[min(88dvw,22rem)] overflow-y-auto rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-2.5 text-zinc-950 dark:text-zinc-100 shadow-2xl"
+            >
+              <div class="mb-2 flex items-center justify-between border-b border-zinc-200/80 dark:border-zinc-800/80 px-2 pb-2">
+                <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                  Workspaces
+                </span>
+                <a
+                  href="/"
+                  aria-current={normalizedPath === '/' ? 'page' : undefined}
+                  class="rounded px-1.5 py-0.5 font-mono text-[11px] text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                >
+                  Launchpad
+                </a>
+              </div>
+
+              <div class="space-y-3">
+                {TOOL_CATEGORIES.map((category) => {
+                  const tools = getToolsByCategory(category.id);
+                  return (
+                    <div>
+                      <div class="px-2 pb-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                        {category.label}
+                      </div>
+                      {tools.length > 0 ? (
+                        <ul class="space-y-0.5">
+                          {tools.map((tool) => {
+                            const isCurrent = normalizedPath === tool.href;
+                            return (
+                              <li>
+                                <a
+                                  href={tool.href}
+                                  aria-current={isCurrent ? 'page' : undefined}
+                                  class:list={[
+                                    'flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors',
+                                    isCurrent
+                                      ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
+                                      : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800/80',
+                                  ]}
+                                >
+                                  <span class="truncate font-medium">{tool.name}</span>
+                                  {tool.shortcut && (
+                                    <kbd class="rounded border border-zinc-200/80 dark:border-zinc-800/80 px-1 font-mono text-[10px] tabular-readout opacity-70">
+                                      {tool.shortcut}
+                                    </kbd>
+                                  )}
+                                </a>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : (
+                        <p class="px-2.5 py-1.5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                          Coming soon
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </nav>
+          </div>
         </div>
       </div>
     </header>
@@ -183,6 +336,41 @@ const navLinks = [
         syncProButton();
         window.addEventListener('pro-status-changed', syncProButton);
       })();
+    </script>
+
+    <script>
+      import { initLaunchQueue } from '../lib/launch-queue';
+
+      initLaunchQueue();
+
+      const supportsAnchorArea =
+        typeof CSS !== 'undefined' &&
+        typeof CSS.supports === 'function' &&
+        CSS.supports('position-area', 'block-end');
+
+      const popovers = document.querySelectorAll<HTMLElement>('.nav-category-popover, #mobile-nav-menu');
+      for (const popover of popovers) {
+        const trigger = document.querySelector<HTMLButtonElement>(`[popovertarget="${popover.id}"]`);
+        popover.addEventListener('toggle', (event) => {
+          const toggleEvent = event as ToggleEvent;
+          const isOpen = toggleEvent.newState === 'open';
+          if (trigger) {
+            trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          }
+          if (isOpen && !supportsAnchorArea && trigger && popover.classList.contains('nav-category-popover')) {
+            const triggerRect = trigger.getBoundingClientRect();
+            const popRect = popover.getBoundingClientRect();
+            let top = triggerRect.bottom + 6;
+            if (top + popRect.height > window.innerHeight - 8) {
+              top = Math.max(8, triggerRect.top - popRect.height - 6);
+            }
+            const maxLeft = Math.max(8, window.innerWidth - popRect.width - 8);
+            const left = Math.min(maxLeft, Math.max(8, triggerRect.left));
+            popover.style.top = `${top}px`;
+            popover.style.left = `${left}px`;
+          }
+        });
+      }
     </script>
   </body>
 </html>

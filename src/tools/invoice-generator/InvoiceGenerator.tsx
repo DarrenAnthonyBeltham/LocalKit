@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  CalendarPlus,
   Check,
   Download,
   FilePlus2,
@@ -18,9 +19,10 @@ import {
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { InspectorSection, SegmentedControl } from '../../components/ui/StudioControls';
+import { downloadIcs } from '../../lib/ics';
 import { getProStatus, openProModal } from '../../lib/license';
 import { deleteRecord, listRecords, saveRecord, type SavedRecord } from '../../lib/storage';
-import { consumeTransferFiles } from '../../lib/transfer';
+import { consumeHandoffPayloads, consumeTransferFiles } from '../../lib/transfer';
 import { deleteClient, listClients, saveClient } from './clientDb';
 import ClientDirectory from './ClientDirectory';
 import InvoicePreview from './InvoicePreview';
@@ -231,6 +233,52 @@ export default function InvoiceGenerator() {
       })
       .catch(() => {});
 
+    consumeHandoffPayloads('timesheet-to-invoice')
+      .then((handoffs) => {
+        if (cancelled || handoffs.length === 0) return;
+        if (extractInvoiceHashToken(window.location.hash)) return;
+        const latest = handoffs[handoffs.length - 1].payload;
+        const allItems = handoffs.flatMap((handoff) => handoff.payload.items ?? []);
+        const mappedItems: LineItem[] = allItems
+          .filter((item) => item && typeof item === 'object')
+          .map((item, idx) => ({
+            id:
+              typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                ? crypto.randomUUID()
+                : `ts-item-${Date.now()}-${idx}`,
+            description:
+              typeof item.description === 'string' && item.description.trim()
+                ? item.description.trim()
+                : 'Logged time entry',
+            qty: Number.isFinite(Number(item.qty)) ? Math.max(0, Number(item.qty)) : 1,
+            rate: Number.isFinite(Number(item.rate)) ? Math.max(0, Number(item.rate)) : 0,
+          }));
+
+        setData((prev) => ({
+          ...prev,
+          toName:
+            typeof latest.clientName === 'string' && latest.clientName.trim()
+              ? latest.clientName.trim()
+              : prev.toName,
+          currency:
+            typeof latest.currency === 'string' && latest.currency in CURRENCIES
+              ? latest.currency
+              : prev.currency,
+          items: mappedItems.length > 0 ? mappedItems : prev.items,
+          notes:
+            typeof latest.notes === 'string' && latest.notes.trim()
+              ? latest.notes.trim()
+              : prev.notes,
+        }));
+        setErrorMessage('');
+        flashStatus(
+          `Imported ${mappedItems.length} ${mappedItems.length === 1 ? 'item' : 'items'} from Timesheet handoff${
+            latest.clientName?.trim() ? ` for ${latest.clientName.trim()}` : ''
+          }.`
+        );
+      })
+      .catch(() => {});
+
     const handleProChange = () => setIsPro(getProStatus().isPro);
     window.addEventListener('pro-status-changed', handleProChange);
     window.addEventListener('hashchange', hydrateFromHash);
@@ -332,6 +380,42 @@ export default function InvoiceGenerator() {
     const duplicated = duplicateInvoiceData(data);
     setData(duplicated);
     flashStatus(`Duplicated as #${duplicated.invoiceNumber} (deposit & status reset).`);
+  }
+
+  function handleDownloadDueDateIcs() {
+    setErrorMessage('');
+    const dueDate = data.dueDate.trim();
+    if (!dueDate) {
+      setErrorMessage('Set a valid Due Date before exporting a calendar reminder.');
+      return;
+    }
+    try {
+      const invLabel = data.invoiceNumber.trim() || 'Invoice';
+      const clientLabel = data.toName.trim() || 'Client';
+      const balanceLabel = formatCurrency(totals.balanceDue, data.currency);
+      const totalLabel = formatCurrency(totals.total, data.currency);
+
+      downloadIcs(
+        `${sanitizeFileName(invLabel)}-due-date.ics`,
+        {
+          uid: `invoice-due-${sanitizeFileName(invLabel)}-${dueDate}@localkit.local`,
+          summary: `Invoice ${invLabel} Due — ${clientLabel} (${balanceLabel})`,
+          description: `Invoice: ${invLabel}\nClient: ${clientLabel}\nTotal: ${totalLabel}\nBalance Due: ${balanceLabel}`,
+          start: dueDate,
+          allDay: true,
+          alarm: {
+            minutesBefore: 1440,
+            description: `Reminder: Invoice ${invLabel} for ${clientLabel} (${balanceLabel}) is due.`,
+          },
+        },
+        'LocalKit Invoices'
+      );
+      flashStatus(`Downloaded calendar reminder (.ics) for due date ${dueDate}.`);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Failed to generate .ics calendar reminder.'
+      );
+    }
   }
 
   async function handleShareLink() {
@@ -625,6 +709,15 @@ export default function InvoiceGenerator() {
                 />
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={handleDownloadDueDateIcs}
+              className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-3 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-300 hover:bg-white hover:text-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 dark:hover:text-white"
+            >
+              <CalendarPlus className="h-3.5 w-3.5" />
+              <span>Add Due Date to Calendar (.ics)</span>
+            </button>
           </div>
         </InspectorSection>
 

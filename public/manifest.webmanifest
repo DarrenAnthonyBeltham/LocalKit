@@ -11,5 +11,19 @@
       "sizes": "any",
       "type": "image/svg+xml"
     }
+  ],
+  "file_handlers": [
+    {
+      "action": "/tools/image-compressor",
+      "accept": {
+        "image/*": [".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif"]
+      }
+    },
+    {
+      "action": "/tools/pdf-merger",
+      "accept": {
+        "application/pdf": [".pdf"]
+      }
+    }
   ]
 }

@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PdfNotesExtractor from '../../tools/pdf-notes/PdfNotesExtractor';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit PDF to Study Notes Extractor',
+  applicationCategory: 'EducationalApplication',
+  operatingSystem: 'Web',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Extract clean 1-page study outlines and cheat sheets from lecture PDFs, papers, and textbook chapters 100% locally in your browser using deterministic TF-ISF scoring, definition detection, and [p. X] page citations.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are my lecture PDFs or textbooks uploaded to a server?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. PDF parsing runs entirely inside your browser via pdfjs-dist and all sentence scoring executes locally in memory. Zero bytes leave your device.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How does the deterministic extractive scoring engine rank sentences?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'It combines page-by-page TF-ISF relevance with typography heading detection, definition cue patterns such as "is defined as" and "refers to", numbered list structures, and optimal sentence length while preserving [p. X] page citations.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What exports are Free vs Pro?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Copying Markdown, downloading .md outlines, and printing 1-page cheat sheets are completely free. Pro unlocks formatted .docx study sheet exports.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title="Private PDF to Study Notes Extractor — Local Cheat Sheet & Outline Builder — LocalKit"
+  description="Turn lecture PDFs and research papers into structured 1-page study outlines with [p. X] citations 100% offline in your browser."
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+
+  <div class="no-print mb-4 flex flex-col gap-1 border-b border-zinc-200/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between dark:border-zinc-800/80">
+    <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">PDF &rarr; Study Notes Extractor</h1>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      TF-ISF Scoring &bull; [p. X] Citations &bull; Markdown &amp; Print Free &bull; 0B uploaded
+    </p>
+  </div>
+
+  <PdfNotesExtractor client:load />
+
+  <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 pt-8 md:grid-cols-2 dark:border-zinc-800/80">
+    <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800/80 dark:bg-[#111113]">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">100% Client-Side Study Extraction</h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Course slides, research preprints, and copyrighted textbook chapters stay strictly on your machine. LocalKit extracts text page-by-page using pdfjs-dist and runs deterministic TF-ISF extractive scoring with zero external APIs.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800/80 dark:bg-[#111113]">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-3 space-y-3 text-sm">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">How do compression presets work?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Concise (15%), Balanced (30%), and Detailed (50%) select the highest-scoring sentences across pages, while letting you click any sentence to include or exclude it manually.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Why do encrypted or scanned PDFs show an error?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Password-protected PDFs must be unlocked first, and scanned image-only PDFs require an embedded text layer so sentences can be scored accurately.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">What does Pro unlock?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Copy/Download Markdown (.md) and Print-ready 1-Page Cheat Sheets are free. Pro unlocks formatted Microsoft Word (.docx) study sheet exports.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

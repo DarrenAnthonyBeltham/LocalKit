@@ -39,3 +39,27 @@ export interface PdfBuildOptions {
   metadata: PdfMetadata;
   isPro: boolean;
 }
+
+export type WorkbenchMode = 'organize' | 'compress' | 'sign' | 'scan';
+
+export type CompressTargetPreset = '1mb' | '2mb' | '5mb' | 'custom';
+
+export type SignToolMode = 'select' | 'signature' | 'text' | 'check' | 'date';
+
+export type SignAnnotationKind = 'signature' | 'text' | 'check' | 'date';
+
+export interface SignAnnotation {
+  id: string;
+  pageId: string;
+  kind: SignAnnotationKind;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text?: string;
+  fontSize?: number;
+  color?: string;
+  signatureId?: string;
+}
+
+export type ScanFilterMode = 'original' | 'grayscale' | 'binarize';

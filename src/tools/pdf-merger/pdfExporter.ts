@@ -1,15 +1,24 @@
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
-import type { PDFFont, PDFPage } from 'pdf-lib';
+import type { PDFFont, PDFImage, PDFPage } from 'pdf-lib';
 import { zipSync } from 'fflate';
 import { renderPdfBytesToPngPages } from './pdfThumbnails';
+import type { RasterizedPdfPage } from './pdfThumbnails';
 import type {
   PageEntry,
   PageNumberFormat,
   PdfBuildOptions,
   PdfMetadata,
+  SignAnnotation,
   SourcePdf,
   WatermarkSettings,
 } from './types';
+
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 export function parseSplitRange(range: string, totalPages: number): number[] {
   const indices = new Set<number>();
@@ -291,6 +300,233 @@ export async function buildPngZipBytes(
   }
 
   return new Uint8Array(zipSync(zipEntries, { level: 6 }));
+}
+
+function canvasToEncodedBytes(
+  canvas: HTMLCanvasElement,
+  mimeType: 'image/jpeg' | 'image/png',
+  quality?: number
+): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error('Failed to encode canvas image.'));
+          return;
+        }
+        blob
+          .arrayBuffer()
+          .then((buffer) => resolve(new Uint8Array(buffer)))
+          .catch(reject);
+      },
+      mimeType,
+      quality
+    );
+  });
+}
+
+export async function buildCompressedPdfFromCanvases(
+  rasterPages: RasterizedPdfPage[],
+  quality: number,
+  metadata?: PdfMetadata
+): Promise<Uint8Array> {
+  const outDoc = await PDFDocument.create();
+  if (metadata) {
+    applyPdfMetadata(outDoc, metadata);
+  }
+
+  for (const item of rasterPages) {
+    const jpgBytes = await canvasToEncodedBytes(item.canvas, 'image/jpeg', quality);
+    const embedded = await outDoc.embedJpg(jpgBytes);
+    const page = outDoc.addPage([item.widthPt, item.heightPt]);
+    page.drawImage(embedded, {
+      x: 0,
+      y: 0,
+      width: item.widthPt,
+      height: item.heightPt,
+    });
+  }
+
+  const saved = await outDoc.save();
+  return new Uint8Array(saved);
+}
+
+export async function buildA4PdfBytesFromCanvases(
+  canvases: HTMLCanvasElement[],
+  usePng: boolean,
+  title?: string
+): Promise<Uint8Array> {
+  const A4_WIDTH = 595.28;
+  const A4_HEIGHT = 841.89;
+  const MARGIN = 24;
+
+  const outDoc = await PDFDocument.create();
+  if (title && title.trim()) {
+    outDoc.setTitle(title.trim());
+  }
+
+  for (const canvas of canvases) {
+    const imgBytes = usePng
+      ? await canvasToEncodedBytes(canvas, 'image/png')
+      : await canvasToEncodedBytes(canvas, 'image/jpeg', 0.92);
+    const embedded = usePng
+      ? await outDoc.embedPng(imgBytes)
+      : await outDoc.embedJpg(imgBytes);
+    const page = outDoc.addPage([A4_WIDTH, A4_HEIGHT]);
+    const maxW = A4_WIDTH - MARGIN * 2;
+    const maxH = A4_HEIGHT - MARGIN * 2;
+    const scale = Math.min(maxW / embedded.width, maxH / embedded.height);
+    const drawW = embedded.width * scale;
+    const drawH = embedded.height * scale;
+    const x = (A4_WIDTH - drawW) / 2;
+    const y = (A4_HEIGHT - drawH) / 2;
+
+    page.drawRectangle({
+      x: 0,
+      y: 0,
+      width: A4_WIDTH,
+      height: A4_HEIGHT,
+      color: rgb(1, 1, 1),
+    });
+
+    page.drawImage(embedded, {
+      x,
+      y,
+      width: drawW,
+      height: drawH,
+    });
+  }
+
+  const saved = await outDoc.save();
+  return new Uint8Array(saved);
+}
+
+function parseHexRgb(hex?: string) {
+  const fallback = rgb(0.04, 0.04, 0.05);
+  if (!hex) return fallback;
+  const clean = hex.replace('#', '').trim();
+  if (clean.length !== 6) return fallback;
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) {
+    return fallback;
+  }
+  return rgb(r / 255, g / 255, b / 255);
+}
+
+function mapVisualPointToPdf(
+  unrotatedW: number,
+  unrotatedH: number,
+  rotationDeg: number,
+  u: number,
+  v: number
+): { x: number; y: number } {
+  const norm = ((rotationDeg % 360) + 360) % 360;
+  if (norm === 90) {
+    return { x: v, y: u };
+  }
+  if (norm === 180) {
+    return { x: unrotatedW - u, y: v };
+  }
+  if (norm === 270) {
+    return { x: unrotatedW - v, y: unrotatedH - u };
+  }
+  return { x: u, y: unrotatedH - v };
+}
+
+export async function buildSignedPdfBytes(
+  sources: SourcePdf[],
+  pages: PageEntry[],
+  annotations: SignAnnotation[],
+  signatureImages: Map<string, Uint8Array>,
+  metadata: PdfMetadata
+): Promise<Uint8Array> {
+  const outDoc = await PDFDocument.create();
+  applyPdfMetadata(outDoc, metadata);
+
+  const loadedMap = await loadReferencedSources(sources, pages);
+  const fontRegular = await outDoc.embedFont(StandardFonts.Helvetica);
+  const fontBold = await outDoc.embedFont(StandardFonts.HelveticaBold);
+  const embeddedSignatures = new Map<string, PDFImage>();
+
+  for (const entry of pages) {
+    const srcDoc = loadedMap.get(entry.sourceId);
+    if (!srcDoc) continue;
+
+    const [copied] = await outDoc.copyPages(srcDoc, [entry.pageIndex]);
+    if (entry.rotation !== 0) {
+      copied.setRotation(degrees((copied.getRotation().angle + entry.rotation) % 360));
+    }
+
+    const pageAnnotations = annotations.filter((ann) => ann.pageId === entry.id);
+    if (pageAnnotations.length > 0) {
+      const { width: unrotW, height: unrotH } = copied.getSize();
+      const totalRot = ((copied.getRotation().angle % 360) + 360) % 360;
+      const visW = totalRot === 90 || totalRot === 270 ? unrotH : unrotW;
+      const visH = totalRot === 90 || totalRot === 270 ? unrotW : unrotH;
+      const drawRot = totalRot === 270 ? -90 : totalRot;
+
+      for (const ann of pageAnnotations) {
+        const u = ann.x * visW;
+        const v = ann.y * visH;
+        const vw = ann.w * visW;
+        const vh = ann.h * visH;
+
+        if (ann.kind === 'signature' && ann.signatureId) {
+          let embedded = embeddedSignatures.get(ann.signatureId);
+          if (!embedded) {
+            const rawPng = signatureImages.get(ann.signatureId);
+            if (!rawPng) continue;
+            embedded = await outDoc.embedPng(rawPng);
+            embeddedSignatures.set(ann.signatureId, embedded);
+          }
+          const pt = mapVisualPointToPdf(unrotW, unrotH, totalRot, u, v + vh);
+          copied.drawImage(embedded, {
+            x: pt.x,
+            y: pt.y,
+            width: vw,
+            height: vh,
+            rotate: degrees(drawRot),
+          });
+        } else if (ann.kind === 'check') {
+          const strokeColor = parseHexRgb(ann.color);
+          const thickness = Math.max(1.8, Math.min(vw, vh) * 0.11);
+          const p1 = mapVisualPointToPdf(unrotW, unrotH, totalRot, u + vw * 0.18, v + vh * 0.54);
+          const p2 = mapVisualPointToPdf(unrotW, unrotH, totalRot, u + vw * 0.42, v + vh * 0.78);
+          const p3 = mapVisualPointToPdf(unrotW, unrotH, totalRot, u + vw * 0.84, v + vh * 0.24);
+          copied.drawLine({ start: p1, end: p2, thickness, color: strokeColor });
+          copied.drawLine({ start: p2, end: p3, thickness, color: strokeColor });
+        } else if (ann.kind === 'text' || ann.kind === 'date') {
+          const content = (ann.text ?? '').trim();
+          if (!content) continue;
+          const fontSize = Math.max(8, Math.min(48, ann.fontSize ?? 14));
+          const textColor = parseHexRgb(ann.color);
+          const font = ann.kind === 'date' ? fontBold : fontRegular;
+          const lines = content.split(/\r?\n/);
+          const lineHeight = fontSize * 1.2;
+          lines.forEach((line, lineIdx) => {
+            if (!line) return;
+            const baselineV = v + 4 + fontSize + lineIdx * lineHeight;
+            const pt = mapVisualPointToPdf(unrotW, unrotH, totalRot, u + 4, baselineV);
+            copied.drawText(line, {
+              x: pt.x,
+              y: pt.y,
+              size: fontSize,
+              font,
+              color: textColor,
+              rotate: degrees(drawRot),
+            });
+          });
+        }
+      }
+    }
+
+    outDoc.addPage(copied);
+  }
+
+  const saved = await outDoc.save();
+  return new Uint8Array(saved);
 }
 
 export function downloadBlob(bytes: Uint8Array, mimeType: string, filename: string): void {

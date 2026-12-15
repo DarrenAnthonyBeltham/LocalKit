@@ -1,0 +1,110 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ExpensePackWorkbench from '../../tools/expense-pack/ExpensePackWorkbench';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Expense Report Pack Builder',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Compile receipt images into a combined cover-page + receipt PDF via pdf-lib and export a CSV category totals sheet 100% locally in your browser with IndexedDB persistence.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are my receipt images uploaded to a server?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Every receipt image is decoded on a local HTML5 Canvas, saved inside browser IndexedDB, and compiled into a combined PDF via pdf-lib completely offline.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is included in the combined Receipt PDF export?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'The exported PDF starts with a structured summary cover page containing grand totals, category subtotals, and an itemized receipt index, followed by one dedicated page per embedded receipt scan.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is the difference between Free and Pro?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'The Free tier supports up to 5 receipts per expense pack with full PDF, CSV, and IndexedDB persistence. LocalKit Pro unlocks unlimited receipts per pack.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title="Private Expense Report Pack & Receipt PDF Builder — LocalKit"
+  description="Drop receipt photos, categorize expenses, view live category totals, persist packs in IndexedDB, and export a combined pdf-lib Receipt PDF and CSV totals sheet locally."
+  fullWidth={true}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+
+  <div class="mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
+    <div class="flex items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Expense Report Pack
+      </h1>
+      <span class="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+        Receipt PDF • CSV Totals
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Drop receipt scans • Live category totals • IndexedDB packs • Combined pdf-lib export
+    </p>
+  </div>
+
+  <ExpensePackWorkbench client:load />
+
+  <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        100% Local Receipt Compilation
+      </h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Financial receipts, travel itineraries, and reimbursement notes stay strictly inside your browser memory and IndexedDB. LocalKit normalizes images locally, strips EXIF headers, and compiles print-ready A4 PDFs with zero server transmission.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Frequently Asked Questions
+      </h2>
+      <dl class="mt-3 space-y-3 text-sm">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">
+            Can I export both a PDF report and spreadsheet totals?
+          </dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Export a multi-page Receipt PDF (cover summary + embedded scans) and a matching RFC-4180 CSV file containing itemized rows and category subtotals.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">
+            What happens if I exceed 5 receipts on the Free plan?
+          </dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Free users can compile packs of up to 5 receipts. Upgrading to LocalKit Pro unlocks unlimited receipts per pack.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

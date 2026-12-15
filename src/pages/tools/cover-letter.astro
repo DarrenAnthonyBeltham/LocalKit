@@ -1,0 +1,116 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CoverLetterBuilder from '../../tools/cover-letter/CoverLetterBuilder';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Cover Letter Builder',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Draft structured 3-paragraph cover letters locally with resume handoff, IndexedDB persistence, Job Description keyword matching, Direct/Formal/Startup tone switching, A4/Letter preview, PDF print export, and DOCX export.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Does the Cover Letter Builder upload my resume or job description?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Resume handoffs, keyword analysis, IndexedDB drafts, PDF printing, and DOCX generation execute 100% locally in your browser with zero server uploads.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How does ATS Resume handoff work?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Click Generate Cover Letter in the ATS Resume Workbench or load any saved resume from IndexedDB directly inside the Cover Letter Builder to prefill your contact info, summary, skills, and achievements.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What export formats are supported?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'You can copy plain text or export a clean A4/Letter PDF via browser print for free, and export a formatted Word .docx document locally with LocalKit Pro.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title="Free Privacy-First Cover Letter Builder & DOCX Exporter — LocalKit"
+  description="Write structured 3-paragraph cover letters locally in your browser with ATS Resume handoff, JD keyword matching, Direct/Formal/Startup tones, IndexedDB drafts, PDF print, and DOCX export."
+  fullWidth={true}
+>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+
+  <div class="no-print mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
+    <div class="flex items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Cover Letter Builder
+      </h1>
+      <span class="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+        A4 / Letter • 3-Paragraph Workbench
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Resume Handoff • JD Keyword Match • Direct / Formal / Startup • PDF / DOCX
+    </p>
+  </div>
+
+  <CoverLetterBuilder client:load />
+
+  <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+    <div>
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">
+        100% Local Career Suite
+      </h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Your resume profile, target job descriptions, and cover letter drafts stay strictly in browser memory and IndexedDB. Pair the Cover Letter Builder with the ATS Resume Workbench for cohesive typography across both PDF and DOCX exports.
+      </p>
+    </div>
+
+    <div class="space-y-4">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">
+        Frequently Asked Questions
+      </h2>
+      <div>
+        <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+          Are my resume and cover letter drafts stored on a server?
+        </h3>
+        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          Never. All drafts are saved locally in your browser&apos;s IndexedDB and cleared whenever you wipe local storage.
+        </p>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+          How does Job Description matching work?
+        </h3>
+        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          The builder extracts top technical and domain terms from your pasted job description locally, highlights which terms match your profile, and lets you weave keywords and resume achievements directly into your body paragraph.
+        </p>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+          What does LocalKit Pro unlock?
+        </h3>
+        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          Live A4/Letter preview, JD keyword matching, IndexedDB draft saving, and PDF print export are free. LocalKit Pro unlocks client-side Word .docx export.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

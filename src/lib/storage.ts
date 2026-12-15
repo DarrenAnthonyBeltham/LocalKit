@@ -1,7 +1,18 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { clearAllTransfers } from './transfer';
 
-export type RecordCategory = 'invoices' | 'resumes' | 'animations';
+export type RecordCategory =
+  | 'invoices'
+  | 'resumes'
+  | 'animations'
+  | 'timesheets'
+  | 'expenses'
+  | 'cover-letters'
+  | 'jobs'
+  | 'flashcards'
+  | 'citations'
+  | 'grades'
+  | 'assignments';
 
 export interface SavedRecord {
   id: string;

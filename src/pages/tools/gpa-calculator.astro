@@ -1,0 +1,110 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import GpaCalculatorWorkbench from '../../tools/gpa-calculator/GpaCalculatorWorkbench';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Grade & GPA Solver',
+  applicationCategory: 'EducationalApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Calculate weighted course grades, solve exact required final exam scores, and plan semester and cumulative GPA across 4.0 US/ID, 4.3, 5.0, and 100% scales locally in your browser.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are my course grades and GPA records uploaded to a server?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Every weighted average, final exam target, and semester GPA calculation runs 100% locally in your browser. Your active workspace and saved semesters stay strictly in your device IndexedDB storage.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How does the Final Exam Solver determine feasibility?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Using your pre-final average, final exam weight percentage, and desired course grade, the solver computes the exact score needed on the final and tags it as Achievable (85% or lower), Stretch (above 85% up to 100%), or Needs Extra Credit (above 100%).',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Which GPA scales and Pro features are supported?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'You can switch between 4.0 US/ID (including AB and BC grades), 4.3, 5.0, and 100% scales with letter or numeric entry. LocalKit Pro unlocks multi-semester IndexedDB history snapshots and 1-click CSV report export.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title="Free Grade & GPA Solver — Weighted Course, Final Exam & Target GPA | LocalKit"
+  description="Calculate weighted course grades, solve what you need on your final exam, and plan cumulative GPA targets across 4.0 US/ID, 4.3, 5.0, and 100% scales offline in your browser."
+  fullWidth={true}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+
+  <div class="mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
+    <div class="flex items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Grade &amp; GPA Solver
+      </h1>
+      <span class="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+        Weighted • Final Exam • Target GPA
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      4.0 US/ID / 4.3 / 5.0 / 100% • Reverse Target Solver • IndexedDB Persistence
+    </p>
+  </div>
+
+  <GpaCalculatorWorkbench client:load />
+
+  <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Private Academic Planning
+      </h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Your transcripts, syllabus weights, target scores, and semester plans remain completely private on your device. Model weighted assessments, test what-if final exam targets, and reverse-solve the exact GPA required across your remaining credits without sign-ups or cloud tracking.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Frequently Asked Questions
+      </h2>
+      <dl class="mt-3 space-y-3 text-sm">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">
+            What happens if my syllabus category weights do not add up to 100%?
+          </dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            The Course Weighted Grade tab immediately displays a weight-balance warning with the exact percentage difference, shows both raw earned points and normalized average, and provides a 1-click button to normalize weights to 100%.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">
+            How does the Target GPA Reverse Solver work?
+          </dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Enter your prior cumulative GPA, completed credits, target cumulative GPA, and remaining credits. The solver calculates the exact average GPA needed across those remaining credits and flags whether the target is Achievable, Stretch, or exceeds the selected scale.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

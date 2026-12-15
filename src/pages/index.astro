@@ -1,47 +1,26 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  TOOL_CATEGORIES,
+  TOOLS_REGISTRY,
+  getToolsByCategory,
+} from '../lib/tools-registry';
 
-const tools = [
-  {
-    key: '1',
-    title: 'Image Compressor & Converter',
-    href: '/tools/image-compressor',
-    span: 'lg:col-span-7',
-    description: 'Web Worker JPG compression, UPNG palette quantization, WebP conversion, resizing, and bulk ZIP archives.',
-    tags: ['UPNG', 'WebP', 'Web Worker', '⌘V Paste'],
-  },
-  {
-    key: '2',
-    title: 'PDF Merger, Splitter & Organizer',
-    href: '/tools/pdf-merger',
-    span: 'lg:col-span-5',
-    description: 'Reorder page thumbnails, rotate orientations, watermark, extract ranges, or split pages to ZIP.',
-    tags: ['Merge', 'Reorder', 'Split ZIP', 'Watermark'],
-  },
-  {
-    key: '3',
-    title: 'Invoice Generator',
-    href: '/tools/invoice-generator',
-    span: 'lg:col-span-4',
-    description: 'Multi-currency invoices with 3 templates, IndexedDB client directory, signature pad, and vector PDF.',
-    tags: ['Vector PDF', 'Clients DB', '3 Templates'],
-  },
-  {
-    key: '4',
-    title: 'ATS Resume Formatter',
-    href: '/tools/ats-resume',
-    span: 'lg:col-span-4',
-    description: 'Single-column semantic resumes with job description match scoring and PDF or DOCX export.',
-    tags: ['Single-Column', 'DOCX', 'Match Score'],
-  },
-  {
-    key: '5',
-    title: 'CSS Animation Studio',
-    href: '/tools/css-animator',
-    span: 'sm:col-span-2 lg:col-span-4',
-    description: 'Sculpt cubic-bezier curves and multi-stop keyframes for Raw CSS or Tailwind v4 @theme.',
-    tags: ['Keyframes', 'Cubic-Bezier', 'Tailwind v4'],
-  },
+const bentoSpanBySlug: Record<string, string> = {
+  'image-compressor': 'lg:col-span-7',
+  'pdf-merger': 'lg:col-span-5',
+  'invoice-generator': 'lg:col-span-4',
+  'ats-resume': 'lg:col-span-4',
+  'css-animator': 'sm:col-span-2 lg:col-span-4',
+};
+
+const categoryTabs = [
+  { id: 'all', label: 'All', count: TOOLS_REGISTRY.length },
+  ...TOOL_CATEGORIES.map((category) => ({
+    id: category.id,
+    label: category.label,
+    count: getToolsByCategory(category.id).length,
+  })),
 ];
 ---
 
@@ -58,7 +37,7 @@ const tools = [
       Local-first file &amp; design utilities.
     </h1>
     <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-      Five zero-upload browser workspaces. Every byte stays in local memory.
+      Zero-upload browser workspaces. Every byte stays in local memory.
     </p>
   </section>
 
@@ -108,44 +87,109 @@ const tools = [
     </div>
   </section>
 
-  <section class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-12" aria-label="Workspaces">
-    {tools.map((tool) => (
-      <a
-        href={tool.href}
-        data-tool-key={tool.key}
-        class:list={[
-          'group flex flex-col justify-between rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 transition-colors hover:border-zinc-400 dark:hover:border-zinc-600',
-          tool.span,
-        ]}
+  <section class="mt-6">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div
+        role="tablist"
+        aria-label="Filter workspaces by category"
+        class="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100/80 dark:bg-zinc-900/80 p-0.5"
       >
-        <div>
-          <div class="flex items-start justify-between gap-3">
-            <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
-              {tool.title}
-            </h2>
-            <kbd class="inline-flex h-5 min-w-5 items-center justify-center rounded border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-1.5 font-mono text-[11px] tabular-readout text-zinc-500 dark:text-zinc-400 group-hover:border-zinc-400 group-hover:text-zinc-950 dark:group-hover:border-zinc-600 dark:group-hover:text-white">
-              {tool.key}
-            </kbd>
-          </div>
-          <p class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-            {tool.description}
-          </p>
-        </div>
-
-        <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-3">
-          <div class="flex flex-wrap items-center gap-1.5">
-            {tool.tags.map((tag) => (
-              <span class="rounded border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 dark:text-zinc-400">
-                {tag}
+        {categoryTabs.map((tab) => {
+          const isDefault = tab.id === 'all';
+          return (
+            <button
+              type="button"
+              role="tab"
+              data-category-tab={tab.id}
+              aria-selected={isDefault ? 'true' : 'false'}
+              tabindex={isDefault ? 0 : -1}
+              class:list={[
+                'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors',
+                isDefault
+                  ? 'border-zinc-200/80 dark:border-zinc-700/80 bg-white dark:bg-[#18181B] text-zinc-950 dark:text-white shadow-xs'
+                  : 'border-transparent text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100',
+              ]}
+            >
+              <span>{tab.label}</span>
+              <span class="font-mono text-[10px] tabular-readout text-zinc-500 dark:text-zinc-400">
+                {tab.count}
               </span>
-            ))}
-          </div>
-          <span class="font-mono text-[11px] text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white">
-            Open →
-          </span>
-        </div>
-      </a>
-    ))}
+            </button>
+          );
+        })}
+      </div>
+
+      <span class="hidden sm:inline font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+        Press <kbd class="rounded border border-zinc-200/80 dark:border-zinc-800/80 px-1 py-0.5 text-[10px]">1</kbd>–<kbd class="rounded border border-zinc-200/80 dark:border-zinc-800/80 px-1 py-0.5 text-[10px]">5</kbd> to jump
+      </span>
+    </div>
+
+    <div id="workspaces-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-12" aria-label="Workspaces">
+      {TOOLS_REGISTRY.map((tool) => {
+        const spanClass = bentoSpanBySlug[tool.slug] ?? 'lg:col-span-4';
+        return (
+          <a
+            href={tool.href}
+            data-tool-card
+            data-tool-category={tool.category}
+            data-bento-span={spanClass}
+            data-tool-key={tool.shortcut}
+            class:list={[
+              'group flex flex-col justify-between rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 transition-colors hover:border-zinc-400 dark:hover:border-zinc-600',
+              spanClass,
+            ]}
+          >
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+                  {tool.name}
+                </h2>
+                {tool.shortcut && (
+                  <kbd class="inline-flex h-5 min-w-5 items-center justify-center rounded border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-1.5 font-mono text-[11px] tabular-readout text-zinc-500 dark:text-zinc-400 group-hover:border-zinc-400 group-hover:text-zinc-950 dark:group-hover:border-zinc-600 dark:group-hover:text-white">
+                    {tool.shortcut}
+                  </kbd>
+                )}
+              </div>
+              <p class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                {tool.description}
+              </p>
+            </div>
+
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-3">
+              <div class="flex flex-wrap items-center gap-1.5">
+                {tool.tags.map((tag) => (
+                  <span class="rounded border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 dark:text-zinc-400">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+              <span class="font-mono text-[11px] text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white">
+                Open →
+              </span>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+
+    <div
+      id="empty-category-card"
+      class="workbench-canvas hidden rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 p-8 text-center"
+    >
+      <p id="empty-category-title" class="text-sm font-semibold text-zinc-950 dark:text-white">
+        Coming soon
+      </p>
+      <p id="empty-category-desc" class="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+        Workspaces for this category are queued in the LocalKit roadmap.
+      </p>
+      <button
+        id="reset-category-btn"
+        type="button"
+        class="mt-4 inline-flex h-8 items-center rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] px-3 text-xs font-medium text-zinc-700 hover:border-zinc-400 hover:text-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-white"
+      >
+        Show all workspaces
+      </button>
+    </div>
   </section>
 
   <section class="mt-6 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-4 sm:px-5">
@@ -224,7 +268,8 @@ const tools = [
 
   <script>
     import { exportAllData, getStorageStats, importAllData, wipeAllLocalData } from '../lib/storage';
-    import { stageTransferFiles } from '../lib/transfer';
+    import { TOOL_CATEGORIES, TOOLS_REGISTRY, matchToolForFile } from '../lib/tools-registry';
+    import { stageTransferFiles, type TransferTarget } from '../lib/transfer';
 
     const dropzone = document.getElementById('universal-dropzone');
     const browseBtn = document.getElementById('universal-browse-btn');
@@ -239,6 +284,92 @@ const tools = [
     const wipeDialog = document.getElementById('wipe-confirm-dialog') as HTMLDialogElement | null;
     const wipeCancelBtn = document.getElementById('wipe-cancel-btn');
     const wipeConfirmBtn = document.getElementById('wipe-confirm-btn');
+
+    const categoryTabButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-category-tab]')
+    );
+    const toolCards = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>('[data-tool-card]')
+    );
+    const emptyCategoryCard = document.getElementById('empty-category-card');
+    const emptyCategoryTitle = document.getElementById('empty-category-title');
+    const emptyCategoryDesc = document.getElementById('empty-category-desc');
+    const resetCategoryBtn = document.getElementById('reset-category-btn');
+
+    function setActiveCategory(categoryId: string) {
+      for (const btn of categoryTabButtons) {
+        const isSelected = btn.dataset.categoryTab === categoryId;
+        btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+        btn.tabIndex = isSelected ? 0 : -1;
+        btn.classList.toggle('border-zinc-200/80', isSelected);
+        btn.classList.toggle('dark:border-zinc-700/80', isSelected);
+        btn.classList.toggle('bg-white', isSelected);
+        btn.classList.toggle('dark:bg-[#18181B]', isSelected);
+        btn.classList.toggle('text-zinc-950', isSelected);
+        btn.classList.toggle('dark:text-white', isSelected);
+        btn.classList.toggle('shadow-xs', isSelected);
+        btn.classList.toggle('border-transparent', !isSelected);
+        btn.classList.toggle('text-zinc-600', !isSelected);
+        btn.classList.toggle('dark:text-zinc-400', !isSelected);
+      }
+
+      let visibleCount = 0;
+      for (const card of toolCards) {
+        const matches = categoryId === 'all' || card.dataset.toolCategory === categoryId;
+        card.classList.toggle('hidden', !matches);
+        const bentoTokens = (card.dataset.bentoSpan || '').split(' ').filter(Boolean);
+        if (categoryId === 'all') {
+          card.classList.remove('lg:col-span-6');
+          for (const cls of bentoTokens) card.classList.add(cls);
+        } else {
+          for (const cls of bentoTokens) card.classList.remove(cls);
+          card.classList.add('lg:col-span-6');
+        }
+        if (matches) visibleCount += 1;
+      }
+
+      if (emptyCategoryCard) {
+        emptyCategoryCard.classList.toggle('hidden', visibleCount > 0);
+        if (visibleCount === 0) {
+          const meta = TOOL_CATEGORIES.find((c) => c.id === categoryId);
+          if (emptyCategoryTitle) {
+            emptyCategoryTitle.textContent = meta ? `${meta.label} tools coming soon` : 'Coming soon';
+          }
+          if (emptyCategoryDesc) {
+            emptyCategoryDesc.textContent = meta
+              ? meta.description
+              : 'Workspaces for this category are queued in the LocalKit roadmap.';
+          }
+        }
+      }
+    }
+
+    for (const btn of categoryTabButtons) {
+      btn.addEventListener('click', () => {
+        setActiveCategory(btn.dataset.categoryTab || 'all');
+      });
+
+      btn.addEventListener('keydown', (e) => {
+        const idx = categoryTabButtons.indexOf(btn);
+        if (idx === -1) return;
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % categoryTabButtons.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + categoryTabButtons.length) % categoryTabButtons.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = categoryTabButtons.length - 1;
+        if (nextIdx !== -1) {
+          e.preventDefault();
+          const nextBtn = categoryTabButtons[nextIdx];
+          setActiveCategory(nextBtn.dataset.categoryTab || 'all');
+          nextBtn.focus();
+        }
+      });
+    }
+
+    resetCategoryBtn?.addEventListener('click', () => {
+      setActiveCategory('all');
+      categoryTabButtons[0]?.focus();
+    });
 
     function formatStorageBytes(bytes: number): string {
       if (bytes < 1024) return `${bytes} B`;
@@ -289,42 +420,39 @@ const tools = [
       }
     }
 
-    function isPdfFile(file: File): boolean {
-      return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-    }
-
-    function isImageFile(file: File): boolean {
-      return file.type.startsWith('image/');
+    function isTransferTarget(slug: string): slug is TransferTarget {
+      return slug === 'image-compressor' || slug === 'pdf-merger';
     }
 
     async function routeDroppedFiles(files: File[]) {
       if (files.length === 0) return;
       showDropzoneError('');
 
-      const images = files.filter(isImageFile);
-      const pdfs = files.filter(isPdfFile);
-      const unsupported = files.filter((f) => !isImageFile(f) && !isPdfFile(f));
-
-      if (unsupported.length > 0) {
-        showDropzoneError('Unsupported file type. Drop images (JPG, PNG, WebP, AVIF) or PDF files.');
-        return;
+      const targetSlugs = new Set<string>();
+      for (const file of files) {
+        const matched = matchToolForFile(file);
+        if (!matched) {
+          showDropzoneError('Unsupported file type. Drop images (JPG, PNG, WebP, AVIF) or PDF files.');
+          return;
+        }
+        targetSlugs.add(matched.slug);
       }
 
-      if (images.length > 0 && pdfs.length > 0) {
+      if (targetSlugs.size > 1) {
         showDropzoneError('Drop either images or PDFs in a single batch, not both together.');
         return;
       }
 
+      const [slug] = Array.from(targetSlugs);
+      const targetTool = TOOLS_REGISTRY.find((t) => t.slug === slug);
+      if (!targetTool || !isTransferTarget(slug)) {
+        showDropzoneError('No compatible drop workspace available.');
+        return;
+      }
+
       try {
-        if (images.length > 0) {
-          await stageTransferFiles('image-compressor', images, 'launchpad');
-          window.location.href = '/tools/image-compressor';
-          return;
-        }
-        if (pdfs.length > 0) {
-          await stageTransferFiles('pdf-merger', pdfs, 'launchpad');
-          window.location.href = '/tools/pdf-merger';
-        }
+        await stageTransferFiles(slug, files, 'launchpad', 'universal-drop');
+        window.location.href = targetTool.href;
       } catch {
         showDropzoneError('Failed to stage files locally in IndexedDB.');
       }
@@ -435,13 +563,12 @@ const tools = [
       });
     }
 
-    const shortcutMap: Record<string, string> = {
-      '1': '/tools/image-compressor',
-      '2': '/tools/pdf-merger',
-      '3': '/tools/invoice-generator',
-      '4': '/tools/ats-resume',
-      '5': '/tools/css-animator',
-    };
+    const shortcutMap: Record<string, string> = {};
+    for (const tool of TOOLS_REGISTRY) {
+      if (tool.shortcut) {
+        shortcutMap[tool.shortcut] = tool.href;
+      }
+    }
 
     window.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;

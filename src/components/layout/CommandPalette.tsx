@@ -10,12 +10,24 @@ import {
   Search,
   Sparkles,
   Sun,
+  Wrench,
 } from 'lucide-react';
+import { TOOL_CATEGORIES, TOOLS_REGISTRY } from '../../lib/tools-registry';
+
+const TOOL_ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
+  'image-compressor': Image,
+  'pdf-merger': FileStack,
+  'invoice-generator': FileSpreadsheet,
+  'ats-resume': FileText,
+  'css-animator': Sparkles,
+};
 
 interface PaletteItem {
   id: string;
   label: string;
-  section: 'Workspaces' | 'Actions';
+  groupId: string;
+  groupLabel: string;
+  searchText: string;
   shortcut?: string;
   href?: string;
   icon: ComponentType<{ className?: string }>;
@@ -113,59 +125,55 @@ export default function CommandPalette() {
     }
   }, [open]);
 
-  const allItems = useMemo<PaletteItem[]>(
-    () => [
-      {
-        id: 'image-compressor',
-        label: 'Image Compressor & Converter',
-        section: 'Workspaces',
-        shortcut: '1',
-        href: '/tools/image-compressor',
-        icon: Image,
-      },
-      {
-        id: 'pdf-merger',
-        label: 'PDF Merger, Splitter & Organizer',
-        section: 'Workspaces',
-        shortcut: '2',
-        href: '/tools/pdf-merger',
-        icon: FileStack,
-      },
-      {
-        id: 'invoice-generator',
-        label: 'Invoice Generator',
-        section: 'Workspaces',
-        shortcut: '3',
-        href: '/tools/invoice-generator',
-        icon: FileSpreadsheet,
-      },
-      {
-        id: 'ats-resume',
-        label: 'ATS Resume Formatter',
-        section: 'Workspaces',
-        shortcut: '4',
-        href: '/tools/ats-resume',
-        icon: FileText,
-      },
-      {
-        id: 'css-animator',
-        label: 'CSS & Tailwind Animation Studio',
-        section: 'Workspaces',
-        shortcut: '5',
-        href: '/tools/css-animator',
-        icon: Sparkles,
-      },
+  const categoryLabelMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const cat of TOOL_CATEGORIES) {
+      map.set(cat.id, cat.label);
+    }
+    return map;
+  }, []);
+
+  const allItems = useMemo<PaletteItem[]>(() => {
+    const toolItems: PaletteItem[] = TOOLS_REGISTRY.map((tool) => {
+      const groupLabel = categoryLabelMap.get(tool.category) ?? tool.category;
+      return {
+        id: tool.slug,
+        label: tool.name,
+        groupId: tool.category,
+        groupLabel,
+        searchText: [
+          tool.name,
+          tool.shortName,
+          tool.description,
+          groupLabel,
+          tool.category,
+          tool.shortcut ?? '',
+          ...tool.keywords,
+        ]
+          .join(' ')
+          .toLowerCase(),
+        shortcut: tool.shortcut,
+        href: tool.href,
+        icon: TOOL_ICON_MAP[tool.slug] ?? Wrench,
+      };
+    });
+
+    const actionItems: PaletteItem[] = [
       {
         id: 'launchpad',
         label: 'Launchpad Home',
-        section: 'Actions',
+        groupId: 'actions',
+        groupLabel: 'Actions',
+        searchText: 'launchpad home index workspaces',
         href: '/',
         icon: Home,
       },
       {
         id: 'toggle-theme',
         label: isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme',
-        section: 'Actions',
+        groupId: 'actions',
+        groupLabel: 'Actions',
+        searchText: 'theme dark light appearance mode toggle',
         icon: isDark ? Sun : Moon,
         onSelect: () => {
           window.dispatchEvent(new CustomEvent('toggle-theme'));
@@ -174,26 +182,45 @@ export default function CommandPalette() {
       {
         id: 'pro-license',
         label: 'LocalKit Pro / License Key',
-        section: 'Actions',
+        groupId: 'actions',
+        groupLabel: 'Actions',
+        searchText: 'pro license key unlock billing activate',
         icon: KeyRound,
         onSelect: () => {
           window.dispatchEvent(new CustomEvent('open-pro-modal'));
         },
       },
-    ],
-    [isDark]
-  );
+    ];
+
+    return [...toolItems, ...actionItems];
+  }, [categoryLabelMap, isDark]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return allItems;
-    return allItems.filter(
-      (item) =>
-        item.label.toLowerCase().includes(q) ||
-        item.section.toLowerCase().includes(q) ||
-        item.shortcut === q
-    );
+    return allItems.filter((item) => item.searchText.includes(q));
   }, [allItems, query]);
+
+  const grouped = useMemo(() => {
+    const groups: Array<{ id: string; label: string; items: Array<{ item: PaletteItem; flatIndex: number }> }> = [];
+    const groupLookup = new Map<string, number>();
+
+    filtered.forEach((item, flatIndex) => {
+      const existingIdx = groupLookup.get(item.groupId);
+      if (existingIdx === undefined) {
+        groupLookup.set(item.groupId, groups.length);
+        groups.push({
+          id: item.groupId,
+          label: item.groupLabel,
+          items: [{ item, flatIndex }],
+        });
+      } else {
+        groups[existingIdx].items.push({ item, flatIndex });
+      }
+    });
+
+    return groups;
+  }, [filtered]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -273,62 +300,60 @@ export default function CommandPalette() {
       </div>
 
       <div className="max-h-80 overflow-y-auto p-1.5" role="listbox" aria-label="Commands">
-        {filtered.map((item, idx) => {
-          const Icon = item.icon;
-          const isActive = idx === activeIndex;
-          return (
-            <button
-              key={item.id}
-              ref={(el) => {
-                itemRefs.current[idx] = el;
-              }}
-              type="button"
-              role="option"
-              aria-selected={isActive}
-              onMouseEnter={() => setActiveIndex(idx)}
-              onClick={() => executeItem(item)}
-              className={`flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
-                isActive
-                  ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
-                  : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900'
-              }`}
-            >
-              <span className="flex min-w-0 items-center gap-2.5">
-                <Icon
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    isActive
-                      ? 'text-white dark:text-zinc-950'
-                      : 'text-zinc-500 dark:text-zinc-400'
-                  }`}
-                />
-                <span className="truncate font-medium">{item.label}</span>
-              </span>
-
-              <span className="flex shrink-0 items-center gap-1.5">
-                <span
-                  className={`font-mono text-[10px] ${
-                    isActive
-                      ? 'text-zinc-300 dark:text-zinc-600'
-                      : 'text-zinc-400 dark:text-zinc-500'
-                  }`}
-                >
-                  {item.section}
-                </span>
-                {item.shortcut && (
-                  <kbd
-                    className={`inline-flex h-4 min-w-4 items-center justify-center rounded border px-1 font-mono text-[10px] tabular-readout ${
+        {grouped.map((group) => (
+          <div key={group.id} className="mb-1.5 last:mb-0">
+            <div className="px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+              {group.label}
+            </div>
+            <div className="space-y-0.5">
+              {group.items.map(({ item, flatIndex }) => {
+                const Icon = item.icon;
+                const isActive = flatIndex === activeIndex;
+                return (
+                  <button
+                    key={item.id}
+                    ref={(el) => {
+                      itemRefs.current[flatIndex] = el;
+                    }}
+                    type="button"
+                    role="option"
+                    aria-selected={isActive}
+                    onMouseEnter={() => setActiveIndex(flatIndex)}
+                    onClick={() => executeItem(item)}
+                    className={`flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
                       isActive
-                        ? 'border-zinc-700 bg-zinc-900 text-zinc-200 dark:border-zinc-300 dark:bg-zinc-100 dark:text-zinc-800'
-                        : 'border-zinc-200/80 bg-zinc-50 text-zinc-500 dark:border-zinc-800/80 dark:bg-[#09090B] dark:text-zinc-400'
+                        ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
+                        : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900'
                     }`}
                   >
-                    {item.shortcut}
-                  </kbd>
-                )}
-              </span>
-            </button>
-          );
-        })}
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Icon
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          isActive
+                            ? 'text-white dark:text-zinc-950'
+                            : 'text-zinc-500 dark:text-zinc-400'
+                        }`}
+                      />
+                      <span className="truncate font-medium">{item.label}</span>
+                    </span>
+
+                    {item.shortcut && (
+                      <kbd
+                        className={`inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded border px-1 font-mono text-[10px] tabular-readout ${
+                          isActive
+                            ? 'border-zinc-700 bg-zinc-900 text-zinc-200 dark:border-zinc-300 dark:bg-zinc-100 dark:text-zinc-800'
+                            : 'border-zinc-200/80 bg-zinc-50 text-zinc-500 dark:border-zinc-800/80 dark:bg-[#09090B] dark:text-zinc-400'
+                        }`}
+                      >
+                        {item.shortcut}
+                      </kbd>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
 
         {filtered.length === 0 && (
           <p className="px-3 py-6 text-center font-mono text-xs text-zinc-500">

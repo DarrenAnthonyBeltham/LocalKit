@@ -5,7 +5,7 @@ import ImageCompressor from '../../tools/image-compressor/ImageCompressor';
 const softwareSchema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'LocalKit Image Compressor & Converter',
+  name: 'LocalKit Photo & ID Studio — Image Compressor & Passport Cropper',
   applicationCategory: 'MultimediaApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: {
@@ -14,7 +14,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
   },
   description:
-    'Compress JPG, quantize PNG with UPNG, hit exact KB target sizes, crop OG/Square presets, generate Favicon Pack ZIPs, inspect with a 200% zoom loupe, and strip EXIF metadata locally in a Web Worker.',
+    'Compress JPG, quantize PNG with UPNG, hit exact KB target sizes, crop 300 DPI ID/Passport photos with face-alignment guides and 4x6 print sheets, generate Favicon Pack ZIPs, inspect with a 200% zoom loupe, and strip EXIF metadata locally.',
 };
 
 const faqSchema = {
@@ -26,7 +26,7 @@ const faqSchema = {
       name: 'Are my images uploaded to a server?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'No. Every image is decoded, quantized, resized, and inspected locally inside your browser using a dedicated Web Worker and OffscreenCanvas with automatic Canvas fallback.',
+        text: 'No. Every image is decoded, quantized, resized, ID-cropped, and inspected locally inside your browser using a dedicated Web Worker and OffscreenCanvas with automatic Canvas fallback.',
       },
     },
     {
@@ -39,10 +39,10 @@ const faqSchema = {
     },
     {
       '@type': 'Question',
-      name: 'Is EXIF and GPS metadata removed on export?',
+      name: 'What ID and passport photo presets are supported?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. LocalKit inspects source JPEG/PNG/WebP headers locally for transparency and strips all EXIF, GPS, XMP, and text metadata chunks when re-encoding the output file.',
+        text: 'ID / Passport Photo mode includes 2x2 in US, 35x45 mm EU/Passport, 3x4 cm ID, 4x6 cm ID, and LinkedIn Square presets at 300 DPI, plus solid background fill and a 1-click 1800x1200 4x6 print sheet generator with thin monochrome cut lines.',
       },
     },
   ],
@@ -50,24 +50,24 @@ const faqSchema = {
 ---
 
 <BaseLayout
-  title="Private Image Compressor & Converter — LocalKit"
-  description="Compress JPG, quantize PNG with UPNG, hit exact KB targets, export Favicon Packs, inspect at 200% zoom, and strip EXIF metadata locally in your browser."
+  title="Photo & ID Studio — Private Image Compressor & Passport Cropper — LocalKit"
+  description="Compress JPG, quantize PNG with UPNG, hit exact KB targets, crop 300 DPI ID & passport photos with 4x6 print sheets, export Favicon Packs, and strip EXIF metadata locally."
 >
   <script type="application/ld+json" set:html={JSON.stringify(softwareSchema)} />
   <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
 
-  <div class="mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
+  <div class="no-print mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
     <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
-      Image Compressor & Converter
+      Photo &amp; ID Studio
     </h1>
     <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-      Web Worker JPG • UPNG PNG • WebP • Target KB • 200% Loupe • Paste ⌘V
+      Web Worker JPG • UPNG PNG • Target KB • ID/Passport 300 DPI • 4×6 Print Sheet • Paste ⌘V
     </p>
   </div>
 
   <ImageCompressor client:load />
 
-  <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+  <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div>
       <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">
         100% Local Web Worker Workbench

@@ -1,4 +1,5 @@
 import UPNG from 'upng-js';
+import { compressToTargetSize } from '../../lib/target-compress';
 import {
   PNG_PALETTE_LADDER,
   computeResizeGeometry,
@@ -65,54 +66,20 @@ async function encodeLossyTargetSize(
   format: 'image/jpeg' | 'image/webp',
   targetBytes: number
 ): Promise<{ buffer: ArrayBuffer; quality: number; targetMet: boolean; iterations: number }> {
-  let low = 0.05;
-  let high = 0.98;
-  let bestBuffer: ArrayBuffer | null = null;
-  let bestQuality = low;
-  let smallestBuffer: ArrayBuffer | null = null;
-  let smallestQuality = low;
-  let iterations = 0;
-
-  for (let step = 0; step < 8; step += 1) {
-    const mid = Number(((low + high) / 2).toFixed(3));
-    const blob = await canvas.convertToBlob({ type: format, quality: mid });
-    const outBuffer = await blob.arrayBuffer();
-    iterations += 1;
-
-    if (!smallestBuffer || outBuffer.byteLength < smallestBuffer.byteLength) {
-      smallestBuffer = outBuffer;
-      smallestQuality = mid;
-    }
-
-    if (outBuffer.byteLength <= targetBytes) {
-      bestBuffer = outBuffer;
-      bestQuality = mid;
-      low = mid;
-    } else {
-      high = mid;
-    }
-
-    if (high - low < 0.015) break;
-  }
-
-  if (bestBuffer) {
-    return { buffer: bestBuffer, quality: bestQuality, targetMet: true, iterations };
-  }
-
-  const minBlob = await canvas.convertToBlob({ type: format, quality: 0.05 });
-  const minBuffer = await minBlob.arrayBuffer();
-  iterations += 1;
-
-  if (!smallestBuffer || minBuffer.byteLength < smallestBuffer.byteLength) {
-    smallestBuffer = minBuffer;
-    smallestQuality = 0.05;
-  }
+  const result = await compressToTargetSize({
+    maxBytes: targetBytes,
+    minQuality: 0.05,
+    maxQuality: 0.95,
+    maxIterations: 7,
+    renderAtQuality: (quality) => canvas.convertToBlob({ type: format, quality }),
+  });
+  const buffer = await result.blob.arrayBuffer();
 
   return {
-    buffer: smallestBuffer,
-    quality: smallestQuality,
-    targetMet: smallestBuffer.byteLength <= targetBytes,
-    iterations,
+    buffer,
+    quality: result.quality,
+    targetMet: result.metTarget,
+    iterations: result.iterations,
   };
 }
 

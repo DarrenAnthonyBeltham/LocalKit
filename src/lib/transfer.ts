@@ -1,14 +1,66 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 
-export type TransferTarget = 'image-compressor' | 'pdf-merger' | 'invoice-logo';
+export type TransferHandoffKind =
+  | 'image-to-logo'
+  | 'resume-to-cover-letter'
+  | 'timesheet-to-invoice'
+  | 'scan-to-pdf'
+  | 'invoice-to-expense'
+  | 'universal-drop';
+
+export type TransferTarget =
+  | 'image-compressor'
+  | 'pdf-merger'
+  | 'invoice-logo'
+  | 'cover-letter'
+  | 'invoice-generator'
+  | 'expense-tracker';
+
+export interface TransferHandoffPayloadMap {
+  'image-to-logo': {
+    name: string;
+    mimeType: string;
+  };
+  'resume-to-cover-letter': {
+    fullName: string;
+    email?: string;
+    phone?: string;
+    summary?: string;
+    skills?: string[];
+    targetRole?: string;
+  };
+  'timesheet-to-invoice': {
+    clientName?: string;
+    currency?: string;
+    items: Array<{ description: string; qty: number; rate: number }>;
+    notes?: string;
+  };
+  'scan-to-pdf': {
+    title?: string;
+    pageCount: number;
+  };
+  'invoice-to-expense': {
+    invoiceNumber: string;
+    vendorOrClient: string;
+    amount: number;
+    currency: string;
+    date: string;
+    notes?: string;
+  };
+  'universal-drop': {
+    fileCount: number;
+  };
+}
 
 export interface TransferAsset {
   id: string;
   target: TransferTarget;
+  handoff?: TransferHandoffKind;
   source: string;
   name: string;
   mimeType: string;
   blob: Blob;
+  payload?: unknown;
   createdAt: number;
 }
 
@@ -16,11 +68,15 @@ interface TransferDB extends DBSchema {
   'localkit-transfer': {
     key: string;
     value: TransferAsset;
-    indexes: { 'by-target': TransferTarget };
+    indexes: {
+      'by-target': TransferTarget;
+      'by-handoff': TransferHandoffKind;
+    };
   };
 }
 
 const TRANSFER_DB_NAME = 'localkit-transfer-db';
+const TRANSFER_DB_VERSION = 2;
 const TRANSFER_STORE = 'localkit-transfer';
 const TRANSFER_TTL_MS = 15 * 60 * 1000;
 
@@ -28,11 +84,17 @@ let transferDbPromise: Promise<IDBPDatabase<TransferDB>> | null = null;
 
 function getTransferDb(): Promise<IDBPDatabase<TransferDB>> {
   if (!transferDbPromise) {
-    transferDbPromise = openDB<TransferDB>(TRANSFER_DB_NAME, 1, {
-      upgrade(db) {
-        if (!db.objectStoreNames.contains(TRANSFER_STORE)) {
-          const store = db.createObjectStore(TRANSFER_STORE, { keyPath: 'id' });
+    transferDbPromise = openDB<TransferDB>(TRANSFER_DB_NAME, TRANSFER_DB_VERSION, {
+      upgrade(db, _oldVersion, _newVersion, transaction) {
+        const store = db.objectStoreNames.contains(TRANSFER_STORE)
+          ? transaction.objectStore(TRANSFER_STORE)
+          : db.createObjectStore(TRANSFER_STORE, { keyPath: 'id' });
+
+        if (!store.indexNames.contains('by-target')) {
           store.createIndex('by-target', 'target');
+        }
+        if (!store.indexNames.contains('by-handoff')) {
+          store.createIndex('by-handoff', 'handoff');
         }
       },
     });
@@ -55,7 +117,8 @@ async function pruneExpiredTransfers(db: IDBPDatabase<TransferDB>): Promise<void
 export async function stageTransferFiles(
   target: TransferTarget,
   files: File[],
-  source: string
+  source: string,
+  handoff?: TransferHandoffKind
 ): Promise<string[]> {
   if (files.length === 0) return [];
   const db = await getTransferDb();
@@ -70,6 +133,7 @@ export async function stageTransferFiles(
     prepared.push({
       id: crypto.randomUUID(),
       target,
+      handoff,
       source,
       name: file.name || `asset-${i + 1}`,
       mimeType,
@@ -91,7 +155,8 @@ export async function stageTransferBlob(
   target: TransferTarget,
   blob: Blob,
   name: string,
-  source: string
+  source: string,
+  handoff?: TransferHandoffKind
 ): Promise<string> {
   const db = await getTransferDb();
   await pruneExpiredTransfers(db);
@@ -104,6 +169,7 @@ export async function stageTransferBlob(
   await db.put(TRANSFER_STORE, {
     id,
     target,
+    handoff,
     source,
     name: name || 'asset',
     mimeType,
@@ -136,6 +202,93 @@ export async function consumeTransferFiles(target: TransferTarget): Promise<File
           lastModified: item.createdAt,
         })
     );
+}
+
+export async function stageHandoffFiles(
+  handoff: TransferHandoffKind,
+  target: TransferTarget,
+  files: File[],
+  source: string
+): Promise<string[]> {
+  return stageTransferFiles(target, files, source, handoff);
+}
+
+export async function consumeHandoffFiles(handoff: TransferHandoffKind): Promise<File[]> {
+  const db = await getTransferDb();
+  const cutoff = Date.now() - TRANSFER_TTL_MS;
+  const tx = db.transaction(TRANSFER_STORE, 'readwrite');
+  const index = tx.store.index('by-handoff');
+  const matching = await index.getAll(handoff);
+
+  for (const item of matching) {
+    await tx.store.delete(item.id);
+  }
+  await tx.done;
+
+  return matching
+    .filter((item) => item.createdAt >= cutoff)
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map(
+      (item) =>
+        new File([item.blob], item.name, {
+          type: item.mimeType || item.blob.type || 'application/octet-stream',
+          lastModified: item.createdAt,
+        })
+    );
+}
+
+export async function stageHandoffPayload<K extends TransferHandoffKind>(
+  handoff: K,
+  target: TransferTarget,
+  payload: TransferHandoffPayloadMap[K],
+  source: string
+): Promise<string> {
+  const db = await getTransferDb();
+  await pruneExpiredTransfers(db);
+
+  const json = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(json);
+  const blob = new Blob([new Uint8Array(bytes)], { type: 'application/json' });
+  const id = crypto.randomUUID();
+
+  await db.put(TRANSFER_STORE, {
+    id,
+    target,
+    handoff,
+    source,
+    name: `${handoff}.json`,
+    mimeType: 'application/json',
+    blob,
+    payload,
+    createdAt: Date.now(),
+  });
+
+  return id;
+}
+
+export async function consumeHandoffPayloads<K extends TransferHandoffKind>(
+  handoff: K
+): Promise<Array<{ id: string; source: string; payload: TransferHandoffPayloadMap[K]; createdAt: number }>> {
+  const db = await getTransferDb();
+  const cutoff = Date.now() - TRANSFER_TTL_MS;
+  const tx = db.transaction(TRANSFER_STORE, 'readwrite');
+  const index = tx.store.index('by-handoff');
+  const matching = await index.getAll(handoff);
+
+  for (const item of matching) {
+    await tx.store.delete(item.id);
+  }
+  await tx.done;
+
+  return matching
+    .filter((item) => item.createdAt >= cutoff && item.payload !== undefined)
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map((item) => ({
+      id: item.id,
+      source: item.source,
+      payload: item.payload as TransferHandoffPayloadMap[K],
+      createdAt: item.createdAt,
+    }));
 }
 
 export async function clearAllTransfers(): Promise<void> {

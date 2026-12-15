@@ -1,0 +1,110 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TimesheetWorkbench from '../../tools/timesheet/TimesheetWorkbench';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Timesheet to Invoice Tracker',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Track billable work locally with a live clock-in/out stopwatch, manual log entries, client and project tags, weekly rollup bar charts, IndexedDB persistence, and 1-click invoice handoff.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are my timesheet logs stored locally?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Every time entry, active stopwatch session, and saved snapshot is stored strictly in your browser using IndexedDB and localStorage with zero server uploads.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How does Send to Invoice work?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Clicking Send to Invoice stages your filtered billable entries, client name, currency, and period notes into LocalKit local IndexedDB handoff storage and opens the Invoice Generator pre-filled and ready for PDF export.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Does the stopwatch keep running if I refresh the page?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. The active timer stores its start timestamp locally so elapsed time remains accurate across page refreshes.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title="Free Local Timesheet & Billable Hours to Invoice — LocalKit"
+  description="Track hours locally with a live stopwatch, manual log entry, project and client tags, weekly rollup chart, IndexedDB persistence, and 1-click Invoice Generator handoff."
+  fullWidth={true}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+
+  <div class="mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
+    <div class="flex items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Timesheet to Invoice
+      </h1>
+      <span class="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+        Stopwatch • Weekly Rollup
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Live clock-in/out • Client &amp; project tags • IndexedDB • 1-click Invoice handoff
+    </p>
+  </div>
+
+  <TimesheetWorkbench client:load />
+
+  <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Zero-Server Time Tracking
+      </h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Your client rosters, hourly rates, and billable logs never leave your browser. Entries persist in local IndexedDB and transfer directly into the LocalKit Invoice Generator without cloud accounts.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Frequently Asked Questions
+      </h2>
+      <dl class="mt-3 space-y-3 text-sm">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">
+            How are hours converted into invoice line items?
+          </dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Seconds are converted into decimal hours rounded to two places, paired with each entry&apos;s hourly rate, and transferred either itemized or grouped by project.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">
+            Can I filter by client before invoicing?
+          </dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Filter by week, client tag, or project tag, and only the matching billable logs are staged into your invoice handoff.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

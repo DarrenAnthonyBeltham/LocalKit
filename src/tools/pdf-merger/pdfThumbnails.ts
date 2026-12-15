@@ -133,6 +133,121 @@ export async function renderPdfBytesToPngPages(
   }
 }
 
+export async function renderPdfPageCanvas(
+  source: SourcePdf,
+  pageIndex: number,
+  rotation: number,
+  scale: number,
+  canvas: HTMLCanvasElement,
+  signal: AbortSignal
+): Promise<{ width: number; height: number }> {
+  const doc = await getPdfDocument(source);
+  if (signal.aborted) return { width: 0, height: 0 };
+
+  const page = await doc.getPage(pageIndex + 1);
+  if (signal.aborted) return { width: 0, height: 0 };
+
+  const viewport = page.getViewport({
+    scale,
+    rotation: (page.rotate + rotation) % 360,
+  });
+
+  canvas.width = Math.max(1, Math.floor(viewport.width));
+  canvas.height = Math.max(1, Math.floor(viewport.height));
+
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  const renderTask: RenderTask = page.render({
+    canvas,
+    viewport,
+  });
+
+  const handleAbort = () => {
+    renderTask.cancel();
+  };
+
+  signal.addEventListener('abort', handleAbort, { once: true });
+
+  try {
+    await renderTask.promise;
+    return { width: canvas.width, height: canvas.height };
+  } catch (err) {
+    if (
+      signal.aborted ||
+      (err instanceof Error && err.name === 'RenderingCancelledException')
+    ) {
+      return { width: 0, height: 0 };
+    }
+    throw err;
+  } finally {
+    signal.removeEventListener('abort', handleAbort);
+  }
+}
+
+export interface RasterizedPdfPage {
+  canvas: HTMLCanvasElement;
+  widthPt: number;
+  heightPt: number;
+}
+
+export async function rasterizePdfBytesToCanvases(
+  pdfBytes: Uint8Array,
+  scale: number,
+  onProgress?: (completed: number, total: number) => void
+): Promise<RasterizedPdfPage[]> {
+  const pdfjs = await loadPdfJs();
+  const loadingTask = pdfjs.getDocument({ data: pdfBytes.slice() });
+  const doc = await loadingTask.promise;
+  const pages: RasterizedPdfPage[] = [];
+
+  try {
+    for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
+      const page = await doc.getPage(pageNum);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.floor(viewport.width));
+      canvas.height = Math.max(1, Math.floor(viewport.height));
+
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      const renderTask = page.render({
+        canvas,
+        viewport,
+      });
+      await renderTask.promise;
+      page.cleanup();
+
+      pages.push({
+        canvas,
+        widthPt: Math.max(1, baseViewport.width),
+        heightPt: Math.max(1, baseViewport.height),
+      });
+
+      if (onProgress) {
+        onProgress(pageNum, doc.numPages);
+      }
+    }
+    return pages;
+  } catch (err) {
+    for (const item of pages) {
+      item.canvas.width = 0;
+      item.canvas.height = 0;
+    }
+    throw err;
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
 export async function releasePdfDocument(sourceId: string): Promise<void> {
   const pending = documentCache.get(sourceId);
   if (!pending) return;

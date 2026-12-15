@@ -8,10 +8,14 @@ import {
   FileOutput,
   FilePlus2,
   FileText,
+  Gauge,
   Image as ImageIcon,
+  Layers,
   Lock,
+  PenTool,
   Redo2,
   RotateCw,
+  ScanLine,
   Scissors,
   Sparkles,
   Trash2,
@@ -26,8 +30,12 @@ import {
   SliderField,
 } from '../../components/ui/StudioControls';
 import { getProStatus, openProModal } from '../../lib/license';
+import { subscribeLaunchFiles } from '../../lib/launch-queue';
 import { consumeTransferFiles } from '../../lib/transfer';
 import PageCard from './PageCard';
+import PdfCompressPanel from './PdfCompressPanel';
+import PdfScanPanel from './PdfScanPanel';
+import PdfSignPanel from './PdfSignPanel';
 import {
   buildMergedPdfBytes,
   buildPngZipBytes,
@@ -48,6 +56,7 @@ import type {
   SourcePdf,
   WatermarkMode,
   WatermarkSettings,
+  WorkbenchMode,
 } from './types';
 
 interface PageHistory {
@@ -68,6 +77,17 @@ type BusyAction =
 
 const MAX_HISTORY_STEPS = 50;
 const ACCEPTED_FILE_TYPES = 'application/pdf,.pdf,image/jpeg,image/png,.jpg,.jpeg,.png';
+
+const WORKBENCH_MODES: readonly {
+  id: WorkbenchMode;
+  label: string;
+  icon: typeof Layers;
+}[] = [
+  { id: 'organize', label: 'Organize & Merge', icon: Layers },
+  { id: 'compress', label: 'Compress to Size', icon: Gauge },
+  { id: 'sign', label: 'Sign & Fill', icon: PenTool },
+  { id: 'scan', label: 'Scan Cleanup', icon: ScanLine },
+];
 
 const PAGE_NUMBER_OPTIONS: readonly { value: PageNumberFormat; label: string }[] = [
   { value: 'none', label: 'Off' },
@@ -107,6 +127,7 @@ function isEditableElement(target: EventTarget | null): boolean {
 }
 
 export default function PdfMerger() {
+  const [mode, setMode] = useState<WorkbenchMode>('organize');
   const [isPro, setIsPro] = useState(false);
   const [sources, setSources] = useState<SourcePdf[]>([]);
   const [history, setHistory] = useState<PageHistory>({
@@ -271,7 +292,13 @@ export default function PdfMerger() {
         }
       })
       .catch(() => {});
-    return () => window.removeEventListener('pro-status-changed', handler);
+    const unsubscribeLaunch = subscribeLaunchFiles((files) => {
+      void handleFilesRef.current(files);
+    });
+    return () => {
+      unsubscribeLaunch();
+      window.removeEventListener('pro-status-changed', handler);
+    };
   }, []);
 
   useEffect(() => {
@@ -282,6 +309,7 @@ export default function PdfMerger() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (mode !== 'organize') return;
       if (isEditableElement(event.target)) return;
       const isMod = event.metaKey || event.ctrlKey;
       const lowerKey = event.key.toLowerCase();
@@ -310,7 +338,7 @@ export default function PdfMerger() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleUndo, handleRedo]);
+  }, [handleUndo, handleRedo, mode]);
 
   async function handleFiles(fileList: FileList | File[] | null) {
     if (!fileList || fileList.length === 0) return;
@@ -662,6 +690,37 @@ export default function PdfMerger() {
     }
   }
 
+  const handleAppendCleanedPdf = useCallback(
+    (pdfBytes: Uint8Array, filename: string, pageCount: number): boolean => {
+      if (!isPro && activeSourceCount + 1 > 3) {
+        openProModal();
+        return false;
+      }
+      const sourceId = crypto.randomUUID();
+      const newSource: SourcePdf = {
+        id: sourceId,
+        name: filename,
+        bytes: pdfBytes,
+        kind: 'pdf',
+      };
+      const addedPages: PageEntry[] = [];
+      for (let i = 0; i < pageCount; i++) {
+        addedPages.push({
+          id: crypto.randomUUID(),
+          sourceId,
+          sourceName: filename,
+          pageIndex: i,
+          rotation: 0,
+          kind: 'pdf',
+        });
+      }
+      setSources((prev) => [...prev, newSource]);
+      commitPageMutation((prev) => [...prev, ...addedPages]);
+      return true;
+    },
+    [isPro, activeSourceCount, commitPageMutation]
+  );
+
   function handleCardDragOver(event: DragEvent<HTMLDivElement>, index: number) {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
@@ -701,8 +760,47 @@ export default function PdfMerger() {
         title="Drop PDFs or Images into Workbench"
         subtitle="PDFs, JPGs, and PNGs load locally and convert images to centered A4 pages"
         acceptLabel="PDF • JPG • PNG • 0B uploaded"
-        disabled={busy}
+        disabled={busy || (mode !== 'organize' && mode !== 'sign')}
       />
+
+      <div className="flex flex-col gap-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-1.5 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="tablist"
+          aria-label="PDF Studio workbench mode"
+          className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center"
+        >
+          {WORKBENCH_MODES.map((item) => {
+            const Icon = item.icon;
+            const active = mode === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setError('');
+                  setMode(item.id);
+                }}
+                className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 shadow-xs'
+                    : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="hidden items-center gap-2 pr-2 font-mono text-[11px] tabular-readout text-zinc-500 dark:text-zinc-400 md:flex">
+          <span>{pages.length} PAGE{pages.length === 1 ? '' : 'S'}</span>
+          <span>•</span>
+          <span>{isPro ? 'PRO' : `${activeSourceCount}/3 FREE`}</span>
+        </div>
+      </div>
 
       {error && (
         <div
@@ -721,7 +819,34 @@ export default function PdfMerger() {
         </div>
       )}
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+      {mode === 'compress' ? (
+        <PdfCompressPanel
+          sources={sources}
+          pages={pages}
+          metadata={metadata}
+          watermark={watermark}
+          pageNumberFormat={pageNumberFormat}
+          isPro={isPro}
+          onLoadSample={handleLoadSample}
+          onError={setError}
+        />
+      ) : mode === 'sign' ? (
+        <PdfSignPanel
+          sources={sources}
+          pages={pages}
+          metadata={metadata}
+          onAddFiles={handleFiles}
+          onLoadSample={handleLoadSample}
+          onError={setError}
+        />
+      ) : mode === 'scan' ? (
+        <PdfScanPanel
+          onAppendCleanedPdf={handleAppendCleanedPdf}
+          onSwitchToOrganize={() => setMode('organize')}
+          onError={setError}
+        />
+      ) : (
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <aside className="w-full shrink-0 overflow-hidden rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] lg:sticky lg:top-16 lg:w-[320px]">
           <InspectorSection
             title="Document"
@@ -1192,6 +1317,7 @@ export default function PdfMerger() {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }
