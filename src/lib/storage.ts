@@ -12,7 +12,8 @@ export type RecordCategory =
   | 'flashcards'
   | 'citations'
   | 'grades'
-  | 'assignments';
+  | 'assignments'
+  | 'bills';
 
 export interface SavedRecord {
   id: string;
@@ -137,7 +138,7 @@ export async function wipeAllLocalData(): Promise<void> {
         }
       }
       for (const key of keysToDelete) {
-        if (key === 'localkit_pro_license') {
+        if (key === 'localkit_pro_license' || key === 'localkit_ad_pass') {
           licenseCleared = true;
         }
         localStorage.removeItem(key);
@@ -147,7 +148,16 @@ export async function wipeAllLocalData(): Promise<void> {
     if (licenseCleared) {
       window.dispatchEvent(
         new CustomEvent('pro-status-changed', {
-          detail: { isPro: false, key: '', email: '', verifiedAt: '' },
+          detail: {
+            isPro: false,
+            source: 'none',
+            key: '',
+            email: '',
+            verifiedAt: '',
+            expiresAt: '',
+            passesUsedToday: 0,
+            dailyLimit: 3,
+          },
         })
       );
     }

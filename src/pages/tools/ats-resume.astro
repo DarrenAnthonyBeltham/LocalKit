@@ -1,12 +1,52 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AtsResume from '../../tools/ats-resume/AtsResume';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit ATS Resume Workbench',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Format a single-column ATS-friendly resume with live ATS Robot X-Ray inspection, real-time bullet linter, reorderable sections, JSON import/export, JD Match Score, and local PDF or DOCX export.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Why use a single-column layout for ATS resumes?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Legacy Applicant Tracking Systems parse text top-to-bottom. Single-column layouts avoid merged columns or scrambled reading order, which you can verify directly inside the ATS Robot X-Ray view.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is my resume content sent to an external AI or server?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Bullet linting, keyword matching against job descriptions, DOCX generation, and local version saving execute 100% inside your browser.',
+      },
+    },
+  ],
+};
 ---
 
 <BaseLayout
   title="Free ATS Resume Formatter, X-Ray Parser, Bullet Linter & DOCX Exporter — LocalKit"
   description="Format a single-column ATS-friendly resume with live ATS Robot X-Ray inspection, real-time bullet linter, reorderable sections, JSON import/export, JD Match Score, and local PDF or DOCX export."
 >
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
   <div class="no-print mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
     <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">ATS Resume Workbench</h1>
     <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -14,4 +54,35 @@ import AtsResume from '../../tools/ats-resume/AtsResume';
     </p>
   </div>
   <AtsResume client:load />
+
+  <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        100% Local Resume &amp; Keyword Optimization
+      </h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Inspect linear plain-text parsing in ATS X-Ray view, fix weak action verbs and missing metrics with inline bullet linting, score keyword overlap against any pasted job description, and hand off directly to Cover Letter Builder.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Frequently Asked Questions
+      </h2>
+      <dl class="mt-3 space-y-3 text-sm">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Which formats can I export?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Export print-ready PDFs, portable JSON Resume backups, and single-column DOCX Word files (Pro) generated directly in the browser.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Does it support A4 and US Letter sizes?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Switch between A4 and US Letter paper dimensions with a live dashed Page 1 cutoff guide.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
 </BaseLayout>

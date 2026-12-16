@@ -15,7 +15,7 @@ import {
 import { getMonetizationConfig, requestGoogleRewardedAd } from '../../lib/monetization';
 
 const PRO_FEATURES = [
-  'Ad-free workspace across all 18 local browser utilities',
+  'Ad-free workspace across all 19 local browser utilities',
   'Unlimited exports (.docx, receipt PDFs, multi-card sheets & bulk .ics)',
   'Unlimited batches, flashcard decks, job pipelines & offer comparisons',
   'Custom branding, signatures, watermarks & zero server uploads',

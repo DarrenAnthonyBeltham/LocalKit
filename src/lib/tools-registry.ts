@@ -134,6 +134,18 @@ export const TOOLS_REGISTRY: readonly ToolDefinition[] = [
     shortcut: '7',
   },
   {
+    slug: 'split-bills',
+    name: 'Split Bills & Receipt Scanner',
+    shortName: 'Split Bills',
+    category: 'work',
+    description:
+      'Scan receipt photos locally via browser OCR, assign dishes per person, prorate tax & tip, and export PNG or chat summaries.',
+    href: '/tools/split-bills',
+    keywords: ['split', 'bill', 'receipt', 'ocr', 'scan', 'dinner', 'tax', 'tip', 'share', 'owe'],
+    acceptsMimeTypes: [],
+    tags: ['Receipt OCR', 'Itemized Split', 'PNG Card'],
+  },
+  {
     slug: 'cover-letter',
     name: 'Cover Letter Builder',
     shortName: 'Cover Letter',

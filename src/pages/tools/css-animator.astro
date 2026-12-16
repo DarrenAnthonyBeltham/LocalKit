@@ -1,6 +1,44 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CssAnimator from '../../tools/css-animator/CssAnimator';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit CSS & Tailwind Animation Studio',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Visually craft multi-stop CSS keyframe animations on a Swiss utilitarian timeline with an interactive cubic-bezier editor and 14 UI presets. Export Raw CSS, Tailwind v3/v4, or Framer Motion with prefers-reduced-motion.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Which code output targets are supported?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Export standard Raw CSS @keyframes, Tailwind CSS v3 config snippets, Tailwind CSS v4 @theme keyframes, and Framer Motion component props.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Does the generated CSS respect reduced motion preferences?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Toggle prefers-reduced-motion wrapping to automatically generate accessibility-safe fallback rules.',
+      },
+    },
+  ],
+};
 ---
 
 <BaseLayout
@@ -8,6 +46,8 @@ import CssAnimator from '../../tools/css-animator/CssAnimator';
   description="Visually craft multi-stop CSS keyframe animations on a Swiss utilitarian timeline with an interactive cubic-bezier editor and 14 UI presets. Export Raw CSS, Tailwind v3/v4, or Framer Motion with prefers-reduced-motion."
   fullWidth={true}
 >
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
   <div class="mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
     <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
       CSS &amp; Tailwind Animation Studio
@@ -17,4 +57,35 @@ import CssAnimator from '../../tools/css-animator/CssAnimator';
     </p>
   </div>
   <CssAnimator client:load />
+
+  <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Visual Keyframes &amp; Cubic-Bezier Timing
+      </h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Scrub and test multi-stop transforms (translate, scale, rotate, skew, blur, opacity) directly on Button, Modal Card, Toast, Badge, and Skeleton targets with Mount, Hover, and Click triggers.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Frequently Asked Questions
+      </h2>
+      <dl class="mt-3 space-y-3 text-sm">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Can I save custom animation presets?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Save and reload your custom keyframe timelines locally in browser IndexedDB without creating an account.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Does it output Tailwind v4 syntax?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Switch directly between Raw CSS, Tailwind v3, Tailwind v4 @theme, and Framer Motion tabs.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
 </BaseLayout>

@@ -1,6 +1,6 @@
 # LocalKit — Local-First Privacy Utility Workbench
 
-**LocalKit** is a privacy-first suite of **18 client-side utilities** across Documents, Work, Study, and Dev—built with **Astro**, **React 19**, **Tailwind CSS v4**, and **TypeScript** in a Swiss utilitarian workbench interface.
+**LocalKit** is a privacy-first suite of **19 client-side utilities** across Documents, Work, Study, and Dev—built with **Astro**, **React 19**, **Tailwind CSS v4**, and **TypeScript** in a Swiss utilitarian workbench interface.
 
 Every file transformation, PDF operation, form detection, image compression, calculation, and document export runs **100% locally in your browser** using Web Workers, Canvas / `OffscreenCanvas`, IndexedDB, and client-side engines—zero user files are ever uploaded to a server.
 
@@ -19,7 +19,7 @@ Every file transformation, PDF operation, form detection, image compression, cal
 
 ---
 
-## Workspaces (18 Tools)
+## Workspaces (19 Tools)
 
 ### Documents
 
@@ -45,7 +45,9 @@ Every file transformation, PDF operation, form detection, image compression, cal
    - Live clock-in/out stopwatch, manual time logs, hourly rate and client/project tags, weekly rollup summary, IndexedDB persistence, and 1-click **Send to Invoice** handoff.
 7. **Expense Report Pack (`/tools/expense-pack`)**
    - Drop receipt images, enter date/merchant/category/amount, view category totals, and export a combined Receipt PDF with a cover summary page + CSV totals sheet.
-8. **Cover Letter Builder (`/tools/cover-letter`)**
+8. **Split Bills & Receipt Scanner (`/tools/split-bills`)**
+   - Scan receipt photos locally using Canvas contrast preprocessing + `tesseract.js` WASM OCR, assign items equally or per person, prorate tax/service/tip fairly, copy chat summaries, export PNG settlement cards, and save splits in IndexedDB.
+9. **Cover Letter Builder (`/tools/cover-letter`)**
    - Accepts ATS Resume handoffs or saved resumes, matches job description keywords, provides a 3-paragraph tone switcher (`Direct`, `Formal`, `Startup`), and exports print PDF or `.docx`.
 9. **Job Application Tracker (`/tools/job-tracker`)**
    - Switchable Table View and Kanban Pipeline (`Wishlist`, `Applied`, `Screening`, `Interview`, `Offer`, `Rejected`), automatic `Overdue` / `Due Soon` badges, CSV export, and `.ics` follow-up/interview export.
@@ -105,7 +107,7 @@ Every file transformation, PDF operation, form detection, image compression, cal
 │   │   └── transfer.ts            # Cross-tool IndexedDB asset transfer bus
 │   ├── pages/
 │   │   ├── index.astro            # Launchpad, universal dropzone, filter tabs & Local Vault
-│   │   └── tools/                 # Static Astro routes for all 18 utilities
+│   │   └── tools/                 # Static Astro routes for all 19 utilities
 │   ├── styles/
 │   │   └── global.css             # Tailwind v4 theme, .workbench-canvas, .studio-range, print rules
 │   └── tools/                     # Client-side React workbench islands per tool

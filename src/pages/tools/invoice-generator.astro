@@ -1,6 +1,44 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import InvoiceGenerator from '../../tools/invoice-generator/InvoiceGenerator';
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Invoice Generator',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Any (Web Browser)',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  description:
+    'Create Swiss-grid multi-currency invoices locally in your browser with status stamps, deposit tracking, payment QR codes, shareable zero-server links, client directory, signature pad, and vector PDF export.',
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are my client details and invoices stored on a server?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Client directory entries, saved invoices, company logos, and signatures stay strictly in your browser IndexedDB and local memory with zero server uploads.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How do shareable #inv= invoice links work without a backend?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'The invoice payload is compressed directly inside the URL hash fragment (#inv=...) using fflate in your browser, so recipients load it without anything touching a database.',
+      },
+    },
+  ],
+};
 ---
 
 <BaseLayout
@@ -8,6 +46,8 @@ import InvoiceGenerator from '../../tools/invoice-generator/InvoiceGenerator';
   description="Create Swiss-grid multi-currency invoices locally in your browser with status stamps, deposit tracking, payment QR codes, shareable zero-server links, client directory, signature pad, and vector PDF export."
   fullWidth={true}
 >
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
   <div class="no-print mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
     <div class="flex items-baseline gap-2.5">
       <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
@@ -22,4 +62,35 @@ import InvoiceGenerator from '../../tools/invoice-generator/InvoiceGenerator';
     </p>
   </div>
   <InvoiceGenerator client:load />
+
+  <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Zero-Server Vector PDF Invoicing
+      </h2>
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Draft multi-currency invoices across Minimal, Executive, and Compact layouts, manage repeat clients in IndexedDB, receive line items from Timesheet, add due dates to your calendar (.ics), and export crisp vector PDFs locally.
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Frequently Asked Questions
+      </h2>
+      <dl class="mt-3 space-y-3 text-sm">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Are my client details uploaded anywhere?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Never. All client records, invoice drafts, logos, and signatures stay exclusively inside your browser IndexedDB storage.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Can I duplicate recurring invoices quickly?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Use Duplicate &amp; Auto-Increment to increment invoice numbers and shift due dates automatically with one click.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
 </BaseLayout>
