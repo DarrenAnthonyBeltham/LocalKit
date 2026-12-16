@@ -12,12 +12,16 @@ export function getMonetizationConfig(): MonetizationConfig {
     adsenseClient: (
       import.meta.env.PUBLIC_ADSENSE_CLIENT ?? 'ca-pub-9116451577448688'
     ).trim(),
-    adsenseFooterSlot: (import.meta.env.PUBLIC_ADSENSE_FOOTER_SLOT ?? '').trim(),
+    adsenseFooterSlot: (
+      import.meta.env.PUBLIC_ADSENSE_FOOTER_SLOT ?? '6439263600'
+    ).trim(),
     gptRewardedSlot: (import.meta.env.PUBLIC_GPT_REWARDED_SLOT ?? '').trim(),
     checkoutUrl: (
       import.meta.env.PUBLIC_CHECKOUT_URL ?? 'https://yourstore.gumroad.com/l/localkit-pro'
     ).trim(),
-    contactEmail: (import.meta.env.PUBLIC_CONTACT_EMAIL ?? 'support@localkit.app').trim(),
+    contactEmail: (
+      import.meta.env.PUBLIC_CONTACT_EMAIL ?? 'team.coredigital.id@gmail.com'
+    ).trim(),
     isDev: Boolean(import.meta.env.DEV),
   };
 }

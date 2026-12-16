@@ -8,7 +8,7 @@ interface AdSlotProps {
   className?: string;
 }
 
-export default function AdSlot({ slotId, format = 'horizontal', className = '' }: AdSlotProps) {
+export default function AdSlot({ slotId, format = 'auto', className = '' }: AdSlotProps) {
   const config = getMonetizationConfig();
   const effectiveSlot = (slotId ?? config.adsenseFooterSlot).trim();
   const [hideForPaidPro, setHideForPaidPro] = useState(false);
