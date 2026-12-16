@@ -1,7 +1,9 @@
 ---
 import '../styles/global.css';
+import AdSlot from '../components/layout/AdSlot';
 import CommandPalette from '../components/layout/CommandPalette';
 import ProModal from '../components/layout/ProModal';
+import { getMonetizationConfig } from '../lib/monetization';
 import {
   TOOL_CATEGORIES,
   getToolByPath,
@@ -12,9 +14,11 @@ interface Props {
   title: string;
   description: string;
   fullWidth?: boolean;
+  hideAds?: boolean;
 }
 
-const { title, description, fullWidth } = Astro.props;
+const { title, description, fullWidth, hideAds = false } = Astro.props;
+const monetization = getMonetizationConfig();
 const currentPath = Astro.url.pathname;
 const normalizedPath = currentPath.replace(/\/+$/, '') || '/';
 const useWideLayout = fullWidth ?? normalizedPath.startsWith('/tools/');
@@ -38,6 +42,19 @@ const activeTool = getToolByPath(normalizedPath);
     />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#fafafa" />
+    {monetization.adsenseClient && (
+      <>
+        <meta name="google-adsense-account" content={monetization.adsenseClient} />
+        <script
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(monetization.adsenseClient)}`}
+          crossorigin="anonymous"
+        ></script>
+      </>
+    )}
+    {monetization.gptRewardedSlot && (
+      <script async src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>
+    )}
     <script is:inline>
       (function () {
         var stored = null;
@@ -173,7 +190,7 @@ const activeTool = getToolByPath(normalizedPath);
         <div class="flex shrink-0 items-center gap-1.5">
           <span class="hidden md:inline-flex h-7 items-center gap-1.5 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] px-2 text-[11px] font-mono tabular-readout text-zinc-600 dark:text-zinc-400">
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
-            <span>Local • 0B sent</span>
+            <span>Files stay local</span>
           </span>
 
           <button
@@ -313,6 +330,38 @@ const activeTool = getToolByPath(normalizedPath);
       <slot />
     </main>
 
+    {!hideAds && (
+      <div
+        class:list={[
+          'no-print mx-auto w-full pb-6',
+          useWideLayout ? 'max-w-[1600px] px-3 sm:px-5' : 'max-w-6xl px-4 sm:px-6',
+        ]}
+      >
+        <AdSlot client:load />
+      </div>
+    )}
+
+    <footer class="no-print mt-8 border-t border-zinc-200/80 dark:border-zinc-800/80 bg-[#FAFAFA] dark:bg-[#09090B]">
+      <div
+        class:list={[
+          'mx-auto flex w-full flex-col gap-3 py-5 text-xs text-zinc-500 dark:text-zinc-400 sm:flex-row sm:items-center sm:justify-between',
+          useWideLayout ? 'max-w-[1600px] px-3 sm:px-5' : 'max-w-6xl px-4 sm:px-6',
+        ]}
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-semibold text-zinc-900 dark:text-zinc-100">LocalKit</span>
+          <span aria-hidden="true">•</span>
+          <span>100% client-side file processing. Your files never leave your browser.</span>
+        </div>
+        <nav aria-label="Site information" class="flex flex-wrap items-center gap-4 font-mono text-[11px]">
+          <a href="/about" class="hover:text-zinc-950 dark:hover:text-white">About</a>
+          <a href="/privacy" class="hover:text-zinc-950 dark:hover:text-white">Privacy Policy</a>
+          <a href="/terms" class="hover:text-zinc-950 dark:hover:text-white">Terms</a>
+          <a href="/contact" class="hover:text-zinc-950 dark:hover:text-white">Contact</a>
+        </nav>
+      </div>
+    </footer>
+
     <CommandPalette client:load />
     <ProModal client:load />
 
@@ -322,19 +371,41 @@ const activeTool = getToolByPath(normalizedPath);
           var label = document.getElementById('header-pro-label');
           var dot = document.getElementById('header-pro-dot');
           if (!label || !dot) return;
-          var isPro = false;
+          var hasPaid = false;
+          var passMinutes = 0;
           try {
             var raw = localStorage.getItem('localkit_pro_license');
             if (raw) {
               var parsed = JSON.parse(raw);
-              isPro = Boolean(parsed && parsed.isPro);
+              hasPaid = Boolean(parsed && parsed.isPro);
+            }
+            if (!hasPaid) {
+              var passRaw = localStorage.getItem('localkit_ad_pass');
+              if (passRaw) {
+                var passParsed = JSON.parse(passRaw);
+                if (passParsed && passParsed.expiresAt) {
+                  var diffMs = Date.parse(passParsed.expiresAt) - Date.now();
+                  if (diffMs > 0) {
+                    passMinutes = Math.max(1, Math.ceil(diffMs / 60000));
+                  }
+                }
+              }
             }
           } catch {}
-          label.textContent = isPro ? 'Pro Active' : 'Pro';
-          dot.classList.toggle('hidden', !isPro);
+          if (hasPaid) {
+            label.textContent = 'Pro Active';
+            dot.classList.remove('hidden');
+          } else if (passMinutes > 0) {
+            label.textContent = 'Pro Pass • ' + passMinutes + 'm';
+            dot.classList.remove('hidden');
+          } else {
+            label.textContent = 'Pro';
+            dot.classList.add('hidden');
+          }
         }
         syncProButton();
         window.addEventListener('pro-status-changed', syncProButton);
+        window.setInterval(syncProButton, 30000);
       })();
     </script>
 

@@ -1,35 +1,56 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, CheckCircle2, X } from 'lucide-react';
-import { clearLicense, getProStatus, verifyAndSaveLicense, type ProLicenseState } from '../../lib/license';
-
-const CHECKOUT_URL = 'https://yourstore.gumroad.com/l/localkit-pro';
+import type { PointerEvent as ReactPointerEvent, SyntheticEvent } from 'react';
+import { Check, CheckCircle2, Clock, PlayCircle, Sparkles, X } from 'lucide-react';
+import {
+  AD_PASS_DAILY_LIMIT,
+  AD_PASS_DURATION_MINUTES,
+  clearAdProPass,
+  clearLicense,
+  getProStatus,
+  getRemainingPassMinutes,
+  grantTemporaryAdProPass,
+  verifyAndSaveLicense,
+  type ProLicenseState,
+} from '../../lib/license';
+import { getMonetizationConfig, requestGoogleRewardedAd } from '../../lib/monetization';
 
 const PRO_FEATURES = [
-  'Unlimited batch image compression, resizing & ZIP archives',
-  'Unlimited PDF merging, range extraction & text watermarks',
-  'Branding-free invoices, custom logos & local client directory',
-  'ATS keyword match checker & Tailwind v3/v4 code export',
+  'Ad-free workspace across all 18 local browser utilities',
+  'Unlimited exports (.docx, receipt PDFs, multi-card sheets & bulk .ics)',
+  'Unlimited batches, flashcard decks, job pipelines & offer comparisons',
+  'Custom branding, signatures, watermarks & zero server uploads',
 ];
 
 export default function ProModal() {
+  const config = getMonetizationConfig();
   const [open, setOpen] = useState(false);
   const [licenseKey, setLicenseKey] = useState('');
   const [loading, setLoading] = useState(false);
+  const [adLoading, setAdLoading] = useState(false);
+  const [devCountdown, setDevCountdown] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [adNotice, setAdNotice] = useState('');
   const [status, setStatus] = useState<ProLicenseState>({
     isPro: false,
+    source: 'none',
     key: '',
     email: '',
     verifiedAt: '',
+    expiresAt: '',
+    passesUsedToday: 0,
+    dailyLimit: AD_PASS_DAILY_LIMIT,
   });
 
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const pressedOutsideRef = useRef(false);
+  const devTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setStatus(getProStatus());
     const onOpen = () => {
       setError('');
+      setAdNotice('');
+      setStatus(getProStatus());
       setOpen(true);
     };
     const onStatus = () => setStatus(getProStatus());
@@ -39,6 +60,9 @@ export default function ProModal() {
     return () => {
       window.removeEventListener('open-pro-modal', onOpen);
       window.removeEventListener('pro-status-changed', onStatus);
+      if (devTimerRef.current !== null) {
+        window.clearInterval(devTimerRef.current);
+      }
     };
   }, []);
 
@@ -54,9 +78,10 @@ export default function ProModal() {
     }
   }, [open]);
 
-  async function handleVerify(e: React.FormEvent) {
+  async function handleVerify(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     setError('');
+    setAdNotice('');
     setLoading(true);
     try {
       const result = await verifyAndSaveLicense(licenseKey);
@@ -73,7 +98,71 @@ export default function ProModal() {
     }
   }
 
-  function isPointerOutside(e: React.PointerEvent<HTMLDialogElement>): boolean {
+  async function handleWatchRewardedAd() {
+    setError('');
+    setAdNotice('');
+    const current = getProStatus();
+    if (current.passesUsedToday >= current.dailyLimit) {
+      setError(`Daily limit reached (${current.dailyLimit}/${current.dailyLimit} ad passes used today).`);
+      return;
+    }
+
+    if (config.gptRewardedSlot) {
+      setAdLoading(true);
+      try {
+        const outcome = await requestGoogleRewardedAd(config.gptRewardedSlot);
+        if (outcome.granted) {
+          const granted = grantTemporaryAdProPass();
+          setStatus(granted.state);
+          if (granted.ok) {
+            setAdNotice(`Temporary Pro Pass unlocked for ${AD_PASS_DURATION_MINUTES} minutes.`);
+          } else {
+            setError(granted.error || 'Could not activate Pro Pass.');
+          }
+        } else if (outcome.reason === 'dismissed') {
+          setError('Ad closed before completion. Finish watching the short ad to unlock the pass.');
+        } else {
+          setError('No rewarded ad is available right now. Please disable ad blockers or try again later.');
+        }
+      } finally {
+        setAdLoading(false);
+      }
+      return;
+    }
+
+    if (config.isDev) {
+      setAdLoading(true);
+      setDevCountdown(5);
+      if (devTimerRef.current !== null) {
+        window.clearInterval(devTimerRef.current);
+      }
+      devTimerRef.current = window.setInterval(() => {
+        setDevCountdown((prev) => {
+          if (prev === null || prev <= 1) {
+            if (devTimerRef.current !== null) {
+              window.clearInterval(devTimerRef.current);
+              devTimerRef.current = null;
+            }
+            const granted = grantTemporaryAdProPass();
+            setStatus(granted.state);
+            setAdLoading(false);
+            if (granted.ok) {
+              setAdNotice(`Dev preview complete: ${AD_PASS_DURATION_MINUTES}-minute Pro Pass active.`);
+            } else {
+              setError(granted.error || 'Daily limit reached.');
+            }
+            return null;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+      return;
+    }
+
+    setError('Rewarded ads are not configured yet. Set PUBLIC_GPT_REWARDED_SLOT with a Google Ad Manager Rewarded Ad unit.');
+  }
+
+  function isPointerOutside(e: ReactPointerEvent<HTMLDialogElement>): boolean {
     const dialog = dialogRef.current;
     if (!dialog) return false;
     const rect = dialog.getBoundingClientRect();
@@ -84,6 +173,10 @@ export default function ProModal() {
       e.clientY > rect.bottom
     );
   }
+
+  const remainingPasses = Math.max(0, status.dailyLimit - status.passesUsedToday);
+  const remainingMinutes = getRemainingPassMinutes(status.expiresAt);
+  const rewardedAvailable = Boolean(config.gptRewardedSlot || config.isDev);
 
   return (
     <dialog
@@ -104,13 +197,13 @@ export default function ProModal() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-            LocalKit License
+            LocalKit Pro
           </p>
           <h1 id="pro-modal-title" className="mt-1 text-base font-semibold tracking-tight">
-            LocalKit Pro — One-Time Unlock
+            Unlock All Pro Features
           </h1>
           <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            Pay once (<span className="font-mono tabular-readout">$15</span>). Unlimited local processing forever.
+            Upgrade permanently for an ad-free workbench, or unlock a temporary pass via a short rewarded ad.
           </p>
         </div>
 
@@ -124,11 +217,11 @@ export default function ProModal() {
         </button>
       </div>
 
-      {status.isPro ? (
+      {status.isPro && status.source === 'license' ? (
         <div className="mt-5 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 className="h-4 w-4" />
-            <span>Pro License Active</span>
+            <span>Pro License Active (Ad-Free)</span>
           </div>
           {status.email && (
             <p className="mt-1 font-mono text-xs text-zinc-600 dark:text-zinc-300">{status.email}</p>
@@ -143,7 +236,33 @@ export default function ProModal() {
         </div>
       ) : (
         <>
-          <ul className="mt-4 space-y-2 border-y border-zinc-200/80 dark:border-zinc-800/80 py-4 text-xs text-zinc-700 dark:text-zinc-300">
+          {status.isPro && status.source === 'ad-pass' && (
+            <div className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>Temporary Pro Pass Active</span>
+                </div>
+                <span className="font-mono text-[11px] tabular-readout text-emerald-700 dark:text-emerald-400">
+                  ~{remainingMinutes}m left
+                </span>
+              </div>
+              <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-600 dark:text-zinc-400">
+                <span>
+                  {status.passesUsedToday}/{status.dailyLimit} daily passes used
+                </span>
+                <button
+                  type="button"
+                  onClick={() => clearAdProPass()}
+                  className="text-zinc-500 hover:text-zinc-950 hover:underline dark:hover:text-white"
+                >
+                  End pass early
+                </button>
+              </div>
+            </div>
+          )}
+
+          <ul className="mt-4 space-y-2 border-y border-zinc-200/80 dark:border-zinc-800/80 py-3.5 text-xs text-zinc-700 dark:text-zinc-300">
             {PRO_FEATURES.map((feature) => (
               <li key={feature} className="flex items-start gap-2">
                 <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-950 dark:text-white" />
@@ -152,23 +271,66 @@ export default function ProModal() {
             ))}
           </ul>
 
-          <a
-            href={CHECKOUT_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-4 inline-flex h-9 w-full items-center justify-center rounded-md bg-zinc-950 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
-          >
-            Buy One-Time License ($15)
-          </a>
+          <div className="mt-4 space-y-2.5">
+            <a
+              href={config.checkoutUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-zinc-950 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Upgrade to Pro (Ad-Free Forever)</span>
+            </a>
+
+            {status.source !== 'ad-pass' && rewardedAvailable && (
+              <div className="rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-[#09090B]/70 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                    Try Pro Free via Rewarded Ad
+                  </span>
+                  <span className="font-mono text-[10px] tabular-readout text-zinc-500 dark:text-zinc-400">
+                    {remainingPasses}/{status.dailyLimit} left today
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+                  Watch one short Google rewarded ad to unlock all Pro features for {AD_PASS_DURATION_MINUTES} minutes.
+                </p>
+                <button
+                  type="button"
+                  disabled={adLoading || remainingPasses <= 0 || !rewardedAvailable}
+                  onClick={() => void handleWatchRewardedAd()}
+                  className="mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#18181B] px-3 text-xs font-medium text-zinc-950 transition-colors hover:border-zinc-500 disabled:opacity-50 dark:text-white dark:hover:border-zinc-500"
+                >
+                  <PlayCircle className="h-3.5 w-3.5" />
+                  <span>
+                    {devCountdown !== null
+                      ? `Simulating Rewarded Ad (${devCountdown}s)...`
+                      : adLoading
+                        ? 'Loading Google Rewarded Ad...'
+                        : remainingPasses <= 0
+                          ? 'Daily Ad Pass Limit Reached'
+                          : !rewardedAvailable
+                            ? 'Rewarded Ad Slot Not Configured'
+                            : `Watch Ad — Unlock ${AD_PASS_DURATION_MINUTES}m Pro Pass`}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {adNotice && (
+            <p role="status" className="mt-2.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
+              {adNotice}
+            </p>
+          )}
 
           <form onSubmit={handleVerify} className="mt-4 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-4">
             <label htmlFor="pro-license-key" className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-              Already purchased? Paste your license key
+              Already subscribed or purchased? Paste your license key
             </label>
             <div className="mt-2 flex gap-2">
               <input
                 id="pro-license-key"
-                autoFocus
                 value={licenseKey}
                 onChange={(e) => setLicenseKey(e.target.value)}
                 placeholder="XXXX-XXXX-XXXX-XXXX"

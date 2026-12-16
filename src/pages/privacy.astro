@@ -1,0 +1,87 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getMonetizationConfig } from '../lib/monetization';
+
+const { contactEmail } = getMonetizationConfig();
+---
+
+<BaseLayout
+  title="Privacy Policy — LocalKit"
+  description="How LocalKit processes files locally in your browser, handles local storage, displays Google ads, and verifies optional Pro licenses."
+  fullWidth={false}
+  hideAds={true}
+>
+  <article class="mx-auto max-w-3xl space-y-6">
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
+      <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Legal &amp; Privacy
+      </p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Privacy Policy
+      </h1>
+      <p class="mt-1 font-mono text-xs text-zinc-500 dark:text-zinc-400">
+        Effective Date: December 16, 2026
+      </p>
+    </header>
+
+    <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">1. Local-Only File Processing</h2>
+      <p>
+        Every utility on LocalKit—including image compression, PDF merging, PDF form filling, invoice generation, resume formatting, contract scanning, and study tools—processes your files exclusively inside your browser using JavaScript, Canvas, Web Workers, and IndexedDB. Your uploaded documents, photos, signatures, and form values are never transmitted to or stored on LocalKit servers.
+      </p>
+    </section>
+
+    <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">2. Local Browser Storage</h2>
+      <p>
+        Workspace data such as saved invoices, resumes, client directories, flashcard decks, job trackers, theme preferences, and temporary Pro Pass counters are stored locally in your browser via IndexedDB and localStorage. You can inspect, export, or permanently erase all stored data at any time from the Local Vault section on the homepage.
+      </p>
+    </section>
+
+    <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">3. Google AdSense &amp; Rewarded Ads</h2>
+      <p>
+        To keep our utilities free to use, LocalKit may display advertisements served by Google (Google AdSense and Google Ad Manager / Publisher Tags). Third-party vendors, including Google, use cookies or local device identifiers to serve ads based on a user&apos;s prior visits to this website or other websites.
+      </p>
+      <p>
+        Google&apos;s use of advertising cookies enables it and its partners to serve ads to users based on their visit to this site and/or other sites on the Internet. You may opt out of personalized advertising by visiting{' '}
+        <a
+          href="https://adssettings.google.com/"
+          target="_blank"
+          rel="noreferrer"
+          class="font-medium text-zinc-950 underline dark:text-white"
+        >
+          Google Ad Settings
+        </a>{' '}
+        or{' '}
+        <a
+          href="https://www.aboutads.info/choices/"
+          target="_blank"
+          rel="noreferrer"
+          class="font-medium text-zinc-950 underline dark:text-white"
+        >
+          aboutads.info
+        </a>
+        . Users with an active paid LocalKit Pro license receive an ad-free workspace.
+      </p>
+    </section>
+
+    <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">4. Pro License Purchases &amp; Verification</h2>
+      <p>
+        Optional Pro purchases and subscriptions are processed by our third-party payment provider (such as Gumroad). LocalKit never collects or stores your credit card or banking information. When you activate a Pro license key, only your license key is sent to our verification endpoint (<code class="font-mono text-xs">/api/verify-license</code>) to validate activation status.
+      </p>
+    </section>
+
+    <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">5. Contact</h2>
+      <p>
+        If you have questions about this Privacy Policy or data practices, contact us at{' '}
+        <a href={`mailto:${contactEmail}`} class="font-mono text-xs text-zinc-950 underline dark:text-white">
+          {contactEmail}
+        </a>
+        .
+      </p>
+    </section>
+  </article>
+</BaseLayout>

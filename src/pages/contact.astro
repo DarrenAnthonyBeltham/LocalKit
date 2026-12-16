@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getMonetizationConfig } from '../lib/monetization';
+
+const { contactEmail } = getMonetizationConfig();
+---
+
+<BaseLayout
+  title="Contact & Support — LocalKit"
+  description="Reach the LocalKit team for bug reports, feature requests, Pro license assistance, or privacy questions."
+  fullWidth={false}
+  hideAds={true}
+>
+  <article class="mx-auto max-w-2xl space-y-6">
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
+      <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Support
+      </p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Contact LocalKit
+      </h1>
+      <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+        Have a question about a tool, Pro license activation, or a bug report? Reach out directly below.
+      </p>
+    </header>
+
+    <section class="space-y-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+          Direct Email
+        </p>
+        <a
+          href={`mailto:${contactEmail}`}
+          class="mt-1 inline-block font-mono text-sm font-medium text-zinc-950 underline dark:text-white"
+        >
+          {contactEmail}
+        </a>
+      </div>
+
+      <div class="border-t border-zinc-200/80 dark:border-zinc-800/80 pt-4 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        <p class="font-medium text-zinc-900 dark:text-zinc-100">When reporting a tool issue, please include:</p>
+        <ul class="mt-2 list-disc space-y-1 pl-4">
+          <li>The workspace URL (for example, <span class="font-mono">/tools/pdf-form-filler</span>)</li>
+          <li>Your browser name and operating system</li>
+          <li>What happened vs. what you expected (no private files required)</li>
+        </ul>
+      </div>
+    </section>
+  </article>
+</BaseLayout>

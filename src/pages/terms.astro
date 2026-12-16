@@ -1,0 +1,66 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getMonetizationConfig } from '../lib/monetization';
+
+const { contactEmail } = getMonetizationConfig();
+---
+
+<BaseLayout
+  title="Terms of Service — LocalKit"
+  description="Terms governing the use of LocalKit browser utilities, Pro licenses, and temporary rewarded ad passes."
+  fullWidth={false}
+  hideAds={true}
+>
+  <article class="mx-auto max-w-3xl space-y-6">
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
+      <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Legal
+      </p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Terms of Service
+      </h1>
+      <p class="mt-1 font-mono text-xs text-zinc-500 dark:text-zinc-400">
+        Effective Date: December 16, 2026
+      </p>
+    </header>
+
+    <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">1. Acceptance of Terms</h2>
+      <p>
+        By accessing or using LocalKit, you agree to these Terms of Service. All utilities are provided &ldquo;as is&rdquo; for personal, educational, freelance, and commercial productivity workflows.
+      </p>
+    </section>
+
+    <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">2. Local Data Responsibility</h2>
+      <p>
+        Because LocalKit stores drafts, invoices, resumes, and study decks locally inside your browser without cloud syncing, clearing browser storage or losing device access will remove local data unless you export a JSON backup from the Local Vault.
+      </p>
+    </section>
+
+    <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">3. Pro Access &amp; Rewarded Ad Passes</h2>
+      <p>
+        Paid Pro licenses unlock ad-free access and all Pro capabilities subject to the activation limits configured at checkout. Temporary Pro Passes unlocked via rewarded ads grant time-limited access subject to daily caps and availability of third-party ad inventory.
+      </p>
+    </section>
+
+    <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">4. No Legal, Tax, or Financial Advice</h2>
+      <p>
+        Tools such as the Contract &amp; NDA Checklist, Take-Home Pay Calculator, Invoice Generator, and Expense Report Pack provide automated deterministic helpers for convenience only and do not constitute legal, tax, or accounting advice. Always review generated documents and figures before submitting or signing.
+      </p>
+    </section>
+
+    <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">5. Questions</h2>
+      <p>
+        For billing, licensing, or support inquiries, email{' '}
+        <a href={`mailto:${contactEmail}`} class="font-mono text-xs text-zinc-950 underline dark:text-white">
+          {contactEmail}
+        </a>
+        .
+      </p>
+    </section>
+  </article>
+</BaseLayout>
