@@ -1,14 +1,15 @@
+import { getCurrencyMeta } from '../../lib/currencies';
 import { formatCurrency, roundAmount } from './receiptParser';
 import type { BillSession, CurrencyCode, PersonSettlement, SettlementResult } from './types';
 
 function toMinorUnits(amount: number, currency: CurrencyCode): number {
-  const factor = currency === 'IDR' || currency === 'JPY' ? 1 : 100;
-  return Math.round(amount * factor);
+  const { minorFactor } = getCurrencyMeta(currency);
+  return Math.round(amount * minorFactor);
 }
 
 function fromMinorUnits(units: number, currency: CurrencyCode): number {
-  const factor = currency === 'IDR' || currency === 'JPY' ? 1 : 100;
-  return units / factor;
+  const { minorFactor } = getCurrencyMeta(currency);
+  return units / minorFactor;
 }
 
 function distributeMinorUnits(totalUnits: number, weights: number[]): number[] {

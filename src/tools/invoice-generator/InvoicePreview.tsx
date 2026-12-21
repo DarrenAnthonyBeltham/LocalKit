@@ -169,7 +169,7 @@ export default function InvoicePreview({ data, isPro, qrDataUrl }: InvoicePrevie
               </div>
             </div>
 
-            <div className="mt-7">
+            <div className="mt-7 overflow-x-auto print:overflow-visible">
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="border-y border-zinc-900 bg-zinc-100 text-left font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-700">
@@ -343,7 +343,7 @@ export default function InvoicePreview({ data, isPro, qrDataUrl }: InvoicePrevie
             </p>
           </div>
 
-          <div className="mt-4">
+          <div className="mt-4 overflow-x-auto print:overflow-visible">
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr className="bg-zinc-950 text-left font-mono text-[10px] uppercase tracking-wider text-white">
@@ -518,7 +518,7 @@ export default function InvoicePreview({ data, isPro, qrDataUrl }: InvoicePrevie
           </div>
         </div>
 
-        <div className="mt-8">
+        <div className="mt-8 overflow-x-auto print:overflow-visible">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-zinc-300 text-left font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">

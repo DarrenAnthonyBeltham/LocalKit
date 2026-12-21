@@ -16,8 +16,12 @@ interface GumroadResponse {
 
 export async function verifyLicenseRequest(request: Request, env: LicenseEnv): Promise<Response> {
   try {
-    const body = (await request.json()) as { licenseKey?: string };
+    const body = (await request.json()) as {
+      licenseKey?: string;
+      mode?: 'activate' | 'revalidate';
+    };
     const licenseKey = body.licenseKey?.trim();
+    const isRevalidate = body.mode === 'revalidate';
 
     if (!licenseKey) {
       return Response.json({ valid: false, error: 'License key is required.' }, { status: 400 });
@@ -33,13 +37,17 @@ export async function verifyLicenseRequest(request: Request, env: LicenseEnv): P
     const formData = new URLSearchParams();
     formData.append('product_id', env.GUMROAD_PRODUCT_ID);
     formData.append('license_key', licenseKey);
-    formData.append('increment_uses_count', 'true');
+    formData.append('increment_uses_count', isRevalidate ? 'false' : 'true');
 
     const res = await fetch('https://api.gumroad.com/v2/licenses/verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: formData.toString(),
     });
+
+    if (res.status >= 500) {
+      return Response.json({ valid: false, error: 'Upstream verification unavailable.' }, { status: 502 });
+    }
 
     const data = (await res.json()) as GumroadResponse;
     const maxActivations = Number(env.MAX_ACTIVATIONS || '5');
@@ -51,7 +59,7 @@ export async function verifyLicenseRequest(request: Request, env: LicenseEnv): P
       );
     }
 
-    if ((data.uses || 0) > maxActivations) {
+    if (!isRevalidate && (data.uses || 0) > maxActivations) {
       return Response.json(
         { valid: false, error: 'Activation limit exceeded.' },
         { status: 403 }

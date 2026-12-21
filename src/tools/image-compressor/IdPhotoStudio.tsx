@@ -166,7 +166,15 @@ export default function IdPhotoStudio({
         setPreparedCanvas(prepared);
       } catch {
         if (!cancelled) {
-          setErrorBanner('Unable to decode this image file in browser memory.');
+          const isHeic =
+            /\.heic$|\.heif$/i.test(sourceFile.name) ||
+            sourceFile.type === 'image/heic' ||
+            sourceFile.type === 'image/heif';
+          setErrorBanner(
+            isHeic
+              ? 'This browser cannot decode HEIC photos. Convert on your device or use a browser/OS with native HEIC support.'
+              : 'Unable to decode this image file in browser memory.'
+          );
           setPreparedCanvas(null);
           setSourceMeta(null);
         }
@@ -729,23 +737,27 @@ export default function IdPhotoStudio({
                 </span>
               </button>
 
-              <button
-                type="button"
-                disabled={!sourceFile || busyAction !== 'idle'}
-                onClick={() => void handleGeneratePrintSheet(exportFormat)}
-                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border border-zinc-950 dark:border-white bg-white dark:bg-[#09090B] px-3 text-xs font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <Grid2x2 className="h-3.5 w-3.5" />
-                <span>
-                  {busyAction === 'sheet'
-                    ? 'Building 4×6 Sheet...'
-                    : `4×6 Print Sheet (${sheetLayout.copies} Copies)`}
-                </span>
-              </button>
+              {!preset.isSocial && (
+                <>
+                  <button
+                    type="button"
+                    disabled={!sourceFile || busyAction !== 'idle'}
+                    onClick={() => void handleGeneratePrintSheet(exportFormat)}
+                    className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border border-zinc-950 dark:border-white bg-white dark:bg-[#09090B] px-3 text-xs font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Grid2x2 className="h-3.5 w-3.5" />
+                    <span>
+                      {busyAction === 'sheet'
+                        ? 'Building 4×6 Sheet...'
+                        : `4×6 Print Sheet (${sheetLayout.copies} Copies)`}
+                    </span>
+                  </button>
 
-              <p className="font-mono text-[10px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-                1800×1200 px (300 DPI) • {sheetLayout.cols}×{sheetLayout.rows} grid with monochrome cut lines
-              </p>
+                  <p className="font-mono text-[10px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+                    1800×1200 px (300 DPI) • {sheetLayout.cols}×{sheetLayout.rows} grid with monochrome cut lines
+                  </p>
+                </>
+              )}
             </div>
           </InspectorSection>
 
@@ -955,7 +967,7 @@ export default function IdPhotoStudio({
                     className="block h-full w-full"
                   />
 
-                  {showGuides && (
+                  {showGuides && !preset.isSocial && (
                     <svg
                       viewBox="0 0 100 100"
                       preserveAspectRatio="none"

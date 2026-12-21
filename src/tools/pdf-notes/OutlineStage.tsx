@@ -28,6 +28,7 @@ interface OutlineStageProps {
   onDownloadMarkdown: () => void;
   onPrintCheatSheet: () => void;
   onExportDocx: () => void;
+  onSendToFlashcards: () => void;
   onRemoveExtractedBullet: (sentenceId: string) => void;
   onRemoveCustomTakeaway: (takeawayId: string) => void;
 }
@@ -45,6 +46,7 @@ export default function OutlineStage({
   onDownloadMarkdown,
   onPrintCheatSheet,
   onExportDocx,
+  onSendToFlashcards,
   onRemoveExtractedBullet,
   onRemoveCustomTakeaway,
 }: OutlineStageProps) {
@@ -102,6 +104,15 @@ export default function OutlineStage({
           >
             <Printer className="h-3.5 w-3.5" />
             <span>Print Sheet</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onSendToFlashcards}
+            disabled={totalBullets === 0}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-zinc-200/80 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-45 dark:border-zinc-800/80 dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-zinc-700 dark:hover:text-white"
+          >
+            <span>Send to Flashcards</span>
           </button>
 
           <button

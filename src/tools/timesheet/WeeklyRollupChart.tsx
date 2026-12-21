@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   formatCurrency,
@@ -17,6 +18,7 @@ interface WeeklyRollupChartProps {
 }
 
 function formatRangeTitle(startIso: string, endIso: string): string {
+  if (!startIso || !endIso) return '—';
   const start = new Date(`${startIso}T00:00:00`);
   const end = new Date(`${endIso}T00:00:00`);
   const startStr = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -28,7 +30,7 @@ function formatRangeTitle(startIso: string, endIso: string): string {
   return `${startStr} – ${endStr}`;
 }
 
-export default function WeeklyRollupChart({
+function WeeklyRollupChart({
   weekBounds,
   entries,
   currency,
@@ -37,40 +39,50 @@ export default function WeeklyRollupChart({
   onNextWeek,
   onSelectClientFilter,
 }: WeeklyRollupChartProps) {
-  const weekEntries = entries.filter(
-    (entry) => entry.date >= weekBounds.startIso && entry.date <= weekBounds.endIso
-  );
+  const byDay = new Map<string, { billableSeconds: number; nonBillableSeconds: number }>();
+  const weekEntries: TimeEntry[] = [];
+  let totalSeconds = 0;
+  let billableSeconds = 0;
+  let billableAmount = 0;
 
+  const hasBounds = Boolean(weekBounds.startIso && weekBounds.endIso);
+  for (const entry of entries) {
+    if (!hasBounds || entry.date < weekBounds.startIso || entry.date > weekBounds.endIso) {
+      continue;
+    }
+    weekEntries.push(entry);
+    totalSeconds += entry.durationSeconds;
+    let bucket = byDay.get(entry.date);
+    if (!bucket) {
+      bucket = { billableSeconds: 0, nonBillableSeconds: 0 };
+      byDay.set(entry.date, bucket);
+    }
+    if (entry.billable) {
+      billableSeconds += entry.durationSeconds;
+      billableAmount += (entry.durationSeconds / 3600) * entry.hourlyRate;
+      bucket.billableSeconds += entry.durationSeconds;
+    } else {
+      bucket.nonBillableSeconds += entry.durationSeconds;
+    }
+  }
+
+  let maxDayHours = 8;
   const dayTotals = weekBounds.days.map((day) => {
-    const dayEntries = weekEntries.filter((e) => e.date === day.iso);
-    const billableSeconds = dayEntries
-      .filter((e) => e.billable)
-      .reduce((sum, e) => sum + e.durationSeconds, 0);
-    const nonBillableSeconds = dayEntries
-      .filter((e) => !e.billable)
-      .reduce((sum, e) => sum + e.durationSeconds, 0);
-    const totalSeconds = billableSeconds + nonBillableSeconds;
+    const bucket = byDay.get(day.iso);
+    const dayBillable = bucket?.billableSeconds ?? 0;
+    const dayNonBillable = bucket?.nonBillableSeconds ?? 0;
+    const dayTotal = dayBillable + dayNonBillable;
+    const dayCeilHours = Math.ceil(dayTotal / 3600);
+    if (dayCeilHours > maxDayHours) maxDayHours = dayCeilHours;
     return {
       ...day,
-      billableSeconds,
-      nonBillableSeconds,
-      totalSeconds,
+      billableSeconds: dayBillable,
+      nonBillableSeconds: dayNonBillable,
+      totalSeconds: dayTotal,
     };
   });
 
-  const maxDayHours = Math.max(
-    8,
-    ...dayTotals.map((d) => Math.ceil(d.totalSeconds / 3600))
-  );
-
-  const totalSeconds = weekEntries.reduce((sum, e) => sum + e.durationSeconds, 0);
-  const billableSeconds = weekEntries
-    .filter((e) => e.billable)
-    .reduce((sum, e) => sum + e.durationSeconds, 0);
   const nonBillableSeconds = Math.max(0, totalSeconds - billableSeconds);
-  const billableAmount = weekEntries
-    .filter((e) => e.billable)
-    .reduce((sum, e) => sum + (e.durationSeconds / 3600) * e.hourlyRate, 0);
 
   const projectMap = new Map<
     string,
@@ -294,3 +306,5 @@ export default function WeeklyRollupChart({
     </div>
   );
 }
+
+export default memo(WeeklyRollupChart);

@@ -3,6 +3,9 @@ const AD_PASS_STORAGE_KEY = 'localkit_ad_pass';
 
 export const AD_PASS_DAILY_LIMIT = 3;
 export const AD_PASS_DURATION_MINUTES = 30;
+export const LICENSE_REVALIDATE_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+
+let revalidateInFlight: Promise<void> | null = null;
 
 export type ProAccessSource = 'none' | 'license' | 'ad-pass';
 
@@ -207,6 +210,65 @@ export async function verifyAndSaveLicense(licenseKey: string): Promise<{ ok: bo
 export function clearLicense(): void {
   localStorage.removeItem(LICENSE_STORAGE_KEY);
   window.dispatchEvent(new CustomEvent('pro-status-changed', { detail: getProStatus() }));
+}
+
+export async function revalidateStoredLicenseIfDue(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  if (revalidateInFlight) return revalidateInFlight;
+
+  const status = getProStatus();
+  if (!status.isPro || status.source !== 'license' || !status.key.trim()) return;
+
+  const lastVerifiedMs = status.verifiedAt ? Date.parse(status.verifiedAt) : 0;
+  if (Number.isFinite(lastVerifiedMs) && Date.now() - lastVerifiedMs < LICENSE_REVALIDATE_INTERVAL_MS) {
+    return;
+  }
+
+  revalidateInFlight = (async () => {
+    try {
+      const response = await fetch('/api/verify-license', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ licenseKey: status.key, mode: 'revalidate' }),
+      });
+
+      if (response.status === 403) {
+        clearLicense();
+        return;
+      }
+
+      if (!response.ok) {
+        return;
+      }
+
+      const data = (await response.json()) as {
+        valid?: boolean;
+        email?: string;
+        verifiedAt?: string;
+      };
+
+      if (data.valid === false) {
+        clearLicense();
+        return;
+      }
+
+      if (data.valid === true) {
+        const refreshed: ProLicenseState = {
+          ...status,
+          email: data.email || status.email,
+          verifiedAt: data.verifiedAt || new Date().toISOString(),
+        };
+        localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify(refreshed));
+        window.dispatchEvent(new CustomEvent('pro-status-changed', { detail: refreshed }));
+      }
+    } catch {
+      return;
+    } finally {
+      revalidateInFlight = null;
+    }
+  })();
+
+  return revalidateInFlight;
 }
 
 export function openProModal(): void {

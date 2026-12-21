@@ -130,7 +130,10 @@ const activeTool = getToolByPath(normalizedPath);
                   <div
                     id={popoverId}
                     popover="auto"
-                    class="nav-category-popover w-72 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-1.5 text-zinc-950 dark:text-zinc-100 shadow-xl"
+                    class:list={[
+                      'nav-category-popover max-h-[calc(100dvh-4.5rem)] overflow-y-auto rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-1.5 text-zinc-950 dark:text-zinc-100 shadow-xl',
+                      tools.length > 8 ? 'w-[min(92vw,34rem)]' : 'w-72',
+                    ]}
                   >
                     <div class="flex items-center justify-between px-2.5 py-1.5">
                       <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
@@ -142,7 +145,7 @@ const activeTool = getToolByPath(normalizedPath);
                     </div>
 
                     {tools.length > 0 ? (
-                      <ul class="space-y-0.5">
+                      <ul class:list={[tools.length > 8 ? 'grid grid-cols-2 gap-0.5' : 'space-y-0.5']}>
                         {tools.map((tool) => {
                           const isCurrent = normalizedPath === tool.href;
                           return (

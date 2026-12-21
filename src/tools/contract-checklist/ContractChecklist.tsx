@@ -17,8 +17,9 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { DropOverlay, InspectorSection } from '../../components/ui/StudioControls';
+import { DropOverlay, InspectorSection, SegmentedControl } from '../../components/ui/StudioControls';
 import { getProStatus, openProModal } from '../../lib/license';
+import { consumeHandoffPayloads } from '../../lib/transfer';
 import DocumentStage, {
   type DocumentViewMode,
   type ScrollRequest,
@@ -27,7 +28,8 @@ import { buildRedlineMarkdownReport, downloadMarkdownFile } from './exporter';
 import { extractTextFromPdfFile } from './pdfExtractor';
 import { analyzeContractText } from './rules';
 import { SAMPLE_CONTRACT_TITLE, SAMPLE_FREELANCE_MSA } from './sampleContract';
-import type { CategorySummary, CustomKeywordRule, RiskSeverity } from './types';
+import { SAMPLE_LEASE_TEXT, SAMPLE_LEASE_TITLE } from './sampleLease';
+import type { CategorySummary, ContractDocType, CustomKeywordRule, RiskSeverity } from './types';
 
 const CUSTOM_RULES_STORAGE_KEY = 'localkit_contract_custom_rules';
 
@@ -101,6 +103,7 @@ function getRiskMeterStyle(score: number, totalMatches: number): {
 
 export default function ContractChecklist() {
   const [isPro, setIsPro] = useState(false);
+  const [docType, setDocType] = useState<ContractDocType>('contract-nda');
   const [contractText, setContractText] = useState('');
   const [documentTitle, setDocumentTitle] = useState('Pasted Contract');
   const [pageCount, setPageCount] = useState<number | null>(null);
@@ -127,6 +130,19 @@ export default function ContractChecklist() {
     setIsPro(getProStatus().isPro);
     setCustomRules(loadSavedCustomRules());
 
+    void consumeHandoffPayloads('offer-to-contract')
+      .then((handoffs) => {
+        const latest = handoffs[handoffs.length - 1];
+        if (!latest) return;
+        const p = latest.payload;
+        setDocType('contract-nda');
+        setDocumentTitle(`${p.company || 'Company'} — ${p.roleTitle || 'Offer'} Contract`);
+        setStatusMessage(
+          `Ready to review offer from ${p.company || 'Company'} (${p.roleTitle || 'Role'}${p.salaryRange ? `, ${p.salaryRange}` : ''}). Paste or upload the contract PDF below.`
+        );
+      })
+      .catch(() => {});
+
     const handleProChange = () => {
       setIsPro(getProStatus().isPro);
     };
@@ -137,8 +153,8 @@ export default function ContractChecklist() {
   const activeCustomRules = isPro ? customRules : [];
 
   const analysis = useMemo(
-    () => analyzeContractText(contractText, activeCustomRules),
-    [contractText, activeCustomRules]
+    () => analyzeContractText(contractText, activeCustomRules, docType),
+    [contractText, activeCustomRules, docType]
   );
 
   const hasText = contractText.trim().length > 0;
@@ -162,14 +178,21 @@ export default function ContractChecklist() {
 
   function handleLoadSample() {
     setErrorMessage(null);
-    setContractText(SAMPLE_FREELANCE_MSA);
-    setDocumentTitle(SAMPLE_CONTRACT_TITLE);
+    if (docType === 'lease-tenancy') {
+      setContractText(SAMPLE_LEASE_TEXT);
+      setDocumentTitle(SAMPLE_LEASE_TITLE);
+      setExpandedRuleIds(new Set(['lease-security-deposit']));
+      setStatusMessage('Sample residential lease loaded and scanned locally.');
+    } else {
+      setContractText(SAMPLE_FREELANCE_MSA);
+      setDocumentTitle(SAMPLE_CONTRACT_TITLE);
+      setExpandedRuleIds(new Set(['broad-ip']));
+      setStatusMessage('Sample Freelance MSA loaded and scanned locally.');
+    }
     setPageCount(null);
     setViewMode('annotated');
     setActiveMatchId(null);
     setCheckedRuleIds(new Set());
-    setExpandedRuleIds(new Set(['broad-ip']));
-    setStatusMessage('Sample Freelance MSA loaded and scanned locally.');
   }
 
   function handleClear() {
@@ -231,7 +254,7 @@ export default function ContractChecklist() {
       setViewMode('annotated');
       setActiveMatchId(null);
       setCheckedRuleIds(new Set());
-      const firstAnalysis = analyzeContractText(result.text, activeCustomRules);
+      const firstAnalysis = analyzeContractText(result.text, activeCustomRules, docType);
       const firstFlagged = firstAnalysis.categories.find((c) => c.status === 'flagged');
       setExpandedRuleIds(firstFlagged ? new Set([firstFlagged.ruleId]) : new Set());
       setStatusMessage(
@@ -404,13 +427,27 @@ export default function ContractChecklist() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <SegmentedControl<ContractDocType>
+              value={docType}
+              onChange={(next) => {
+                setDocType(next);
+                setActiveMatchId(null);
+                setCheckedRuleIds(new Set());
+                setExpandedRuleIds(new Set());
+              }}
+              ariaLabel="Document rule set"
+              options={[
+                { value: 'contract-nda', label: 'Contract & NDA (8)' },
+                { value: 'lease-tenancy', label: 'Lease & Tenancy (10)' },
+              ]}
+            />
             <button
               type="button"
               onClick={handleLoadSample}
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-200/80 bg-zinc-50 px-3 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-800/80 dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-zinc-700 dark:hover:bg-zinc-800"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Load Sample Freelance MSA</span>
+              <span>{docType === 'lease-tenancy' ? 'Load Sample Lease' : 'Load Sample Freelance MSA'}</span>
             </button>
 
             <button

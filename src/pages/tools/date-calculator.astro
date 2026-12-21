@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DateCalculatorWorkbench from '../../tools/date-calculator/DateCalculatorWorkbench';
+
+const pageTitle = 'Date & Age Calculator — Business Days, Holidays & .ics Countdown | LocalKit';
+const pageDescription =
+  'Calculate exact age, date differences, business days with custom local holidays, leap-year-safe date addition, live countdowns, and .ics calendar exports offline.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Date & Age Calculator',
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How is adding 1 month to January 31 handled?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'LocalKit clamps month-end dates to the last valid day of the target month (e.g., Feb 28 or Feb 29 in a leap year) and shows an explicit clamping note.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Are date-only calculations shifted by UTC timezones?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Date-only YYYY-MM-DD inputs are parsed directly as calendar dates to avoid off-by-one timezone shifts.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Date &amp; Age Calculator
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Age • Business Days • Add/Subtract • .ics Countdown
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Calendar-date safe • Local holidays
+    </p>
+  </header>
+
+  <DateCalculatorWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">DST &amp; Leap-Year Safe</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Day-count arithmetic uses integer UTC day numbers so Daylight Saving Time transitions never introduce 23- or 25-hour drift.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Can I configure custom weekend days?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Toggle any weekday button to match Sunday-Thursday, Friday-Saturday, or standard Saturday-Sunday workweeks.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Do custom holidays persist?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Holidays are saved in your browser and included in LocalKit Vault JSON backups.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

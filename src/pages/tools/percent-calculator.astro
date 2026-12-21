@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PercentCalculatorWorkbench from '../../tools/percent-calculator/PercentCalculatorWorkbench';
+
+const pageTitle = 'Percentage, Discount, Tip & Markup Calculator | LocalKit';
+const pageDescription =
+  'Calculate percentages, stacked and reverse discounts, tip splits with rounding, tax add/remove, and markup vs. gross margin locally with Pro PNG summary cards.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Percentage, Discount, Tip & Markup Calculator',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'What is the difference between markup and margin?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Markup divides profit by cost, whereas gross margin divides profit by selling price. A 60 cost sold at 100 has a 66.67% markup and a 40% margin.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How do stacked discounts work?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Stacked discounts multiply sequentially rather than adding together. For example, 20% off followed by 10% off yields a 28% effective discount.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Percentage, Discount, Tip &amp; Markup
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Stacked Discounts • Reverse Sale • Tax • Margin
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Minor-unit money rounding • Zero uploads
+    </p>
+  </header>
+
+  <PercentCalculatorWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Transparent Pricing Math</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        All currency outputs round deterministically to your selected currency&apos;s minor unit (including zero-decimal currencies like JPY and IDR). No tax rates are hardcoded.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Are stacked discounts order-independent?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Because percentages multiply sequentially, 20% then 10% equals 10% then 20% (28% total).
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">How do I share a breakdown?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Use Copy for plain text summaries or export a crisp PNG card with LocalKit Pro.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

@@ -19,18 +19,22 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import OcrLanguageSelect from '../../components/ui/OcrLanguageSelect';
 import {
   DropOverlay,
   EmptyWorkbench,
   InspectorSection,
   SegmentedControl,
 } from '../../components/ui/StudioControls';
+import { GLOBAL_CURRENCY_CODES } from '../../lib/currencies';
 import { deleteRecord, listRecords, saveRecord, type SavedRecord } from '../../lib/storage';
 import {
   generateSampleReceiptPngFile,
   preprocessReceiptForOcr,
-  scanReceiptWithTesseract,
+  releaseOcrWorker,
+  scanReceiptSmart,
 } from './receiptOcr';
+import LedgerWorkbench from './LedgerWorkbench';
 import { formatCurrency, parseReceiptText } from './receiptParser';
 import { buildTextSummary, computeSettlements, exportSplitSummaryPng } from './splitMath';
 import type {
@@ -41,7 +45,7 @@ import type {
   SplitParticipant,
 } from './types';
 
-const CURRENCIES: readonly CurrencyCode[] = ['USD', 'IDR', 'EUR', 'GBP', 'SGD', 'JPY'];
+const CURRENCIES: readonly CurrencyCode[] = GLOBAL_CURRENCY_CODES;
 
 const QUICK_GROUP_COUNTS: readonly number[] = [2, 3, 4, 5, 10];
 
@@ -79,6 +83,7 @@ function createInitialSession(): BillSession {
 }
 
 export default function SplitBillsWorkbench() {
+  const [workbenchMode, setWorkbenchMode] = useState<'receipt' | 'ledger'>('receipt');
   const [session, setSession] = useState<BillSession>(createInitialSession);
   const [hasStarted, setHasStarted] = useState<boolean>(false);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
@@ -91,6 +96,7 @@ export default function SplitBillsWorkbench() {
   const [scanning, setScanning] = useState<boolean>(false);
   const [scanProgress, setScanProgress] = useState<number>(0);
   const [scanStage, setScanStage] = useState<string>('');
+  const [ocrMeta, setOcrMeta] = useState<{ confidence: number; pass: string; deskewDeg: number } | null>(null);
   const [newPersonName, setNewPersonName] = useState<string>('');
   const [customGroupSize, setCustomGroupSize] = useState<string>('2');
   const [savedBills, setSavedBills] = useState<SavedRecord[]>([]);
@@ -118,6 +124,7 @@ export default function SplitBillsWorkbench() {
       if (ocrPreviewUrlRef.current) {
         URL.revokeObjectURL(ocrPreviewUrlRef.current);
       }
+      void releaseOcrWorker();
     };
   }, [refreshSavedBills]);
 
@@ -176,28 +183,45 @@ export default function SplitBillsWorkbench() {
       setErrorBanner('');
       setScanning(true);
       setScanProgress(5);
-      setScanStage('Cropping & removing shadows...');
+      setScanStage('Cropping, deskewing & removing shadows...');
+      setOcrMeta(null);
       setHasStarted(true);
       setReceiptFile(file);
       setRotationDeg(rot);
 
-      let ocrCanvas: HTMLCanvasElement | null = null;
+      let flatCanvas: HTMLCanvasElement | null = null;
+      let sauvolaCanvas: HTMLCanvasElement | null = null;
       try {
         const prepped = await preprocessReceiptForOcr(file, rot, cropPaper);
-        ocrCanvas = prepped.ocrCanvas;
+        flatCanvas = prepped.flatCanvas;
+        sauvolaCanvas = prepped.sauvolaCanvas;
         replacePreviewUrls(prepped.previewUrl, prepped.ocrPreviewUrl);
 
-        const text = await scanReceiptWithTesseract(ocrCanvas, (pct, stage) => {
-          setScanProgress(pct);
-          setScanStage(stage);
-        });
+        const smartResult = await scanReceiptSmart(
+          flatCanvas,
+          sauvolaCanvas,
+          prepped.deskewDeg,
+          (pct, stage) => {
+            setScanProgress(pct);
+            setScanStage(stage);
+          }
+        );
 
-        setRawOcrText(text);
-        const parsed = applyParsedReceipt(text);
+        setOcrMeta({
+          confidence: smartResult.confidence,
+          pass: smartResult.usedPass,
+          deskewDeg: smartResult.deskewDeg,
+        });
+        setRawOcrText(smartResult.text);
+        const parsed = applyParsedReceipt(smartResult.text);
         if (parsed.items.length > 0) {
-          flashStatus(`Scanned ${parsed.items.length} line items locally.`);
+          flashStatus(
+            `Scanned ${parsed.items.length} items (${smartResult.confidence}% conf • ${smartResult.usedPass}).`
+          );
         } else {
-          flashStatus('Scan finished — toggle Auto-Crop or edit Raw Receipt Text below.');
+          flashStatus(
+            `Scan finished (${smartResult.confidence}% conf) — toggle Auto-Crop or edit Raw Receipt Text.`
+          );
         }
       } catch (err) {
         setErrorBanner(
@@ -206,9 +230,13 @@ export default function SplitBillsWorkbench() {
             : 'Receipt OCR could not complete. Check your connection for language data or add items manually.'
         );
       } finally {
-        if (ocrCanvas) {
-          ocrCanvas.width = 0;
-          ocrCanvas.height = 0;
+        if (flatCanvas) {
+          flatCanvas.width = 0;
+          flatCanvas.height = 0;
+        }
+        if (sauvolaCanvas) {
+          sauvolaCanvas.width = 0;
+          sauvolaCanvas.height = 0;
         }
         setScanning(false);
         setScanProgress(0);
@@ -524,7 +552,28 @@ export default function SplitBillsWorkbench() {
 
   return (
     <div className="space-y-4">
-      <DropOverlay
+      <div className="no-print flex flex-wrap items-center justify-between gap-2">
+        <SegmentedControl
+          options={[
+            { value: 'receipt' as const, label: 'Single Receipt' },
+            { value: 'ledger' as const, label: 'Group Ledger' },
+          ]}
+          value={workbenchMode}
+          onChange={setWorkbenchMode}
+          ariaLabel="Split Bills workspace mode"
+        />
+        <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+          {workbenchMode === 'receipt'
+            ? 'Itemized OCR scan & tax/tip proration'
+            : 'Multi-expense group ledger & settle-up transfers'}
+        </span>
+      </div>
+
+      {workbenchMode === 'ledger' ? (
+        <LedgerWorkbench />
+      ) : (
+        <>
+          <DropOverlay
         onDropFiles={(dropped) => void handleIncomingFiles(dropped)}
         acceptLabel="Receipt Photos (JPG, PNG, WebP) • 100% browser OCR"
         title="Drop receipt photo to scan & split"
@@ -599,7 +648,8 @@ export default function SplitBillsWorkbench() {
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
                   Receipt Scanner
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-end gap-1">
+                  <OcrLanguageSelect compact />
                   {receiptFile && (
                     <button
                       type="button"
@@ -678,6 +728,15 @@ export default function SplitBillsWorkbench() {
                       className="mx-auto w-full rounded object-contain"
                     />
                   </div>
+                  {ocrMeta && (
+                    <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] tabular-readout text-zinc-500 dark:text-zinc-400">
+                      <span>OCR Confidence: {ocrMeta.confidence}%</span>
+                      <span>
+                        {ocrMeta.pass}
+                        {ocrMeta.deskewDeg !== 0 ? ` • deskew ${ocrMeta.deskewDeg > 0 ? '+' : ''}${ocrMeta.deskewDeg}°` : ''}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1227,6 +1286,8 @@ export default function SplitBillsWorkbench() {
             </section>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

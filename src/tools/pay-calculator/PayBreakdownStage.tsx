@@ -16,6 +16,7 @@ export interface PayBreakdownStageProps {
   onSelectOfferSlot: (slot: 'A' | 'B') => void;
   onToggleCompareMode: (nextCompare: boolean) => void;
   onExportCsv: () => void;
+  onExportPng: () => void;
   onOpenProModal: () => void;
 }
 
@@ -137,6 +138,7 @@ export default function PayBreakdownStage({
   onSelectOfferSlot,
   onToggleCompareMode,
   onExportCsv,
+  onExportPng,
   onOpenProModal,
 }: PayBreakdownStageProps) {
   const resultA = calculatePayBreakdown(offerA);
@@ -223,6 +225,21 @@ export default function PayBreakdownStage({
               <span>Unlock Compare &amp; CSV</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!isPro) {
+                onOpenProModal();
+                return;
+              }
+              onExportPng();
+            }}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#09090B] px-2.5 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:border-zinc-400"
+          >
+            {!isPro && <Lock className="h-3 w-3 text-zinc-500" />}
+            <span>PNG Card</span>
+          </button>
 
           <button
             type="button"

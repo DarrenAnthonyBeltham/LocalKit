@@ -76,7 +76,8 @@ type BusyAction =
   | 'png-zip';
 
 const MAX_HISTORY_STEPS = 50;
-const ACCEPTED_FILE_TYPES = 'application/pdf,.pdf,image/jpeg,image/png,.jpg,.jpeg,.png';
+const ACCEPTED_FILE_TYPES =
+  'application/pdf,.pdf,image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif';
 
 const WORKBENCH_MODES: readonly {
   id: WorkbenchMode;

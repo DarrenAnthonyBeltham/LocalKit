@@ -358,7 +358,12 @@ export default function ImageCompressor() {
         );
       }
       if (failedNames.length > 0) {
-        errorParts.push(`Could not decode: ${failedNames.join(', ')}.`);
+        const hasHeicFailure = failedNames.some((n) => /\.heic$|\.heif$/i.test(n));
+        errorParts.push(
+          hasHeicFailure
+            ? `This browser cannot decode HEIC photos (${failedNames.join(', ')}). Convert on your device or use a browser/OS with native HEIC support.`
+            : `Could not decode: ${failedNames.join(', ')}.`
+        );
       }
       if (errorParts.length > 0) {
         setErrorBanner(errorParts.join(' '));

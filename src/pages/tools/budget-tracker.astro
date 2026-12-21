@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BudgetTrackerWorkbench from '../../tools/budget-tracker/BudgetTrackerWorkbench';
+
+const pageTitle = 'Monthly Budget & Expense Tracker — Local CSV Import | LocalKit';
+const pageDescription =
+  'Plan monthly category limits, track income and expenses, import bank CSV files with preview and deduplication, apply recurring bills, and export summaries locally.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Monthly Budget & Expense Tracker',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are my bank CSV files or budget records uploaded?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Never. CSV parsing, deduplication, calculations, and IndexedDB storage run strictly inside your browser with zero uploads.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How does unspent category rollover work?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'When enabled, any positive difference between a category limit and its spending in the previous month is added to the current month effective limit.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Monthly Budget &amp; Expense Tracker
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        CSV Import • Rollover • Recurring • .ics Bills
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Track income &amp; spending • Preview bank CSVs • Stored locally
+    </p>
+  </header>
+
+  <BudgetTrackerWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">100% Local Personal Finance</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Your bank CSV exports, transaction notes, and monthly category budgets never leave your device. Use Local Vault backup on the launchpad to export or encrypt your data anytime.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Are my CSV exports uploaded anywhere?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            No. You map columns and preview valid, invalid, and duplicate rows locally before committing anything.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Can I remind myself when monthly bills are due?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Save recurring bill templates and export their due dates for the selected month as a standard .ics calendar file.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

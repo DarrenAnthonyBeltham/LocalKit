@@ -14,6 +14,7 @@ import {
 import { EmptyWorkbench, SegmentedControl } from '../../components/ui/StudioControls';
 import { getProStatus, openProModal } from '../../lib/license';
 import { deleteRecord, listRecords, saveRecord } from '../../lib/storage';
+import { stageHandoffPayload } from '../../lib/transfer';
 import JobApplicationModal from './JobApplicationModal';
 import JobKanbanView from './JobKanbanView';
 import JobTableView from './JobTableView';
@@ -260,6 +261,27 @@ export default function JobTrackerWorkbench() {
     flashStatus(`Exported ${filteredJobs.length} application(s) to CSV.`);
   }
 
+  async function handleReviewOfferContract() {
+    const offer = jobs.find((j) => j.status === 'Offer') ?? jobs[0];
+    if (!offer) return;
+    try {
+      await stageHandoffPayload(
+        'offer-to-contract',
+        'contract-checklist',
+        {
+          company: offer.company,
+          roleTitle: offer.roleTitle,
+          salaryRange: offer.salaryRange,
+          notes: offer.notes,
+        },
+        'job-tracker'
+      );
+      window.location.href = '/tools/contract-checklist';
+    } catch {
+      setErrorMessage('Could not stage offer context for Contract Checklist.');
+    }
+  }
+
   function handleExportBulkIcs() {
     setErrorMessage('');
     if (!isPro) {
@@ -500,6 +522,15 @@ export default function JobTrackerWorkbench() {
                   Pro
                 </span>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleReviewOfferContract()}
+              disabled={jobs.length === 0}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#09090B] px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 disabled:opacity-45 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:text-white"
+            >
+              <span>Review Offer Contract →</span>
             </button>
 
             <button

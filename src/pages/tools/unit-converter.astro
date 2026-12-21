@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import UnitConverterWorkbench from '../../tools/unit-converter/UnitConverterWorkbench';
+
+const pageTitle = 'Unit Converter — 13 Categories, Cooking & SI/IEC Data | LocalKit';
+const pageDescription =
+  'Convert length, mass, temperature, area, volume, cooking (US vs Metric cup), SI vs IEC data storage, speed, time, pressure, energy, and angles locally.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Unit Converter',
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Why are Data (SI) and Data (IEC) separated?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Storage drives and networks use decimal base-1000 units (KB, MB, GB), while operating systems and memory use binary base-1024 units (KiB, MiB, GiB).',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Are US cups and metric cups different?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. A US customary cup is 236.588 mL, while a metric cup is 250 mL. Both are available explicitly in the Cooking tab.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Unit Converter
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        13 Categories • Multi-Unit Board • Pinned Pairs
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Click any tile to copy • Local storage favorites
+    </p>
+  </header>
+
+  <UnitConverterWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Accurate Base-Unit Math</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Linear categories convert through exact SI base factors, while temperature uses affine Celsius conversions so negative values and absolute zero remain accurate.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Can I paste numbers with comma decimals?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Single comma decimal inputs like 12,5 are normalized automatically to 12.5.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Are my pinned pairs backed up?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Pinned pairs are stored locally and included in LocalKit Vault backup exports.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

@@ -15,9 +15,13 @@ export function classifyInputFile(file: File): SourceKind | null {
     file.type === 'image/jpeg' ||
     file.type === 'image/jpg' ||
     file.type === 'image/png' ||
+    file.type === 'image/webp' ||
+    file.type === 'image/avif' ||
     lower.endsWith('.jpg') ||
     lower.endsWith('.jpeg') ||
-    lower.endsWith('.png')
+    lower.endsWith('.png') ||
+    lower.endsWith('.webp') ||
+    lower.endsWith('.avif')
   ) {
     return 'image';
   }

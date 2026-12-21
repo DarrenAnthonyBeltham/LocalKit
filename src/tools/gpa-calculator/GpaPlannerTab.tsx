@@ -39,9 +39,12 @@ export interface GpaPlannerTabProps {
 }
 
 const SCALE_OPTIONS: readonly { value: GpaScaleId; label: string }[] = [
-  { value: '4.0', label: '4.0 US/ID' },
+  { value: '4.0', label: '4.0' },
   { value: '4.3', label: '4.3' },
   { value: '5.0', label: '5.0' },
+  { value: '7.0', label: '7.0 AU' },
+  { value: '10.0', label: '10.0' },
+  { value: 'de-5', label: '1–5 DE' },
   { value: '100', label: '100%' },
 ];
 

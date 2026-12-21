@@ -120,7 +120,7 @@ const categoryTabs = [
       </div>
 
       <span class="hidden sm:inline font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-        Press <kbd class="rounded border border-zinc-200/80 dark:border-zinc-800/80 px-1 py-0.5 text-[10px]">1</kbd>–<kbd class="rounded border border-zinc-200/80 dark:border-zinc-800/80 px-1 py-0.5 text-[10px]">5</kbd> to jump
+        Press <kbd class="rounded border border-zinc-200/80 dark:border-zinc-800/80 px-1 py-0.5 text-[10px]">1</kbd>–<kbd class="rounded border border-zinc-200/80 dark:border-zinc-800/80 px-1 py-0.5 text-[10px]">9</kbd> or <kbd class="rounded border border-zinc-200/80 dark:border-zinc-800/80 px-1 py-0.5 text-[10px]">0</kbd> to jump
       </span>
     </div>
 
@@ -202,16 +202,28 @@ const categoryTabs = [
             0 records
           </span>
           <span class="text-zinc-300 dark:text-zinc-700" aria-hidden="true">•</span>
+          <span id="vault-clients-count" class="font-mono text-xs tabular-readout text-zinc-600 dark:text-zinc-400">
+            0 clients
+          </span>
+          <span class="text-zinc-300 dark:text-zinc-700" aria-hidden="true">•</span>
           <span id="vault-storage-usage" class="font-mono text-xs tabular-readout text-zinc-600 dark:text-zinc-400">
             Estimating quota...
           </span>
         </div>
         <p class="text-xs text-zinc-500 dark:text-zinc-400">
-          Inspect, back up, restore, or purge locally persisted invoices, resumes, presets, and clients.
+          Back up and restore records, invoice clients, and saved drafts. License keys, ad pass, and theme preference are excluded from portable backups.
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <select
+          id="import-mode-select"
+          aria-label="Backup import mode"
+          class="h-8 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-2 text-xs font-medium text-zinc-700 outline-none focus:border-zinc-400 dark:text-zinc-300"
+        >
+          <option value="merge">Import: Merge</option>
+          <option value="replace">Import: Replace</option>
+        </select>
         <button
           id="export-backup-btn"
           type="button"
@@ -219,9 +231,16 @@ const categoryTabs = [
         >
           Export JSON
         </button>
+        <button
+          id="export-encrypted-btn"
+          type="button"
+          class="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-3 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:text-white"
+        >
+          <span id="export-encrypted-label">Export Encrypted (Pro)</span>
+        </button>
         <label class="inline-flex h-8 cursor-pointer items-center rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-3 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:text-white">
           Import JSON
-          <input id="import-backup-input" type="file" accept="application/json" class="hidden" />
+          <input id="import-backup-input" type="file" accept="application/json,.json" class="hidden" />
         </label>
         <button
           id="wipe-vault-btn"
@@ -236,6 +255,95 @@ const categoryTabs = [
   </section>
 
   <dialog
+    id="encrypt-export-dialog"
+    aria-labelledby="encrypt-dialog-title"
+    closedby="any"
+    class="m-auto w-full max-w-md rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-zinc-950 dark:text-zinc-100 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-xs"
+  >
+    <h1 id="encrypt-dialog-title" class="text-base font-semibold tracking-tight">
+      Export encrypted backup
+    </h1>
+    <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+      Encrypted locally with AES-GCM-256 and PBKDF2-SHA-256. A lost passphrase cannot be recovered.
+    </p>
+    <form id="encrypt-export-form" class="mt-4 space-y-3">
+      <div>
+        <label for="encrypt-passphrase-input" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          Passphrase (min 6 characters)
+        </label>
+        <input
+          id="encrypt-passphrase-input"
+          type="password"
+          minlength="6"
+          required
+          autocomplete="new-password"
+          class="mt-1 h-9 w-full rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-3 text-xs text-zinc-950 dark:text-white outline-none focus:border-zinc-400"
+        />
+      </div>
+      <p id="encrypt-error" role="alert" class="hidden text-xs text-red-600 dark:text-red-400"></p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button
+          id="encrypt-cancel-btn"
+          type="button"
+          class="inline-flex h-8 items-center rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-3 text-xs font-medium text-zinc-700 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="inline-flex h-8 items-center rounded-md bg-zinc-950 px-3 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+        >
+          Download Encrypted JSON
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog
+    id="decrypt-import-dialog"
+    aria-labelledby="decrypt-dialog-title"
+    closedby="any"
+    class="m-auto w-full max-w-md rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-zinc-950 dark:text-zinc-100 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-xs"
+  >
+    <h1 id="decrypt-dialog-title" class="text-base font-semibold tracking-tight">
+      Decrypt encrypted backup
+    </h1>
+    <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+      Enter the passphrase used when this LocalKit backup was exported.
+    </p>
+    <form id="decrypt-import-form" class="mt-4 space-y-3">
+      <div>
+        <label for="decrypt-passphrase-input" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          Passphrase
+        </label>
+        <input
+          id="decrypt-passphrase-input"
+          type="password"
+          required
+          autocomplete="current-password"
+          class="mt-1 h-9 w-full rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-3 text-xs text-zinc-950 dark:text-white outline-none focus:border-zinc-400"
+        />
+      </div>
+      <p id="decrypt-error" role="alert" class="hidden text-xs text-red-600 dark:text-red-400"></p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button
+          id="decrypt-cancel-btn"
+          type="button"
+          class="inline-flex h-8 items-center rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-3 text-xs font-medium text-zinc-700 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="inline-flex h-8 items-center rounded-md bg-zinc-950 px-3 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+        >
+          Decrypt &amp; Import
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog
     id="wipe-confirm-dialog"
     aria-labelledby="wipe-dialog-title"
     closedby="any"
@@ -245,7 +353,7 @@ const categoryTabs = [
       Wipe all local LocalKit data?
     </h1>
     <p class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-      This permanently deletes saved invoices, resumes, animation presets, client directory entries, transfer cache, and license state from this browser. Your color theme preference is kept.
+      This permanently deletes saved records, invoice client directory entries, drafts, OCR language setting, transfer cache, and license state from this browser. Your color theme preference is kept.
     </p>
     <div class="mt-5 flex items-center justify-end gap-2">
       <button
@@ -267,7 +375,14 @@ const categoryTabs = [
   </dialog>
 
   <script>
-    import { exportAllData, getStorageStats, importAllData, wipeAllLocalData } from '../lib/storage';
+    import { isEncryptedBackupText, type ImportMode } from '../lib/backup';
+    import { getProStatus, openProModal } from '../lib/license';
+    import {
+      exportVaultBackup,
+      getStorageStats,
+      importVaultBackup,
+      wipeAllLocalData,
+    } from '../lib/storage';
     import { TOOL_CATEGORIES, TOOLS_REGISTRY, matchToolForFile } from '../lib/tools-registry';
     import { stageTransferFiles, type TransferTarget } from '../lib/transfer';
 
@@ -276,14 +391,31 @@ const categoryTabs = [
     const fileInput = document.getElementById('universal-file-input') as HTMLInputElement | null;
     const dropzoneStatus = document.getElementById('dropzone-status');
     const exportBtn = document.getElementById('export-backup-btn');
+    const exportEncryptedBtn = document.getElementById('export-encrypted-btn');
+    const exportEncryptedLabel = document.getElementById('export-encrypted-label');
+    const importModeSelect = document.getElementById('import-mode-select') as HTMLSelectElement | null;
     const importInput = document.getElementById('import-backup-input') as HTMLInputElement | null;
     const statusEl = document.getElementById('backup-status');
     const recordsCountEl = document.getElementById('vault-records-count');
+    const clientsCountEl = document.getElementById('vault-clients-count');
     const storageUsageEl = document.getElementById('vault-storage-usage');
     const wipeBtn = document.getElementById('wipe-vault-btn');
     const wipeDialog = document.getElementById('wipe-confirm-dialog') as HTMLDialogElement | null;
     const wipeCancelBtn = document.getElementById('wipe-cancel-btn');
     const wipeConfirmBtn = document.getElementById('wipe-confirm-btn');
+    const encryptDialog = document.getElementById('encrypt-export-dialog') as HTMLDialogElement | null;
+    const encryptForm = document.getElementById('encrypt-export-form') as HTMLFormElement | null;
+    const encryptInput = document.getElementById('encrypt-passphrase-input') as HTMLInputElement | null;
+    const encryptCancelBtn = document.getElementById('encrypt-cancel-btn');
+    const encryptError = document.getElementById('encrypt-error');
+    const decryptDialog = document.getElementById('decrypt-import-dialog') as HTMLDialogElement | null;
+    const decryptForm = document.getElementById('decrypt-import-form') as HTMLFormElement | null;
+    const decryptInput = document.getElementById('decrypt-passphrase-input') as HTMLInputElement | null;
+    const decryptCancelBtn = document.getElementById('decrypt-cancel-btn');
+    const decryptError = document.getElementById('decrypt-error');
+
+    let pendingEncryptedJson = '';
+    let pendingImportMode: ImportMode = 'merge';
 
     const categoryTabButtons = Array.from(
       document.querySelectorAll<HTMLButtonElement>('[data-category-tab]')
@@ -406,6 +538,9 @@ const categoryTabs = [
         if (recordsCountEl) {
           recordsCountEl.textContent = `${stats.recordCount} ${stats.recordCount === 1 ? 'record' : 'records'}`;
         }
+        if (clientsCountEl) {
+          clientsCountEl.textContent = `${stats.clientCount} ${stats.clientCount === 1 ? 'client' : 'clients'}`;
+        }
         if (storageUsageEl) {
           if (stats.usageBytes !== null && stats.quotaBytes !== null && stats.quotaBytes > 0) {
             storageUsageEl.textContent = `${formatStorageBytes(stats.usageBytes)} / ${formatStorageBytes(stats.quotaBytes)} used`;
@@ -418,6 +553,13 @@ const categoryTabs = [
       } catch {
         if (storageUsageEl) storageUsageEl.textContent = 'Local IndexedDB ready';
       }
+    }
+
+    function syncEncryptedExportButton() {
+      if (!exportEncryptedLabel) return;
+      exportEncryptedLabel.textContent = getProStatus().isPro
+        ? 'Export Encrypted'
+        : 'Export Encrypted (Pro)';
     }
 
     function isTransferTarget(slug: string): slug is TransferTarget {
@@ -505,29 +647,129 @@ const categoryTabs = [
       void routeDroppedFiles(files);
     });
 
-    exportBtn?.addEventListener('click', async () => {
-      const json = await exportAllData();
-      const blob = new Blob([json], { type: 'application/json' });
+    function triggerJsonDownload(json: string, suffix: string) {
+      const bytes = new TextEncoder().encode(json);
+      const blob = new Blob([new Uint8Array(bytes)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `localkit-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `localkit-backup-${new Date().toISOString().slice(0, 10)}${suffix}.json`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
-      showBackupStatus('Backup exported locally.');
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function formatImportSummary(summary: {
+      mode: ImportMode;
+      encrypted: boolean;
+      recordsImported: number;
+      clientsImported: number;
+      draftsImported: number;
+      skippedInvalid: number;
+    }): string {
+      const prefix = summary.encrypted ? 'Decrypted & imported' : 'Imported';
+      const skipPart = summary.skippedInvalid > 0 ? ` (skipped ${summary.skippedInvalid} invalid)` : '';
+      return `${prefix} (${summary.mode}): ${summary.recordsImported} records, ${summary.clientsImported} clients, ${summary.draftsImported} drafts${skipPart}.`;
+    }
+
+    exportBtn?.addEventListener('click', async () => {
+      try {
+        const result = await exportVaultBackup();
+        triggerJsonDownload(result.json, '');
+        showBackupStatus('Backup v2 exported locally (records, clients, drafts).');
+      } catch (err) {
+        showBackupStatus(err instanceof Error ? err.message : 'Failed to export backup.', true);
+      }
+    });
+
+    exportEncryptedBtn?.addEventListener('click', () => {
+      if (!getProStatus().isPro) {
+        openProModal();
+        return;
+      }
+      if (encryptError) {
+        encryptError.textContent = '';
+        encryptError.classList.add('hidden');
+      }
+      if (encryptInput) encryptInput.value = '';
+      if (encryptDialog && !encryptDialog.open) {
+        encryptDialog.showModal();
+      }
+    });
+
+    encryptCancelBtn?.addEventListener('click', () => {
+      encryptDialog?.close('cancel');
+    });
+
+    encryptForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const passphrase = encryptInput?.value ?? '';
+      try {
+        const result = await exportVaultBackup({ passphrase });
+        triggerJsonDownload(result.json, '-encrypted');
+        encryptDialog?.close('done');
+        showBackupStatus('Encrypted AES-GCM backup exported locally.');
+      } catch (err) {
+        if (encryptError) {
+          encryptError.textContent = err instanceof Error ? err.message : 'Encryption failed.';
+          encryptError.classList.remove('hidden');
+        }
+      }
     });
 
     importInput?.addEventListener('change', async () => {
       const file = importInput.files?.[0];
       if (!file) return;
+      const mode: ImportMode = importModeSelect?.value === 'replace' ? 'replace' : 'merge';
       try {
-        const count = await importAllData(await file.text());
+        const text = await file.text();
+        if (isEncryptedBackupText(text)) {
+          pendingEncryptedJson = text;
+          pendingImportMode = mode;
+          if (decryptError) {
+            decryptError.textContent = '';
+            decryptError.classList.add('hidden');
+          }
+          if (decryptInput) decryptInput.value = '';
+          if (decryptDialog && !decryptDialog.open) {
+            decryptDialog.showModal();
+          }
+          importInput.value = '';
+          return;
+        }
+        const summary = await importVaultBackup(text, { mode });
         await refreshVaultTelemetry();
-        showBackupStatus(`Imported ${count} local records.`);
-      } catch {
-        showBackupStatus('Invalid JSON backup file.', true);
+        showBackupStatus(formatImportSummary(summary));
+      } catch (err) {
+        showBackupStatus(err instanceof Error ? err.message : 'Invalid JSON backup file.', true);
       }
       importInput.value = '';
+    });
+
+    decryptCancelBtn?.addEventListener('click', () => {
+      pendingEncryptedJson = '';
+      decryptDialog?.close('cancel');
+    });
+
+    decryptForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const passphrase = decryptInput?.value ?? '';
+      try {
+        const summary = await importVaultBackup(pendingEncryptedJson, {
+          mode: pendingImportMode,
+          passphrase,
+        });
+        pendingEncryptedJson = '';
+        decryptDialog?.close('done');
+        await refreshVaultTelemetry();
+        showBackupStatus(formatImportSummary(summary));
+      } catch (err) {
+        if (decryptError) {
+          decryptError.textContent = err instanceof Error ? err.message : 'Decryption failed.';
+          decryptError.classList.remove('hidden');
+        }
+      }
     });
 
     wipeBtn?.addEventListener('click', () => {
@@ -590,6 +832,8 @@ const categoryTabs = [
       }
     });
 
+    syncEncryptedExportButton();
+    window.addEventListener('pro-status-changed', syncEncryptedExportButton);
     void refreshVaultTelemetry();
   </script>
 </BaseLayout>

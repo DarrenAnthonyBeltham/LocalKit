@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CurrencyConverterWorkbench from '../../tools/currency-converter/CurrencyConverterWorkbench';
+
+const pageTitle = 'Offline Currency Converter (Manual Rates, 29 Currencies) | LocalKit';
+const pageDescription =
+  'Convert across 29 global currencies offline using your own manually entered exchange rates stored locally in your browser with inverse rates and minor-unit formatting.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Offline Currency Converter',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are these live market exchange rates?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Rates are entered manually by you and stored locally on your device. No external exchange-rate API is ever called.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Does formatting handle zero-decimal currencies?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Currencies such as JPY, IDR, KRW, TWD, and VND automatically format with zero decimal places.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Offline Currency Converter
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        29 Currencies • Manual Rates • Base Cross-Conversion
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Offline manual FX • Not live market rates
+    </p>
+  </header>
+
+  <CurrencyConverterWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Zero-Network FX Notebook</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Keep your bank, card, or travel exchange rates saved locally in your browser. Changing the base currency recalculates every saved rate proportionally.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">What are the example rates?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Example rates are static, editable starting numbers solely for testing the interface. Replace them with your actual rates before financial decisions.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Are my saved rates included in Local Vault backups?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Your manual rate table is exported and restored with LocalKit Vault JSON backups.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

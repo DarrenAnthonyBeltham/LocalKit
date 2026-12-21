@@ -1,5 +1,7 @@
 export type RiskSeverity = 'high' | 'medium' | 'review';
 
+export type ContractDocType = 'contract-nda' | 'lease-tenancy';
+
 export type BuiltInRuleId =
   | 'broad-ip'
   | 'non-compete'
@@ -9,6 +11,18 @@ export type BuiltInRuleId =
   | 'unilateral-termination'
   | 'perpetual-confidentiality'
   | 'unfavorable-jurisdiction';
+
+export type LeaseRuleId =
+  | 'lease-security-deposit'
+  | 'lease-rent-increase'
+  | 'lease-early-termination'
+  | 'lease-maintenance-repairs'
+  | 'lease-subletting-guests'
+  | 'lease-late-fees'
+  | 'lease-auto-renewal'
+  | 'lease-condition-report'
+  | 'lease-utilities'
+  | 'lease-jurisdiction';
 
 export interface CustomKeywordRule {
   id: string;

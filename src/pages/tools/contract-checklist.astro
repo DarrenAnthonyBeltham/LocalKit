@@ -14,7 +14,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
   },
   description:
-    'Scan freelance contracts, MSAs, and NDAs 100% locally in your browser from pasted text or PDF files to flag high-risk clauses across 8 deterministic categories with plain-English negotiation checklist questions.',
+    'Scan freelance contracts, MSAs, NDAs, and residential leases 100% locally in your browser from pasted text or PDF files to flag risk clauses across deterministic categories with plain-English negotiation checklist questions.',
 };
 
 const faqSchema = {
@@ -42,7 +42,7 @@ const faqSchema = {
       name: 'What risk categories are checked automatically?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'The built-in ruleset checks 8 categories: Broad IP / Work-for-Hire Assignment, Non-Compete / Non-Solicitation, Unlimited Liability / Indemnification, Auto-Renewal / Lock-In, Extended Payment Terms (Net 45/60/90), Unilateral Termination Without Notice, Perpetual Confidentiality, and Unfavorable Jurisdiction / Arbitration.',
+        text: 'Switch between two built-in rulesets: Contract & NDA (8 categories including IP, non-compete, liability, auto-renewal, payment terms, termination, confidentiality, and jurisdiction) and Lease & Tenancy (10 categories including security deposits, rent increases, early termination, repairs, subletting, late fees, renewal, condition reports, utilities, and jurisdiction).',
       },
     },
   ],
@@ -57,9 +57,9 @@ const faqSchema = {
   <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
 
   <div class="no-print mb-4 flex flex-col gap-1 border-b border-zinc-200/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between dark:border-zinc-800/80">
-    <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">Contract &amp; NDA Redline Checklist</h1>
+    <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">Contract, NDA &amp; Lease Redline Checklist</h1>
     <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-      8 Risk Categories • Local PDF Scan • Redline Questions • 0B uploaded
+      8 Contract Rules • 10 Lease Rules • Local PDF Scan • 0B uploaded
     </p>
   </div>
 

@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PomodoroTimerWorkbench from '../../tools/pomodoro-timer/PomodoroTimerWorkbench';
+
+const pageTitle = 'Standalone Pomodoro Focus Timer — Web Audio Chime & Session Log | LocalKit';
+const pageDescription =
+  'Run a drift-free Pomodoro focus timer using target timestamps, procedural Web Audio chimes, optional Wake Lock and browser notifications, and a local IndexedDB session log.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Standalone Focus Timer',
+  applicationCategory: 'ProductivityApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Does the timer drift when the browser tab is in the background?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Remaining time is calculated against a target timestamp and resynced whenever visibilitychange fires, keeping countdowns accurate even under tab throttling.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Do alerts require external audio files or a service worker?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Chimes are synthesized locally via the Web Audio API. Optional browser notifications trigger only while this page is open and after you grant permission.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Standalone Focus Timer
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Pomodoro • Timestamp Sync • Web Audio Chime
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      No external audio • Local session log
+    </p>
+  </header>
+
+  <PomodoroTimerWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Zero-Audio-Asset Chimes</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Reuses LocalKit&apos;s synthesized Web Audio chime with a one-click mute toggle. Wake Lock is requested only while running on browsers that support it and released on pause or unmount.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Are my timer settings persisted?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Durations, auto-start preferences, and mute state are saved locally and included in LocalKit Vault JSON backups.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Will notifications work if the browser is completely closed?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            No. Because LocalKit has no background push server or service worker, the tab must remain open.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

@@ -19,6 +19,7 @@ import {
   SegmentedControl,
 } from '../../components/ui/StudioControls';
 import { getProStatus, openProModal } from '../../lib/license';
+import { stageHandoffPayload } from '../../lib/transfer';
 import {
   buildStudyMarkdown,
   downloadMarkdownOutline,
@@ -312,6 +313,38 @@ export default function PdfNotesExtractor() {
   function handlePrintCheatSheet() {
     if (!studyDoc) return;
     window.print();
+  }
+
+  async function handleSendToFlashcards() {
+    if (!studyDoc) return;
+    const cards: Array<{ front: string; back: string; tags?: string[] }> = [];
+    for (const section of outlineSections) {
+      for (const bullet of section.bullets) {
+        const cleanText = bullet.text.trim();
+        if (!cleanText) continue;
+        const pageTag = bullet.pageNumber ? `p. ${bullet.pageNumber}` : `p. ${section.pageNumber}`;
+        cards.push({
+          front: `${section.sectionTitle} (${pageTag})`,
+          back: cleanText,
+          tags: [pageTag],
+        });
+      }
+    }
+    if (cards.length === 0) return;
+    try {
+      await stageHandoffPayload(
+        'notes-to-flashcards',
+        'flashcards',
+        {
+          deckTitle: `${studyDoc.title || 'Study Notes'} Deck`,
+          cards: cards.slice(0, 60),
+        },
+        'pdf-notes'
+      );
+      window.location.href = '/tools/flashcards';
+    } catch {
+      setErrorMessage('Could not stage notes handoff to Flashcards.');
+    }
   }
 
   async function handleExportDocx() {
@@ -698,6 +731,7 @@ export default function PdfNotesExtractor() {
               onDownloadMarkdown={handleDownloadMarkdown}
               onPrintCheatSheet={handlePrintCheatSheet}
               onExportDocx={() => void handleExportDocx()}
+              onSendToFlashcards={() => void handleSendToFlashcards()}
               onRemoveExtractedBullet={handleExcludeSentenceFromStage}
               onRemoveCustomTakeaway={handleRemoveCustomTakeaway}
             />

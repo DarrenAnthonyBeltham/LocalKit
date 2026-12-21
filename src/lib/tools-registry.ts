@@ -1,4 +1,4 @@
-export type ToolCategory = 'documents' | 'work' | 'study' | 'dev';
+export type ToolCategory = 'documents' | 'work' | 'study' | 'dev' | 'daily';
 
 export interface ToolCategoryMeta {
   id: ToolCategory;
@@ -39,6 +39,11 @@ export const TOOL_CATEGORIES: readonly ToolCategoryMeta[] = [
     id: 'dev',
     label: 'Dev',
     description: 'CSS keyframes, tokens, and front-end utilities.',
+  },
+  {
+    id: 'daily',
+    label: 'Daily',
+    description: 'Budgets, converters, timers, QR tools, and everyday utilities.',
   },
 ];
 
@@ -135,15 +140,15 @@ export const TOOLS_REGISTRY: readonly ToolDefinition[] = [
   },
   {
     slug: 'split-bills',
-    name: 'Split Bills & Receipt Scanner',
+    name: 'Split Bills & Group Ledger',
     shortName: 'Split Bills',
     category: 'work',
     description:
-      'Scan receipt photos locally via browser OCR, assign dishes per person, prorate tax & tip, and export PNG or chat summaries.',
+      'Scan receipt photos locally via browser OCR, split itemized dishes, or manage multi-expense group ledgers with settle-up transfers.',
     href: '/tools/split-bills',
-    keywords: ['split', 'bill', 'receipt', 'ocr', 'scan', 'dinner', 'tax', 'tip', 'share', 'owe'],
+    keywords: ['split', 'bill', 'receipt', 'ocr', 'scan', 'ledger', 'group', 'trip', 'settle', 'owe'],
     acceptsMimeTypes: [],
-    tags: ['Receipt OCR', 'Itemized Split', 'PNG Card'],
+    tags: ['Receipt OCR', 'Group Ledger', 'Settle-Up'],
   },
   {
     slug: 'cover-letter',
@@ -278,6 +283,200 @@ export const TOOLS_REGISTRY: readonly ToolDefinition[] = [
     acceptsMimeTypes: [],
     tags: ['Keyframes', 'Cubic-Bezier', 'Tailwind v4'],
     shortcut: '5',
+  },
+  {
+    slug: 'budget-tracker',
+    name: 'Monthly Budget & Expense Tracker',
+    shortName: 'Budget',
+    category: 'daily',
+    description:
+      'Track income, category limits, rollover, recurring bills, and local CSV bank imports with zero server uploads.',
+    href: '/tools/budget-tracker',
+    keywords: ['budget', 'expense', 'tracker', 'monthly', 'money', 'csv', 'spending', 'savings', 'daily'],
+    acceptsMimeTypes: [],
+    tags: ['CSV Import', 'Rollover', 'Recurring'],
+    shortcut: '9',
+  },
+  {
+    slug: 'rent-splitter',
+    name: 'Rent & Utilities Splitter',
+    shortName: 'Rent Split',
+    category: 'daily',
+    description:
+      'Split rent and household utilities equally, by room area, income, weights, or exact amounts with move-in/out proration.',
+    href: '/tools/rent-splitter',
+    keywords: ['rent', 'utilities', 'roommate', 'household', 'split', 'prorate', 'electricity', 'internet'],
+    acceptsMimeTypes: [],
+    tags: ['Proration', 'Area / Income', '.ics Due Date'],
+  },
+  {
+    slug: 'loan-calculator',
+    name: 'Loan, EMI & Installment Calculator',
+    shortName: 'Loan Calc',
+    category: 'daily',
+    description:
+      'Reducing-balance and flat-rate loan calculator with amortization schedule, extra payments, and 3-offer comparison.',
+    href: '/tools/loan-calculator',
+    keywords: ['loan', 'emi', 'mortgage', 'installment', 'bnpl', 'interest', 'amortization', 'compare'],
+    acceptsMimeTypes: [],
+    tags: ['Amortization', '3 Offers', 'CSV / .ics'],
+    shortcut: '0',
+  },
+  {
+    slug: 'qr-generator',
+    name: 'QR Code Generator & Scanner',
+    shortName: 'QR Tools',
+    category: 'daily',
+    description:
+      'Generate PNG/SVG QR codes for URLs, Wi-Fi, text, email, SMS, or phone with contrast checks, plus browser-supported BarcodeDetector scanning.',
+    href: '/tools/qr-generator',
+    keywords: ['qr', 'wifi', 'url', 'barcode', 'scanner', 'svg', 'png', 'generator'],
+    acceptsMimeTypes: [],
+    tags: ['Wi-Fi / URL', 'PNG / SVG', 'Scanner'],
+  },
+  {
+    slug: 'unit-converter',
+    name: 'Unit Converter',
+    shortName: 'Units',
+    category: 'daily',
+    description:
+      'Convert length, mass, temperature, area, volume, cooking, data storage (SI vs binary), speed, time, pressure, energy, and angle.',
+    href: '/tools/unit-converter',
+    keywords: ['unit', 'converter', 'length', 'weight', 'temperature', 'cooking', 'bytes', 'speed', 'area'],
+    acceptsMimeTypes: [],
+    tags: ['13 Categories', 'SI / IEC', 'Multi-Unit'],
+  },
+  {
+    slug: 'currency-converter',
+    name: 'Offline Currency Converter',
+    shortName: 'FX Manual',
+    category: 'daily',
+    description:
+      'Manual-rate currency converter across 29 ISO currencies. Rates are entered and stored locally — zero live API calls.',
+    href: '/tools/currency-converter',
+    keywords: ['currency', 'fx', 'exchange', 'manual', 'offline', 'usd', 'eur', 'idr', 'jpy', 'chf'],
+    acceptsMimeTypes: [],
+    tags: ['29 Currencies', 'Manual Rates', 'Offline'],
+  },
+  {
+    slug: 'percent-calculator',
+    name: 'Percent, Discount, Tip & Markup',
+    shortName: 'Percent',
+    category: 'daily',
+    description:
+      'Calculate percentages, stacked and reverse discounts, tip splits, tax add/remove, and markup vs. margin formulas.',
+    href: '/tools/percent-calculator',
+    keywords: ['percent', 'discount', 'tip', 'markup', 'margin', 'tax', 'sale', 'calculator'],
+    acceptsMimeTypes: [],
+    tags: ['Reverse Discount', 'Markup/Margin', 'Tip Split'],
+  },
+  {
+    slug: 'date-calculator',
+    name: 'Date & Age Calculator',
+    shortName: 'Date Calc',
+    category: 'daily',
+    description:
+      'Exact age, date difference, business days with custom holidays, duration add/subtract, countdowns, and .ics reminders.',
+    href: '/tools/date-calculator',
+    keywords: ['date', 'age', 'days', 'business days', 'countdown', 'birthday', 'ics', 'holiday'],
+    acceptsMimeTypes: [],
+    tags: ['Business Days', 'Age / Diff', '.ics Export'],
+  },
+  {
+    slug: 'text-toolbox',
+    name: 'Text Toolbox & Diff Checker',
+    shortName: 'Text Tools',
+    category: 'daily',
+    description:
+      'Word counter, case converter, line sort/dedupe, LCS diff checker, and safe subset Markdown preview with zero raw HTML injection.',
+    href: '/tools/text-toolbox',
+    keywords: ['text', 'word count', 'case', 'diff', 'markdown', 'sort', 'dedupe', 'strings'],
+    acceptsMimeTypes: [],
+    tags: ['Diff LCS', 'Case / Sort', 'Safe Markdown'],
+  },
+  {
+    slug: 'password-generator',
+    name: 'Password Generator & Strength',
+    shortName: 'Passwords',
+    category: 'daily',
+    description:
+      'CSPRNG password generator using rejection sampling, entropy readout, and local heuristic strength estimator. Nothing stored or sent.',
+    href: '/tools/password-generator',
+    keywords: ['password', 'generator', 'security', 'entropy', 'random', 'crypto', 'strength'],
+    acceptsMimeTypes: [],
+    tags: ['CSPRNG', 'Zero Bias', 'Local Only'],
+  },
+  {
+    slug: 'zip-tools',
+    name: 'ZIP Creator & Extractor',
+    shortName: 'ZIP Tools',
+    category: 'daily',
+    description:
+      'Bundle files into ZIP archives or inspect and extract entries locally with path-traversal sanitization and zip-bomb guards.',
+    href: '/tools/zip-tools',
+    keywords: ['zip', 'archive', 'unzip', 'extract', 'compress', 'bundle', 'fflate'],
+    acceptsMimeTypes: [],
+    tags: ['Create / Unzip', 'Safe Extract', 'fflate'],
+  },
+  {
+    slug: 'timetable-planner',
+    name: 'Timetable & Shift Roster Planner',
+    shortName: 'Timetable',
+    category: 'daily',
+    description:
+      'Build weekly or A/B rotation class timetables and shift rosters with conflict checks, hour totals, print layout, and expanded .ics exports.',
+    href: '/tools/timetable-planner',
+    keywords: ['timetable', 'schedule', 'class', 'shift', 'roster', 'rotation', 'ics', 'planner'],
+    acceptsMimeTypes: [],
+    tags: ['A/B Rotation', 'Conflicts', '.ics Export'],
+  },
+  {
+    slug: 'habit-tracker',
+    name: 'Habit Tracker & Routine Board',
+    shortName: 'Habits',
+    category: 'daily',
+    description:
+      'Track daily, weekday, or X/week habits with streak freezes, month heatmaps, history editing, CSV export, and Pro PNG summary cards.',
+    href: '/tools/habit-tracker',
+    keywords: ['habit', 'routine', 'streak', 'tracker', 'heatmap', 'checklist', 'daily'],
+    acceptsMimeTypes: [],
+    tags: ['Streaks', 'Heatmap', 'CSV / .ics'],
+  },
+  {
+    slug: 'pomodoro-timer',
+    name: 'Standalone Focus Timer',
+    shortName: 'Focus Timer',
+    category: 'daily',
+    description:
+      'Drift-proof Pomodoro focus timer with target-timestamp timing, Web Audio chime, optional Wake Lock & notifications, and local session log.',
+    href: '/tools/pomodoro-timer',
+    keywords: ['pomodoro', 'focus', 'timer', 'study', 'break', 'productivity', 'chime'],
+    acceptsMimeTypes: [],
+    tags: ['No Drift', 'Web Audio', 'Session Log'],
+  },
+  {
+    slug: 'countdown-reminders',
+    name: 'Countdowns & Event Reminders',
+    shortName: 'Countdowns',
+    category: 'daily',
+    description:
+      'Pin upcoming exams, renewals, bills, or trips with live countdowns, yearly recurrence expansion, and RFC 5545 .ics alarm exports.',
+    href: '/tools/countdown-reminders',
+    keywords: ['countdown', 'reminder', 'event', 'exam', 'renewal', 'ics', 'alarm', 'days left'],
+    acceptsMimeTypes: [],
+    tags: ['Live Timer', 'Yearly .ics', 'Pinned'],
+  },
+  {
+    slug: 'receipt-warranty-vault',
+    name: 'Receipt & Warranty Vault',
+    shortName: 'Receipts',
+    category: 'daily',
+    description:
+      'Store compressed receipt photos locally with optional OCR auto-fill, warranty countdown badges, .ics expiry alerts, ZIP/CSV export, and Expense Pack handoff.',
+    href: '/tools/receipt-warranty-vault',
+    keywords: ['receipt', 'warranty', 'vault', 'ocr', 'expiry', 'guarantee', 'serial', 'backup'],
+    acceptsMimeTypes: [],
+    tags: ['OCR Fill', 'Warranty .ics', 'ZIP Export'],
   },
 ];
 

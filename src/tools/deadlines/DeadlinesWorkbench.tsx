@@ -45,7 +45,7 @@ export default function DeadlinesWorkbench() {
   const [tasks, setTasks] = useState<AssignmentTask[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [isPro, setIsPro] = useState(false);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState(0);
 
   const [viewMode, setViewMode] = useState<DeadlinesViewMode>('list');
   const [sortMode, setSortMode] = useState<DeadlinesSortMode>('due');
@@ -74,6 +74,8 @@ export default function DeadlinesWorkbench() {
   const [statusMessage, setStatusMessage] = useState('');
   const statusTimerRef = useRef<number | null>(null);
   const timerTargetEndMsRef = useRef<number | null>(null);
+  const remainingSecondsRef = useRef(remainingSeconds);
+  remainingSecondsRef.current = remainingSeconds;
 
   const tasksRef = useRef(tasks);
   tasksRef.current = tasks;
@@ -106,6 +108,7 @@ export default function DeadlinesWorkbench() {
   }, []);
 
   useEffect(() => {
+    setNowMs(Date.now());
     setIsPro(getProStatus().isPro);
 
     let cancelled = false;
@@ -129,12 +132,22 @@ export default function DeadlinesWorkbench() {
     window.addEventListener('pro-status-changed', handleProChange);
 
     const countdownInterval = window.setInterval(() => {
-      setNowMs(Date.now());
+      if (document.visibilityState === 'visible') {
+        setNowMs(Date.now());
+      }
     }, 30000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        setNowMs(Date.now());
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
       cancelled = true;
       window.removeEventListener('pro-status-changed', handleProChange);
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.clearInterval(countdownInterval);
       if (statusTimerRef.current !== null) {
         window.clearTimeout(statusTimerRef.current);
@@ -208,10 +221,10 @@ export default function DeadlinesWorkbench() {
     }
 
     if (timerTargetEndMsRef.current === null) {
-      timerTargetEndMsRef.current = Date.now() + remainingSeconds * 1000;
+      timerTargetEndMsRef.current = Date.now() + remainingSecondsRef.current * 1000;
     }
 
-    const intervalId = window.setInterval(() => {
+    const syncTimer = () => {
       const target = timerTargetEndMsRef.current;
       if (target === null) return;
       const secsLeft = Math.ceil((target - Date.now()) / 1000);
@@ -220,12 +233,18 @@ export default function DeadlinesWorkbench() {
         setRemainingSeconds(0);
         void handlePhaseComplete();
       } else {
-        setRemainingSeconds(secsLeft);
+        setRemainingSeconds((prev) => (prev === secsLeft ? prev : secsLeft));
       }
-    }, 250);
+    };
 
-    return () => window.clearInterval(intervalId);
-  }, [isRunning, remainingSeconds, handlePhaseComplete]);
+    const intervalId = window.setInterval(syncTimer, 250);
+    document.addEventListener('visibilitychange', syncTimer);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', syncTimer);
+    };
+  }, [isRunning, handlePhaseComplete]);
 
   const activeTaskCount = useMemo(
     () => tasks.filter((task) => task.status !== 'Done').length,
@@ -244,6 +263,14 @@ export default function DeadlinesWorkbench() {
     );
   }, [tasks]);
 
+  const countdownMap = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof computeDeadlineCountdown>>();
+    for (const task of tasks) {
+      map.set(task.id, computeDeadlineCountdown(task.dueAt, task.status, nowMs));
+    }
+    return map;
+  }, [tasks, nowMs]);
+
   const metrics = useMemo(() => {
     const byStatus: Record<AssignmentStatus, number> = {
       Todo: 0,
@@ -260,11 +287,11 @@ export default function DeadlinesWorkbench() {
       completedPomodoros += task.completedPomodoros;
       estimatedPomodoros += task.estimatedPomodoros;
 
-      const countdown = computeDeadlineCountdown(task.dueAt, task.status, nowMs);
-      if (countdown.urgency === 'overdue') {
+      const countdown = countdownMap.get(task.id);
+      if (countdown?.urgency === 'overdue') {
         overdueCount += 1;
         urgentCount += 1;
-      } else if (countdown.urgency === 'urgent') {
+      } else if (countdown?.urgency === 'urgent') {
         urgentCount += 1;
       }
     }
@@ -278,7 +305,7 @@ export default function DeadlinesWorkbench() {
       completedPomodoros,
       estimatedPomodoros,
     };
-  }, [tasks, nowMs]);
+  }, [tasks, countdownMap]);
 
   const filteredTasks = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -290,8 +317,8 @@ export default function DeadlinesWorkbench() {
         return false;
       }
       if (onlyUrgentFilter) {
-        const countdown = computeDeadlineCountdown(task.dueAt, task.status, nowMs);
-        if (countdown.urgency !== 'overdue' && countdown.urgency !== 'urgent') {
+        const countdown = countdownMap.get(task.id);
+        if (countdown?.urgency !== 'overdue' && countdown?.urgency !== 'urgent') {
           return false;
         }
       }
@@ -303,7 +330,7 @@ export default function DeadlinesWorkbench() {
       );
     });
     return sortAssignments(matching, sortMode);
-  }, [tasks, searchQuery, statusFilter, courseFilter, onlyUrgentFilter, sortMode, nowMs]);
+  }, [tasks, searchQuery, statusFilter, courseFilter, onlyUrgentFilter, sortMode, countdownMap]);
 
   const activeFocusTask = useMemo(
     () => tasks.find((task) => task.id === activeFocusTaskId) ?? null,

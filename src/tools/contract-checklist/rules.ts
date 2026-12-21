@@ -2,6 +2,7 @@ import type {
   CategorySummary,
   ClauseMatch,
   ContractAnalysis,
+  ContractDocType,
   CustomKeywordRule,
   HighlightSegment,
   RiskRuleDefinition,
@@ -389,9 +390,212 @@ function getRiskLabel(
   return 'Low Risk';
 }
 
+const LEASE_RULES: readonly InternalRule[] = [
+  {
+    id: 'lease-security-deposit',
+    title: 'Security Deposit Terms',
+    severity: 'high',
+    summary:
+      'Governs deposit amount, permissible deductions (check wear-and-tear language), and refund timelines.',
+    patterns: [
+      /\bsecurity\s+deposit\b/gi,
+      /\bordinary\s+wear\s+and\s+tear\b/gi,
+      /\bnon-?refundable\s+deposit\b/gi,
+      /\bdeductions?\s+may\s+cover\b/gi,
+      /\bdeposit\s+forfeit/gi,
+    ],
+    checklistQuestions: [
+      'Are normal wear and tear explicitly excluded from deposit deductions?',
+      'Does the refund window comply with local statutory deadlines (often 14–30 days)?',
+      'Is an itemized written statement required before any deduction?',
+    ],
+    suggestedRedline:
+      'Exclude normal wear and tear, require an itemized written receipt for deductions, and specify return within your local legal deadline.',
+  },
+  {
+    id: 'lease-rent-increase',
+    title: 'Rent Increase / Escalation',
+    severity: 'high',
+    summary:
+      'Allows periodic rent hikes or uncapped adjustments during renewal or mid-term.',
+    patterns: [
+      /\brent\s+increase\b/gi,
+      /\bescalation\s+clause\b/gi,
+      /\badjust\s+rent\b/gi,
+      /\bannual\s+increase\b/gi,
+      /\bmarket\s+rate\s+adjustment\b/gi,
+    ],
+    checklistQuestions: [
+      'Is rent fixed for the entire initial lease term?',
+      'Is there a percentage cap and mandatory advance notice before any increase?',
+      'Can you decline a renewal increase without penalty?',
+    ],
+    suggestedRedline:
+      'Keep base rent fixed through the initial term and require at least 60 days written notice with an agreed cap for renewals.',
+  },
+  {
+    id: 'lease-early-termination',
+    title: 'Notice Period & Early Termination',
+    severity: 'high',
+    summary:
+      'Sets exit penalties, notice windows, or break-lease liabilities if you need to leave early.',
+    patterns: [
+      /\bearly\s+termination\b/gi,
+      /\bbreak\s+(?:the\s+)?lease\b/gi,
+      /\btermination\s+fee\b/gi,
+      /\b(?:30|60|90)\s+days\s+written\s+notice\b/gi,
+      /\bliquidated\s+damages\b/gi,
+    ],
+    checklistQuestions: [
+      'How many months of penalty apply if you relocate for work or family?',
+      'Is there a duty for the landlord to mitigate damages by re-letting the unit?',
+      'What notice window is required for normal non-renewal at lease end?',
+    ],
+    suggestedRedline:
+      'Cap any break-lease fee clearly (or waive once a qualified replacement tenant moves in) and confirm notice periods are mutual.',
+  },
+  {
+    id: 'lease-maintenance-repairs',
+    title: 'Maintenance & Repair Responsibilities',
+    severity: 'medium',
+    summary:
+      'Shifts major appliance, HVAC, plumbing, or structural repair costs onto the tenant.',
+    patterns: [
+      /\bpay\s+for\s+all\s+repairs\b/gi,
+      /\bstructural\s+repairs?\b/gi,
+      /\bhvac\s+servicing\b/gi,
+      /\bmaintenance\s+and\s+repairs?\b/gi,
+      /\bat\s+tenant'?s\s+(?:sole\s+)?expense\b/gi,
+    ],
+    checklistQuestions: [
+      'Are structural, roof, plumbing, electrical, and major appliance failures strictly the landlord responsibility?',
+      'Is there a clear emergency repair contact and response SLA (e.g., 24–48 hours for heat/water)?',
+    ],
+    suggestedRedline:
+      'Assign structural, utility-line, and major appliance repairs (not caused by tenant negligence) solely to the landlord.',
+  },
+  {
+    id: 'lease-subletting-guests',
+    title: 'Subletting & Guest Restrictions',
+    severity: 'medium',
+    summary:
+      'Restricts roommates, sublets, or overnight guest stays beyond short visits.',
+    patterns: [
+      /\bsublet(?:ting)?\b/gi,
+      /\bshort-?term\s+rental\b/gi,
+      /\bovernight\s+guests?\b/gi,
+      /\bno\s+assignment\b/gi,
+    ],
+    checklistQuestions: [
+      'Can landlord consent to a qualified subtenant be withheld unreasonably?',
+      'Are guest stay limits practical for visiting family or partners?',
+    ],
+    suggestedRedline:
+      'State that consent for a qualified subtenant will not be unreasonably withheld and clarify reasonable overnight guest allowances.',
+  },
+  {
+    id: 'lease-late-fees',
+    title: 'Late Fees & Penalties',
+    severity: 'medium',
+    summary:
+      'Imposes steep daily, weekly, or percentage penalties with short or zero grace periods.',
+    patterns: [
+      /\blate\s+fee\b/gi,
+      /\bgrace\s+period\b/gi,
+      /\bpenalty\s+of\b/gi,
+      /\bbounced\s+check\b/gi,
+    ],
+    checklistQuestions: [
+      'Is there a grace period (commonly 3–5 days) covering bank holidays or weekends?',
+      'Is the fee capped at a reasonable flat amount allowed under local law?',
+    ],
+    suggestedRedline:
+      'Include a 5-day grace period and cap late fees at a single reasonable flat amount rather than compounding weekly interest.',
+  },
+  {
+    id: 'lease-auto-renewal',
+    title: 'Renewal / Auto-Renewal',
+    severity: 'medium',
+    summary:
+      'Automatically locks tenants into another full year unless advance notice is sent.',
+    patterns: [
+      /\bautomatically\s+renew(?:s|ed|al)?\b/gi,
+      /\bauto-?renewal\b/gi,
+      /\bsuccessive\s+(?:one-?year|annual|12-?month|renewal)\s+terms?\b/gi,
+      /\bmonth-?to-?month\b/gi,
+    ],
+    checklistQuestions: [
+      'Does the lease convert cleanly to month-to-month after the first year, or lock you in for another 12 months?',
+      'What exact calendar date must your non-renewal notice be sent?',
+    ],
+    suggestedRedline:
+      'Convert the tenancy to month-to-month after expiration unless both parties sign a written renewal.',
+  },
+  {
+    id: 'lease-condition-report',
+    title: 'Inventory / Condition Report',
+    severity: 'review',
+    summary:
+      'Sets strict deadlines for documenting pre-existing damage at move-in.',
+    patterns: [
+      /\bcondition\s+report\b/gi,
+      /\binventory\s+checklist\b/gi,
+      /\bmove-?in\s+inspection\b/gi,
+      /\bperfect\s+condition\b/gi,
+    ],
+    checklistQuestions: [
+      'Do you have at least 7 days (not just 48 hours) to inspect and photograph defects?',
+      'Will both parties sign and retain copies of timestamped move-in photos?',
+    ],
+    suggestedRedline:
+      'Allow 7 calendar days after move-in to submit documented photos and notes to the condition report.',
+  },
+  {
+    id: 'lease-utilities',
+    title: 'Utilities Responsibility',
+    severity: 'review',
+    summary:
+      'Lists which utilities, trash, water, sewage, or HOA fees fall on the tenant.',
+    patterns: [
+      /\bresponsib(?:le|ility)\s+for\s+(?:all\s+)?utilities\b/gi,
+      /\belectricity,?\s+water\b/gi,
+      /\btrash\s+removal\b/gi,
+      /\bsewage\b/gi,
+      /\bhoa\s+fees?\b/gi,
+    ],
+    checklistQuestions: [
+      'Are shared meters separated clearly so you are not paying for common areas or neighboring units?',
+      'Are municipal water, trash, and HOA assessments explicitly allocated?',
+    ],
+    suggestedRedline:
+      'Enumerate exact tenant-paid individually metered utilities and specify landlord responsibility for HOA and building-wide charges.',
+  },
+  {
+    id: 'lease-jurisdiction',
+    title: 'Dispute / Legal Jurisdiction',
+    severity: 'review',
+    summary:
+      'Forces tenancy disputes into binding arbitration, distant venues, or jury waivers.',
+    patterns: [
+      /\bbinding\s+arbitration\b/gi,
+      /\bjury\s+trial\s+waiver\b/gi,
+      /\bgoverned\s+by\s+the\s+laws\s+of\b/gi,
+      /\bexclusive\s+jurisdiction\b/gi,
+      /\bvenue\s+shall\s+lie\b/gi,
+    ],
+    checklistQuestions: [
+      'Is the governing law set to where the property is physically located?',
+      'Are local housing court and small-claims remedies preserved?',
+    ],
+    suggestedRedline:
+      'Set governing law and venue to the property location and preserve statutory tenant rights and small-claims access.',
+  },
+];
+
 export function analyzeContractText(
   text: string,
-  customRules: readonly CustomKeywordRule[] = []
+  customRules: readonly CustomKeywordRule[] = [],
+  docType: ContractDocType = 'contract-nda'
 ): ContractAnalysis {
   const normalizedCustom: InternalRule[] = [];
   for (const custom of customRules) {
@@ -412,7 +616,8 @@ export function analyzeContractText(
     });
   }
 
-  const allRules = [...BUILTIN_RULES, ...normalizedCustom];
+  const baseRules = docType === 'lease-tenancy' ? LEASE_RULES : BUILTIN_RULES;
+  const allRules = [...baseRules, ...normalizedCustom];
   const categories: CategorySummary[] = [];
   const allMatches: ClauseMatch[] = [];
 

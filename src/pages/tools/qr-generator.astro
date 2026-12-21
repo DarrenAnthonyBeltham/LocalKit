@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import QrGeneratorWorkbench from '../../tools/qr-generator/QrGeneratorWorkbench';
+
+const pageTitle = 'QR Code Generator (Wi-Fi, URL, Text, Email) & Local Scanner | LocalKit';
+const pageDescription =
+  'Create custom PNG and SVG QR codes for URLs, Wi-Fi, text, email, SMS, phone, or geo coordinates in your browser with contrast checks and native BarcodeDetector scanning.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit QR Code Generator & Scanner',
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are Wi-Fi passwords stored when I save a QR preset?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. LocalKit strips Wi-Fi passwords before writing any preset to local IndexedDB storage.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Does the QR scanner work in every browser?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'The optional scanner uses the browser-native BarcodeDetector API with no external decoder upload. Browsers without BarcodeDetector display a clear notice.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        QR Code Generator &amp; Scanner
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Wi-Fi • URL • Text • Email • SMS • PNG / SVG
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      100% local • Wi-Fi secrets never persisted
+    </p>
+  </header>
+
+  <QrGeneratorWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Private QR Generation</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Every QR matrix is rendered client-side to Canvas and SVG with live WCAG contrast ratio checks. Export crisp PNG images with an optional caption or vector SVGs for print.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Which Wi-Fi fields are escaped automatically?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Special characters including backslash, semicolon, comma, colon, and quotes are escaped according to the standard WIFI QR format.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Can I scan a QR image without using a camera?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes, in browsers that support the native BarcodeDetector API you can upload an image file for local decoding.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

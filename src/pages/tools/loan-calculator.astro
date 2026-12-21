@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LoanCalculatorWorkbench from '../../tools/loan-calculator/LoanCalculatorWorkbench';
+
+const pageTitle = 'Loan, EMI & Installment Calculator — 3-Offer Comparison | LocalKit';
+const pageDescription =
+  'Compare up to 3 reducing-balance or flat-rate loan offers locally with extra payments, fixed BNPL fees, full amortization schedules, CSV, and .ics reminders.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Loan, EMI & Installment Calculator',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'What is the difference between reducing-balance and flat-rate loans?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Reducing-balance loans calculate monthly interest on the remaining principal balance, while flat-rate installments charge interest on the original principal across the full term.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is this financial advice?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Calculations are educational estimates based solely on the numbers you enter, assuming monthly compounding for reducing-balance schedules.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Loan, EMI &amp; Installment Calculator
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Reducing Balance • Flat Rate • 3 Offers • Amortization
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Educational estimate • Zero uploads
+    </p>
+  </header>
+
+  <LoanCalculatorWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Transparent Local Math</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Every calculation runs in your browser with no external rate APIs or tracking. Export payment schedules to CSV or expanded .ics calendar reminders for the next 12, 24, or 36 months.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Do extra monthly payments reduce total interest?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. In reducing-balance mode, extra payments lower the remaining principal each month and finish the loan earlier.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Does the amortization schedule close to zero?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. The final installment settles the exact remaining balance to zero.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

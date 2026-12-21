@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ZipToolsWorkbench from '../../tools/zip-tools/ZipToolsWorkbench';
+
+const pageTitle = 'ZIP Creator & Safe Extractor — Local Browser Archive Tool | LocalKit';
+const pageDescription =
+  'Create compressed ZIP archives from files or folders and safely extract ZIP entries in your browser with zip-bomb caps and path-traversal sanitization.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit ZIP Creator & Extractor',
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How does LocalKit handle unsafe filenames inside a ZIP?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Path traversal segments (../), drive letters, leading slashes, control characters, and reserved Windows device names are stripped or sanitized before display and download.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What zip-bomb protections are enforced?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Extraction stops at 500 entries, 50 MB per uncompressed file, and 150 MB total uncompressed size, checking both header declarations and actual decompressed byte lengths.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        ZIP Creator &amp; Extractor
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Create • Extract • Path Sanitization • Size Caps
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Powered by local fflate • Zero uploads
+    </p>
+  </header>
+
+  <ZipToolsWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Client-Side Archive Safety</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Create standard DEFLATE or stored ZIP files with collision-safe naming and inspect untrusted archives without executing code or sending files to a server.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Are encrypted/password-protected ZIPs supported?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            No. Encrypted or unsupported compression methods are detected and flagged with an inline error banner.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Does folder upload work in every browser?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Folder selection relies on the webkitdirectory attribute supported in modern desktop browsers; file multi-select and drag-and-drop work everywhere.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

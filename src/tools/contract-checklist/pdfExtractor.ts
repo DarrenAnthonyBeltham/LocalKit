@@ -1,4 +1,10 @@
 import type { TextItem } from 'pdfjs-dist/types/src/display/api';
+import {
+  applyAdaptiveEnhance,
+  isPageMostlyUniformWhite,
+  releaseOcrWorker,
+  runCanvasOcr,
+} from '../../lib/ocr-engine';
 
 type PdfJsModule = typeof import('pdfjs-dist');
 
@@ -147,10 +153,56 @@ export async function extractTextFromPdfFile(file: File): Promise<PdfExtractionR
       }
     }
 
-    const combined = pagesText.join('\n\n').trim();
+    let combined = pagesText.join('\n\n').trim();
+    if (combined.length < 40) {
+      const ocrPagesText: string[] = [];
+      const maxOcrPages = Math.min(doc.numPages, 10);
+      try {
+        for (let pageNum = 1; pageNum <= maxOcrPages; pageNum++) {
+          const page = await doc.getPage(pageNum);
+          const canvas = document.createElement('canvas');
+          try {
+            const viewport = page.getViewport({ scale: 2.0 });
+            canvas.width = Math.max(1, Math.round(viewport.width));
+            canvas.height = Math.max(1, Math.round(viewport.height));
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (!ctx) continue;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            if (!isPageMostlyUniformWhite(imageData.data, canvas.width, canvas.height)) {
+              applyAdaptiveEnhance(imageData.data, canvas.width, canvas.height, {
+                strokeHeal: 0.15,
+                whiteClip: 0.96,
+                blackFloor: 0.54,
+                gamma: 1.9,
+              });
+              ctx.putImageData(imageData, 0, 0);
+            }
+            const ocrResult = await runCanvasOcr(canvas);
+            const cleaned = ocrResult.text.trim();
+            if (cleaned.length > 0) {
+              ocrPagesText.push(cleaned);
+            }
+          } finally {
+            canvas.width = 0;
+            canvas.height = 0;
+            page.cleanup();
+          }
+        }
+      } finally {
+        await releaseOcrWorker();
+      }
+      const ocrCombined = ocrPagesText.join('\n\n').trim();
+      if (ocrCombined.length > combined.length) {
+        combined = ocrCombined;
+      }
+    }
+
     if (combined.length === 0) {
       throw new Error(
-        'No selectable text found in this PDF. If it is a scanned image PDF, paste the contract text directly.'
+        'No readable text found in this PDF even after local OCR fallback. Please paste the contract text directly.'
       );
     }
 

@@ -9,16 +9,17 @@ import {
   getProStatus,
   getRemainingPassMinutes,
   grantTemporaryAdProPass,
+  revalidateStoredLicenseIfDue,
   verifyAndSaveLicense,
   type ProLicenseState,
 } from '../../lib/license';
 import { getMonetizationConfig, requestGoogleRewardedAd } from '../../lib/monetization';
 
 const PRO_FEATURES = [
-  'Ad-free workspace across all 19 local browser utilities',
-  'Unlimited exports (.docx, receipt PDFs, multi-card sheets & bulk .ics)',
-  'Unlimited batches, flashcard decks, job pipelines & offer comparisons',
-  'Custom branding, signatures, watermarks & zero server uploads',
+  'Ad-free workspace across all 35 local browser utilities',
+  'Unlimited exports (.docx, receipt PDFs, multi-card sheets, ZIP packs & bulk .ics)',
+  'Unlimited batches, flashcard decks, job pipelines, budgets & offer comparisons',
+  'Custom branding, encrypted Vault backups & zero server uploads',
 ];
 
 export default function ProModal() {
@@ -47,6 +48,7 @@ export default function ProModal() {
 
   useEffect(() => {
     setStatus(getProStatus());
+    void revalidateStoredLicenseIfDue();
     const onOpen = () => {
       setError('');
       setAdNotice('');
@@ -326,7 +328,7 @@ export default function ProModal() {
 
           <form onSubmit={handleVerify} className="mt-4 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-4">
             <label htmlFor="pro-license-key" className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-              Already subscribed or purchased? Paste your license key
+              No LocalKit account needed — paste your Gumroad license key to activate
             </label>
             <div className="mt-2 flex gap-2">
               <input

@@ -1,3 +1,5 @@
+import { GLOBAL_CURRENCY_SYMBOLS, formatCurrencyAmount } from '../../lib/currencies';
+
 export const EXPENSE_CATEGORIES = [
   'Travel',
   'Meals',
@@ -12,14 +14,7 @@ export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
 export const FREE_RECEIPT_LIMIT = 5;
 
-export const CURRENCIES: Record<string, string> = {
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  CHF: 'CHF ',
-  SGD: 'S$',
-  IDR: 'Rp ',
-};
+export const CURRENCIES: Record<string, string> = GLOBAL_CURRENCY_SYMBOLS;
 
 export interface ReceiptEntry {
   id: string;
@@ -58,13 +53,7 @@ export function getTodayIso(): string {
 }
 
 export function formatCurrency(amount: number, currency: string): string {
-  const symbol = CURRENCIES[currency] || '$';
-  const safeAmount = Number.isFinite(amount) ? amount : 0;
-  const formatted = safeAmount.toLocaleString('en-US', {
-    minimumFractionDigits: currency === 'IDR' ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
-  return `${symbol}${formatted}`;
+  return formatCurrencyAmount(amount, currency);
 }
 
 export function isValidCategory(value: unknown): value is ExpenseCategory {

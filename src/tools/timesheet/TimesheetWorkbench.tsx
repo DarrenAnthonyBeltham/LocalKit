@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -51,20 +51,20 @@ function csvEscape(value: string | number | boolean): string {
 }
 
 export default function TimesheetWorkbench() {
-  const [state, setState] = useState<TimesheetState>(createInitialTimesheetState);
+  const [state, setState] = useState<TimesheetState>(() => createInitialTimesheetState());
   const [hydrated, setHydrated] = useState(false);
   const [timer, setTimer] = useState<TimerSession>(() =>
-    createInitialTimerSession(createInitialTimesheetState())
+    createInitialTimerSession(state)
   );
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState(0);
 
-  const [anchorDate, setAnchorDate] = useState(getTodayIso);
+  const [anchorDate, setAnchorDate] = useState('');
   const [scopeMode, setScopeMode] = useState<ScopeMode>('week');
   const [clientFilter, setClientFilter] = useState('ALL');
   const [projectFilter, setProjectFilter] = useState('ALL');
   const [invoiceGrouping, setInvoiceGrouping] = useState<InvoiceGrouping>('itemized');
 
-  const [manualDate, setManualDate] = useState(getTodayIso);
+  const [manualDate, setManualDate] = useState('');
   const [manualClient, setManualClient] = useState('Nordic Systems AG');
   const [manualProject, setManualProject] = useState('Design System');
   const [manualDescription, setManualDescription] = useState('');
@@ -78,16 +78,26 @@ export default function TimesheetWorkbench() {
   const [isSending, setIsSending] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const statusTimerRef = useRef<number | null>(null);
+  const prevTimerRunKeyRef = useRef('');
 
   function flashStatus(message: string) {
+    if (statusTimerRef.current !== null) {
+      window.clearTimeout(statusTimerRef.current);
+    }
     setStatusMessage(message);
-    window.setTimeout(() => {
+    statusTimerRef.current = window.setTimeout(() => {
       setStatusMessage((prev) => (prev === message ? '' : prev));
+      statusTimerRef.current = null;
     }, 4000);
   }
 
   useEffect(() => {
     let cancelled = false;
+    const today = getTodayIso();
+    setAnchorDate((prev) => prev || today);
+    setManualDate((prev) => prev || today);
+    setNowMs(Date.now());
 
     try {
       const rawTimer = localStorage.getItem(TIMER_STORAGE_KEY);
@@ -134,6 +144,9 @@ export default function TimesheetWorkbench() {
 
     return () => {
       cancelled = true;
+      if (statusTimerRef.current !== null) {
+        window.clearTimeout(statusTimerRef.current);
+      }
     };
   }, []);
 
@@ -152,18 +165,32 @@ export default function TimesheetWorkbench() {
   }, [state, hydrated]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(timer));
-    } catch {}
+    const runKey = `${timer.isRunning}:${timer.startedAtMs}:${timer.accumulatedSeconds}`;
+    const immediate = prevTimerRunKeyRef.current !== runKey;
+    prevTimerRunKeyRef.current = runKey;
+    const write = () => {
+      try {
+        localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(timer));
+      } catch {}
+    };
+    if (immediate) {
+      write();
+      return;
+    }
+    const handle = window.setTimeout(write, 200);
+    return () => window.clearTimeout(handle);
   }, [timer]);
 
   useEffect(() => {
     if (!timer.isRunning) return;
-    setNowMs(Date.now());
-    const interval = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 1000);
-    return () => window.clearInterval(interval);
+    const syncNow = () => setNowMs(Date.now());
+    syncNow();
+    const interval = window.setInterval(syncNow, 1000);
+    document.addEventListener('visibilitychange', syncNow);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', syncNow);
+    };
   }, [timer.isRunning]);
 
   const elapsedSeconds = useMemo(() => {
@@ -174,29 +201,31 @@ export default function TimesheetWorkbench() {
     return timer.accumulatedSeconds + delta;
   }, [timer.isRunning, timer.startedAtMs, timer.accumulatedSeconds, nowMs]);
 
-  const weekBounds = useMemo(() => getWeekBounds(anchorDate), [anchorDate]);
+  const weekBounds = useMemo(
+    () => (anchorDate ? getWeekBounds(anchorDate) : { startIso: '', endIso: '', days: [] }),
+    [anchorDate]
+  );
 
-  const uniqueClients = useMemo(() => {
-    const set = new Set<string>();
+  const { uniqueClients, uniqueProjects } = useMemo(() => {
+    const clients = new Set<string>();
+    const projects = new Set<string>();
     for (const e of state.entries) {
-      if (e.client.trim()) set.add(e.client.trim());
+      const c = e.client.trim();
+      const p = e.project.trim();
+      if (c) clients.add(c);
+      if (p) projects.add(p);
     }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [state.entries]);
-
-  const uniqueProjects = useMemo(() => {
-    const set = new Set<string>();
-    for (const e of state.entries) {
-      if (e.project.trim()) set.add(e.project.trim());
-    }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
+    return {
+      uniqueClients: Array.from(clients).sort((a, b) => a.localeCompare(b)),
+      uniqueProjects: Array.from(projects).sort((a, b) => a.localeCompare(b)),
+    };
   }, [state.entries]);
 
   const filteredEntries = useMemo(() => {
     return state.entries
       .filter((entry) => {
         if (scopeMode === 'week') {
-          if (entry.date < weekBounds.startIso || entry.date > weekBounds.endIso) {
+          if (!weekBounds.startIso || entry.date < weekBounds.startIso || entry.date > weekBounds.endIso) {
             return false;
           }
         }
@@ -211,21 +240,39 @@ export default function TimesheetWorkbench() {
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
   }, [state.entries, scopeMode, weekBounds, clientFilter, projectFilter]);
 
-  const billableFiltered = useMemo(
-    () => filteredEntries.filter((e) => e.billable && e.durationSeconds > 0),
-    [filteredEntries]
-  );
+  const { billableFiltered, billableFilteredAmount, billableFilteredSeconds } = useMemo(() => {
+    const list: TimeEntry[] = [];
+    let amount = 0;
+    let seconds = 0;
+    for (const e of filteredEntries) {
+      if (e.billable && e.durationSeconds > 0) {
+        list.push(e);
+        amount += secondsToBillableQty(e.durationSeconds) * e.hourlyRate;
+        seconds += e.durationSeconds;
+      }
+    }
+    return {
+      billableFiltered: list,
+      billableFilteredAmount: amount,
+      billableFilteredSeconds: seconds,
+    };
+  }, [filteredEntries]);
 
-  const billableFilteredAmount = useMemo(
-    () =>
-      billableFiltered.reduce((sum, e) => sum + secondsToBillableQty(e.durationSeconds) * e.hourlyRate, 0),
-    [billableFiltered]
-  );
+  const handlePrevWeek = useCallback(() => {
+    setAnchorDate((prev) => addDaysIso(prev || getTodayIso(), -7));
+  }, []);
 
-  const billableFilteredSeconds = useMemo(
-    () => billableFiltered.reduce((sum, e) => sum + e.durationSeconds, 0),
-    [billableFiltered]
-  );
+  const handleCurrentWeek = useCallback(() => {
+    setAnchorDate(getTodayIso());
+  }, []);
+
+  const handleNextWeek = useCallback(() => {
+    setAnchorDate((prev) => addDaysIso(prev || getTodayIso(), 7));
+  }, []);
+
+  const handleSelectClientFilter = useCallback((client: string) => {
+    setClientFilter((prev) => (prev === client ? 'ALL' : client));
+  }, []);
 
   function handleClockStartOrResume() {
     setErrorMessage('');
@@ -979,12 +1026,10 @@ export default function TimesheetWorkbench() {
           weekBounds={weekBounds}
           entries={state.entries}
           currency={state.currency}
-          onPrevWeek={() => setAnchorDate((prev) => addDaysIso(prev, -7))}
-          onCurrentWeek={() => setAnchorDate(getTodayIso())}
-          onNextWeek={() => setAnchorDate((prev) => addDaysIso(prev, 7))}
-          onSelectClientFilter={(client) =>
-            setClientFilter((prev) => (prev === client ? 'ALL' : client))
-          }
+          onPrevWeek={handlePrevWeek}
+          onCurrentWeek={handleCurrentWeek}
+          onNextWeek={handleNextWeek}
+          onSelectClientFilter={handleSelectClientFilter}
         />
 
         <div className="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113]">

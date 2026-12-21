@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import RentSplitterWorkbench from '../../tools/rent-splitter/RentSplitterWorkbench';
+
+const pageTitle = 'Rent & Utilities Splitter — Prorated Roommate Calculator | LocalKit';
+const pageDescription =
+  'Split monthly rent and utilities equally, by room area, by income, by weight, or exact amounts with move-in/out day proration and .ics due-date reminders.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Rent & Utilities Splitter',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How does move-in/move-out proration work?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Each roommate weight is multiplied by their occupied days in the selected billing month and reconciled using largest-remainder minor-unit math so totals match exactly.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is household income or rent data uploaded?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. All calculations, exports, and saved households remain in your local browser IndexedDB.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Rent &amp; Utilities Splitter
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Equal • Area • Income • Proration • .ics
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Exact minor-unit split • Stored locally
+    </p>
+  </header>
+
+  <RentSplitterWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Private Household Math</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Roommate incomes, lease totals, and utility bills stay strictly on your device. Largest-remainder rounding prevents lost cents across prorated splits.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Can utilities use a different split rule than rent?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Each utility bill can be split equally, prorated by occupied days, or assigned to a single roommate.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Can I export a rent due-date reminder?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Click .ics to download a standard calendar reminder with each roommate share in the description.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

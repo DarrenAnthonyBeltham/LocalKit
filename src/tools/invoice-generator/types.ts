@@ -1,3 +1,5 @@
+import { GLOBAL_CURRENCY_SYMBOLS } from '../../lib/currencies';
+
 export type InvoiceTemplate = 'minimal' | 'executive' | 'compact';
 
 export type InvoiceStatus = 'NONE' | 'DRAFT' | 'UNPAID' | 'PAID' | 'OVERDUE';
@@ -57,14 +59,7 @@ export interface InvoiceTotals {
   balanceDue: number;
 }
 
-export const CURRENCIES: Record<string, string> = {
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  CHF: 'CHF ',
-  SGD: 'S$',
-  IDR: 'Rp ',
-};
+export const CURRENCIES: Record<string, string> = GLOBAL_CURRENCY_SYMBOLS;
 
 export const TEMPLATE_OPTIONS: ReadonlyArray<{
   value: InvoiceTemplate;

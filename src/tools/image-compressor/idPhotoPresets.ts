@@ -3,7 +3,11 @@ export type IdPhotoPresetId =
   | 'eu-35x45'
   | 'id-3x4'
   | 'id-4x6'
-  | 'linkedin-square';
+  | 'linkedin-square'
+  | 'linkedin-banner'
+  | 'youtube-thumb'
+  | 'ig-story'
+  | 'x-header';
 
 export type IdBackgroundId = 'none' | 'white' | 'blue' | 'red';
 
@@ -22,6 +26,7 @@ export interface IdPhotoPreset {
   headBottomRatio: number;
   eyeLineRatio: number;
   ovalWidthRatio: number;
+  isSocial?: boolean;
 }
 
 export interface IdBackgroundOption {
@@ -140,6 +145,66 @@ export const ID_PHOTO_PRESETS: readonly IdPhotoPreset[] = [
     headBottomRatio: 0.7,
     eyeLineRatio: 0.38,
     ovalWidthRatio: 0.44,
+  },
+  {
+    id: 'linkedin-banner',
+    label: 'LinkedIn Banner',
+    shortSpec: '1584×396 px • 4:1',
+    widthPx: 1584,
+    heightPx: 396,
+    printTileWidthPx: 1200,
+    printTileHeightPx: 300,
+    dpiLabel: 'Social • 4:1',
+    headTopRatio: 0.2,
+    headBottomRatio: 0.8,
+    eyeLineRatio: 0.5,
+    ovalWidthRatio: 0.4,
+    isSocial: true,
+  },
+  {
+    id: 'youtube-thumb',
+    label: 'YouTube Thumbnail',
+    shortSpec: '1280×720 px • 16:9',
+    widthPx: 1280,
+    heightPx: 720,
+    printTileWidthPx: 1280,
+    printTileHeightPx: 720,
+    dpiLabel: 'Social • 16:9',
+    headTopRatio: 0.15,
+    headBottomRatio: 0.85,
+    eyeLineRatio: 0.5,
+    ovalWidthRatio: 0.4,
+    isSocial: true,
+  },
+  {
+    id: 'ig-story',
+    label: 'Story / Vertical',
+    shortSpec: '1080×1920 px • 9:16',
+    widthPx: 1080,
+    heightPx: 1920,
+    printTileWidthPx: 600,
+    printTileHeightPx: 1067,
+    dpiLabel: 'Social • 9:16',
+    headTopRatio: 0.15,
+    headBottomRatio: 0.85,
+    eyeLineRatio: 0.5,
+    ovalWidthRatio: 0.4,
+    isSocial: true,
+  },
+  {
+    id: 'x-header',
+    label: 'X / Twitter Header',
+    shortSpec: '1500×500 px • 3:1',
+    widthPx: 1500,
+    heightPx: 500,
+    printTileWidthPx: 1200,
+    printTileHeightPx: 400,
+    dpiLabel: 'Social • 3:1',
+    headTopRatio: 0.2,
+    headBottomRatio: 0.8,
+    eyeLineRatio: 0.5,
+    ovalWidthRatio: 0.4,
+    isSocial: true,
   },
 ];
 

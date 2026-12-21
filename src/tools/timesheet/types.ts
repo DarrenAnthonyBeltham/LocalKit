@@ -1,3 +1,5 @@
+import { GLOBAL_CURRENCY_SYMBOLS } from '../../lib/currencies';
+
 export interface TimeEntry {
   id: string;
   date: string;
@@ -43,14 +45,7 @@ export interface WeekBounds {
   days: WeekDaySlot[];
 }
 
-export const CURRENCIES: Record<string, string> = {
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  CHF: 'CHF ',
-  SGD: 'S$',
-  IDR: 'Rp ',
-};
+export const CURRENCIES: Record<string, string> = GLOBAL_CURRENCY_SYMBOLS;
 
 export function getTodayIso(): string {
   const now = new Date();

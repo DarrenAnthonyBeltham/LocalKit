@@ -2,22 +2,34 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
+  ClipboardCheck,
   Download,
   Eye,
   FilePlus2,
   Layers,
+  Loader2,
   RotateCcw,
   RotateCw,
   ScanLine,
+  ScanText,
   Sparkles,
   Trash2,
+  Wand2,
 } from 'lucide-react';
+import OcrLanguageSelect from '../../components/ui/OcrLanguageSelect';
 import {
   EmptyWorkbench,
   InspectorSection,
   SegmentedControl,
   SliderField,
 } from '../../components/ui/StudioControls';
+import {
+  applyFlatFieldNormalization,
+  applySauvolaBinarization,
+  estimateSkewAngleDeg,
+  releaseOcrWorker,
+  runSmartDualPassOcr,
+} from '../../lib/ocr-engine';
 import { buildA4PdfBytesFromCanvases, downloadBlob } from './pdfExporter';
 import type { ScanFilterMode } from './types';
 
@@ -31,6 +43,7 @@ interface ScanSettings {
   rotation90: number;
   deskewDeg: number;
   filterMode: ScanFilterMode;
+  adaptive: boolean;
   contrast: number;
   brightness: number;
   threshold: number;
@@ -55,6 +68,7 @@ const DEFAULT_SCAN_SETTINGS: ScanSettings = {
   rotation90: 0,
   deskewDeg: 0,
   filterMode: 'binarize',
+  adaptive: true,
   contrast: 1.35,
   brightness: 12,
   threshold: 148,
@@ -167,6 +181,19 @@ function renderFilteredScan(
   const brightness = settings.brightness;
   const threshold = settings.threshold;
   const mode = settings.filterMode;
+
+  if (settings.adaptive && mode === 'binarize') {
+    const sauvolaK = 0.08 + ((220 - Math.max(60, Math.min(220, threshold))) / 160) * 0.24;
+    applySauvolaBinarization(data, outW, outH, sauvolaK);
+    ctx.putImageData(imageData, 0, 0);
+    return;
+  }
+
+  if (settings.adaptive && mode === 'grayscale') {
+    applyFlatFieldNormalization(data, outW, outH, 0.4);
+    ctx.putImageData(imageData, 0, 0);
+    return;
+  }
 
   for (let i = 0; i < data.length; i += 4) {
     const r = clampByte((data[i] - 128) * contrast + 128 + brightness);
@@ -285,6 +312,10 @@ export default function PdfScanPanel({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showOriginal, setShowOriginal] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const [ocrText, setOcrText] = useState('');
+  const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
+  const [copiedOcr, setCopiedOcr] = useState(false);
   const [addedBanner, setAddedBanner] = useState<string>('');
   const [previewDims, setPreviewDims] = useState<{ w: number; h: number }>({
     w: 0,
@@ -302,6 +333,7 @@ export default function PdfScanPanel({
         item.previewCanvas.width = 0;
         item.previewCanvas.height = 0;
       }
+      void releaseOcrWorker();
     };
   }, []);
 
@@ -393,6 +425,100 @@ export default function PdfScanPanel({
     setItems((prev) =>
       prev.map((item) => (item.id === activeItem.id ? { ...item, ...patch } : item))
     );
+  }
+
+  function handleAutoDeskew() {
+    if (!activeItem) return;
+    onError('');
+    const tempCanvas = document.createElement('canvas');
+    try {
+      const swap = activeItem.rotation90 === 90 || activeItem.rotation90 === 270;
+      const w = swap ? activeItem.previewCanvas.height : activeItem.previewCanvas.width;
+      const h = swap ? activeItem.previewCanvas.width : activeItem.previewCanvas.height;
+      tempCanvas.width = Math.max(1, w);
+      tempCanvas.height = Math.max(1, h);
+      const ctx = tempCanvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate((activeItem.rotation90 * Math.PI) / 180);
+      ctx.drawImage(
+        activeItem.previewCanvas,
+        -activeItem.previewCanvas.width / 2,
+        -activeItem.previewCanvas.height / 2
+      );
+      ctx.restore();
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const angle = estimateSkewAngleDeg(imageData.data, w, h);
+      updateActiveSettings({ deskewDeg: angle });
+      setAddedBanner(
+        Math.abs(angle) >= 0.5
+          ? `Auto-deskew detected and applied ${angle > 0 ? '+' : ''}${angle.toFixed(1)}° correction.`
+          : 'Page looks already level (0.0° skew detected).'
+      );
+    } catch {
+      onError('Could not estimate skew angle for this image.');
+    } finally {
+      tempCanvas.width = 0;
+      tempCanvas.height = 0;
+    }
+  }
+
+  async function handleExtractOcr() {
+    if (!activeItem || ocrBusy) return;
+    onError('');
+    setCopiedOcr(false);
+    setOcrBusy(true);
+    let enhancedCanvas: HTMLCanvasElement | null = null;
+    let sauvolaCanvas: HTMLCanvasElement | null = null;
+    try {
+      const decoded = await decodeFileToCanvas(activeItem.file, 2000);
+      enhancedCanvas = document.createElement('canvas');
+      sauvolaCanvas = document.createElement('canvas');
+      try {
+        renderFilteredScan(
+          decoded.canvas,
+          { ...activeItem, filterMode: 'grayscale', adaptive: true },
+          enhancedCanvas,
+          false
+        );
+        renderFilteredScan(
+          decoded.canvas,
+          { ...activeItem, filterMode: 'binarize', adaptive: true },
+          sauvolaCanvas,
+          false
+        );
+      } finally {
+        decoded.canvas.width = 0;
+        decoded.canvas.height = 0;
+      }
+      const result = await runSmartDualPassOcr(
+        enhancedCanvas,
+        sauvolaCanvas,
+        activeItem.deskewDeg
+      );
+      setOcrText(result.text);
+      setOcrConfidence(result.confidence);
+      if (result.text.trim()) {
+        await navigator.clipboard.writeText(result.text).catch(() => {});
+        setCopiedOcr(true);
+        window.setTimeout(() => setCopiedOcr(false), 3000);
+      }
+    } catch {
+      onError('Failed to run local OCR text extraction on this scan.');
+    } finally {
+      if (enhancedCanvas) {
+        enhancedCanvas.width = 0;
+        enhancedCanvas.height = 0;
+      }
+      if (sauvolaCanvas) {
+        sauvolaCanvas.width = 0;
+        sauvolaCanvas.height = 0;
+      }
+      setOcrBusy(false);
+    }
   }
 
   function removeItem(id: string) {
@@ -639,6 +765,16 @@ export default function PdfScanPanel({
                 formatValue={(val) => val.toFixed(1)}
                 onChange={(deskewDeg) => updateActiveSettings({ deskewDeg })}
               />
+
+              <button
+                type="button"
+                disabled={!activeItem || busy}
+                onClick={handleAutoDeskew}
+                className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-3 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:text-white"
+              >
+                <Wand2 className="h-3.5 w-3.5" />
+                <span>Auto-Deskew Page</span>
+              </button>
             </div>
           </InspectorSection>
 
@@ -651,6 +787,19 @@ export default function PdfScanPanel({
                 ariaLabel="Scan filter mode"
                 className="w-full grid grid-cols-3"
               />
+
+              {(activeItem?.filterMode ?? 'binarize') !== 'original' && (
+                <label className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-2.5 py-2 text-xs text-zinc-700 dark:text-zinc-300">
+                  <span className="font-medium">Adaptive Shadow Removal</span>
+                  <input
+                    type="checkbox"
+                    checked={activeItem?.adaptive ?? true}
+                    disabled={!activeItem}
+                    onChange={(e) => updateActiveSettings({ adaptive: e.target.checked })}
+                    className="h-3.5 w-3.5 rounded accent-zinc-950 dark:accent-white"
+                  />
+                </label>
+              )}
 
               <SliderField
                 label="Contrast"
@@ -722,6 +871,32 @@ export default function PdfScanPanel({
                 <Download className="h-3.5 w-3.5" />
                 <span>Download Cleaned PDF</span>
               </button>
+
+              <OcrLanguageSelect className="w-full justify-between" />
+
+              <button
+                type="button"
+                disabled={!activeItem || ocrBusy}
+                onClick={() => void handleExtractOcr()}
+                className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-3 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-45 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:text-white"
+              >
+                {ocrBusy ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Running Local OCR...</span>
+                  </>
+                ) : copiedOcr ? (
+                  <>
+                    <ClipboardCheck className="h-3.5 w-3.5" />
+                    <span>OCR Text Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <ScanText className="h-3.5 w-3.5" />
+                    <span>Extract &amp; Copy OCR Text</span>
+                  </>
+                )}
+              </button>
             </div>
           </InspectorSection>
         </aside>
@@ -791,6 +966,41 @@ export default function PdfScanPanel({
                   className="max-h-[680px] max-w-full rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-white shadow-lg"
                 />
               </div>
+
+              {ocrText && (
+                <div className="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-3">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-zinc-950 dark:text-white">
+                        Extracted OCR Text
+                      </span>
+                      {ocrConfidence !== null && (
+                        <span className="rounded border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-1.5 py-0.5 font-mono text-[10px] tabular-readout text-zinc-500 dark:text-zinc-400">
+                          {ocrConfidence}% confidence
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(ocrText).catch(() => {});
+                        setCopiedOcr(true);
+                        window.setTimeout(() => setCopiedOcr(false), 2500);
+                      }}
+                      className="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 px-2 text-[11px] font-medium text-zinc-700 hover:border-zinc-400 dark:text-zinc-300"
+                    >
+                      <ClipboardCheck className="h-3 w-3" />
+                      <span>{copiedOcr ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+                  <textarea
+                    value={ocrText}
+                    onChange={(e) => setOcrText(e.target.value)}
+                    rows={8}
+                    className="w-full rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] p-2.5 font-mono text-xs text-zinc-800 dark:text-zinc-200 focus:border-zinc-400 focus:outline-none"
+                  />
+                </div>
+              )}
             </>
           )}
         </div>

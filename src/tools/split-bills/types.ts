@@ -1,4 +1,4 @@
-export type CurrencyCode = 'USD' | 'IDR' | 'EUR' | 'GBP' | 'SGD' | 'JPY';
+export type CurrencyCode = string;
 
 export type ExtraSplitMode = 'proportional' | 'equal';
 

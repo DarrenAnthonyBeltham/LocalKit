@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TimetablePlannerWorkbench from '../../tools/timetable-planner/TimetablePlannerWorkbench';
+
+const pageTitle = 'Class Timetable & Shift Roster Planner — A/B Rotation & .ics | LocalKit';
+const pageDescription =
+  'Plan weekly or alternating A/B class timetables and day/evening/night shift rosters locally with overlap conflict detection, hour totals, print layout, and expanded .ics exports.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Timetable & Shift Roster Planner',
+  applicationCategory: 'ProductivityApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are overnight shifts supported for conflict detection?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Shifts such as 22:00 to 06:00 split across midnight internally to accurately calculate duration and flag overlaps on the following morning.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How does .ics export handle repeating weeks?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'LocalKit expands your timetable into individual calendar VEVENTs for the next 4, 8, or 12 weeks so every calendar app imports A/B rotations cleanly without relying on RRULE support.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Timetable &amp; Shift Roster Planner
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Class Week • Shift Roster • A/B Rotation • .ics
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Free: 1 saved schedule • Pro: unlimited
+    </p>
+  </header>
+
+  <TimetablePlannerWorkbench client:load />
+
+  <section class="no-print mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Built for Students &amp; Shift Workers</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Tap any day column to add or edit blocks cleanly on mobile or desktop. Schedules stay inside your browser&apos;s IndexedDB and are included in LocalKit Vault JSON backups.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Can I print my weekly timetable?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Click Print to render a clean printer-friendly grid without the toolbar controls.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Are Day Off markers exported to .ics?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            No. Day Off blocks appear in the visual roster with 0 hours and are skipped during calendar export.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

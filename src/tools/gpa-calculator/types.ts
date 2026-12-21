@@ -1,6 +1,6 @@
 export type WorkbenchTab = 'course-grade' | 'final-solver' | 'gpa-planner';
 
-export type GpaScaleId = '4.0' | '4.3' | '5.0' | '100';
+export type GpaScaleId = '4.0' | '4.3' | '5.0' | '7.0' | '10.0' | 'de-5' | '100';
 
 export type GradeInputMode = 'letter' | 'numeric';
 
@@ -23,7 +23,9 @@ export interface GpaScaleMeta {
   id: GpaScaleId;
   label: string;
   shortLabel: string;
+  min?: number;
   max: number;
+  inverted?: boolean;
   decimals: number;
   options: readonly GradeOption[];
 }
@@ -31,24 +33,23 @@ export interface GpaScaleMeta {
 export const GPA_SCALES: Record<GpaScaleId, GpaScaleMeta> = {
   '4.0': {
     id: '4.0',
-    label: '4.0 (US / ID)',
-    shortLabel: '4.0 US/ID',
+    label: '4.0 Standard (A–F)',
+    shortLabel: '4.0',
     max: 4.0,
     decimals: 2,
     options: [
+      { letter: 'A+', points: 4.0 },
       { letter: 'A', points: 4.0 },
       { letter: 'A-', points: 3.7 },
-      { letter: 'AB', points: 3.5 },
       { letter: 'B+', points: 3.3 },
       { letter: 'B', points: 3.0 },
       { letter: 'B-', points: 2.7 },
-      { letter: 'BC', points: 2.5 },
       { letter: 'C+', points: 2.3 },
       { letter: 'C', points: 2.0 },
       { letter: 'C-', points: 1.7 },
       { letter: 'D+', points: 1.3 },
       { letter: 'D', points: 1.0 },
-      { letter: 'E / F', points: 0.0 },
+      { letter: 'F', points: 0.0 },
     ],
   },
   '4.3': {
@@ -88,6 +89,59 @@ export const GPA_SCALES: Record<GpaScaleId, GpaScaleMeta> = {
       { letter: 'C', points: 2.5 },
       { letter: 'D', points: 2.0 },
       { letter: 'F', points: 0.0 },
+    ],
+  },
+  '7.0': {
+    id: '7.0',
+    label: '7.0 Scale (AU)',
+    shortLabel: '7.0 AU',
+    max: 7.0,
+    decimals: 2,
+    options: [
+      { letter: 'HD (7)', points: 7.0 },
+      { letter: 'D (6)', points: 6.0 },
+      { letter: 'C (5)', points: 5.0 },
+      { letter: 'P (4)', points: 4.0 },
+      { letter: 'F (0)', points: 0.0 },
+    ],
+  },
+  '10.0': {
+    id: '10.0',
+    label: '10.0 Scale (Global)',
+    shortLabel: '10.0',
+    max: 10.0,
+    decimals: 2,
+    options: [
+      { letter: '10 / O', points: 10.0 },
+      { letter: '9 / A+', points: 9.0 },
+      { letter: '8 / A', points: 8.0 },
+      { letter: '7 / B+', points: 7.0 },
+      { letter: '6 / B', points: 6.0 },
+      { letter: '5 / C', points: 5.0 },
+      { letter: '4 / P', points: 4.0 },
+      { letter: '0 / F', points: 0.0 },
+    ],
+  },
+  'de-5': {
+    id: 'de-5',
+    label: '1.0–5.0 Inverted (DE / AT)',
+    shortLabel: '1–5 DE',
+    min: 1.0,
+    max: 5.0,
+    inverted: true,
+    decimals: 2,
+    options: [
+      { letter: '1.0 (Very Good)', points: 1.0 },
+      { letter: '1.3', points: 1.3 },
+      { letter: '1.7', points: 1.7 },
+      { letter: '2.0 (Good)', points: 2.0 },
+      { letter: '2.3', points: 2.3 },
+      { letter: '2.7', points: 2.7 },
+      { letter: '3.0 (Satisfactory)', points: 3.0 },
+      { letter: '3.3', points: 3.3 },
+      { letter: '3.7', points: 3.7 },
+      { letter: '4.0 (Pass)', points: 4.0 },
+      { letter: '5.0 (Fail)', points: 5.0 },
     ],
   },
   '100': {
@@ -235,14 +289,15 @@ export function resolveCourseGradePoints(
   scaleId: GpaScaleId
 ): number {
   const scale = GPA_SCALES[scaleId];
+  const minVal = scale.min ?? 0;
   if (course.gradeMode === 'numeric') {
-    return clampNumber(course.numericGrade, 0, scale.max);
+    return clampNumber(course.numericGrade, minVal, scale.max);
   }
   const match = scale.options.find((opt) => opt.letter === course.letterGrade);
   if (match) {
     return match.points;
   }
-  return clampNumber(course.numericGrade, 0, scale.max);
+  return clampNumber(course.numericGrade, minVal, scale.max);
 }
 
 export function findClosestLetterForPoints(
@@ -267,12 +322,21 @@ export function convertPlannerScale(
   nextScaleId: GpaScaleId
 ): GpaPlannerInput {
   if (planner.scaleId === nextScaleId) return planner;
-  const oldMax = GPA_SCALES[planner.scaleId].max;
+  const oldMeta = GPA_SCALES[planner.scaleId];
   const nextMeta = GPA_SCALES[nextScaleId];
-  const factor = oldMax > 0 ? nextMeta.max / oldMax : 1;
+  const oldMin = oldMeta.min ?? 0;
+  const oldSpan = Math.max(0.0001, oldMeta.max - oldMin);
+  const nextMin = nextMeta.min ?? 0;
+  const nextSpan = nextMeta.max - nextMin;
   const roundTo = Math.pow(10, nextMeta.decimals);
-  const scaleVal = (v: number) =>
-    clampNumber(Math.round(v * factor * roundTo) / roundTo, 0, nextMeta.max);
+  const scaleVal = (v: number) => {
+    const rawNorm = clampNumber((v - oldMin) / oldSpan, 0, 1);
+    const quality = oldMeta.inverted ? 1 - rawNorm : rawNorm;
+    const mapped = nextMeta.inverted
+      ? nextMeta.max - quality * nextSpan
+      : nextMin + quality * nextSpan;
+    return clampNumber(Math.round(mapped * roundTo) / roundTo, nextMin, nextMeta.max);
+  };
 
   return {
     ...planner,
@@ -418,7 +482,8 @@ export function calculateGpaAndTarget(planner: GpaPlannerInput): GpaPlannerResul
     0,
     Number.isFinite(planner.priorCredits) ? planner.priorCredits : 0
   );
-  const priorGpa = clampNumber(planner.priorGpa, 0, scale.max);
+  const minVal = scale.min ?? 0;
+  const priorGpa = clampNumber(planner.priorGpa, minVal, scale.max);
   const priorPoints = priorCredits * priorGpa;
 
   const cumulativeCredits = priorCredits + semesterCredits;
@@ -437,7 +502,7 @@ export function calculateGpaAndTarget(planner: GpaPlannerInput): GpaPlannerResul
     0,
     Number.isFinite(planner.remainingCredits) ? planner.remainingCredits : 0
   );
-  const targetGpa = clampNumber(planner.targetGpa, 0, scale.max);
+  const targetGpa = clampNumber(planner.targetGpa, minVal, scale.max);
   const isTargetValid = remainingCredits > 0;
 
   const requiredRemainingGpa = isTargetValid
@@ -446,14 +511,26 @@ export function calculateGpaAndTarget(planner: GpaPlannerInput): GpaPlannerResul
     : 0;
 
   let targetFeasibility: TargetGpaFeasibility = 'Achievable';
-  if (requiredRemainingGpa <= 0) {
-    targetFeasibility = 'Already Met';
-  } else if (requiredRemainingGpa <= scale.max * 0.875) {
-    targetFeasibility = 'Achievable';
-  } else if (requiredRemainingGpa <= scale.max + 0.0001) {
-    targetFeasibility = 'Stretch';
+  if (scale.inverted) {
+    if (requiredRemainingGpa >= scale.max) {
+      targetFeasibility = 'Already Met';
+    } else if (requiredRemainingGpa >= minVal + (scale.max - minVal) * 0.15) {
+      targetFeasibility = 'Achievable';
+    } else if (requiredRemainingGpa >= minVal - 0.0001) {
+      targetFeasibility = 'Stretch';
+    } else {
+      targetFeasibility = 'Exceeds Scale';
+    }
   } else {
-    targetFeasibility = 'Exceeds Scale';
+    if (requiredRemainingGpa <= 0) {
+      targetFeasibility = 'Already Met';
+    } else if (requiredRemainingGpa <= scale.max * 0.875) {
+      targetFeasibility = 'Achievable';
+    } else if (requiredRemainingGpa <= scale.max + 0.0001) {
+      targetFeasibility = 'Stretch';
+    } else {
+      targetFeasibility = 'Exceeds Scale';
+    }
   }
 
   return {
@@ -650,12 +727,10 @@ export function normalizeGpaWorkbenchState(raw: unknown): GpaWorkbenchState {
 
   const rawPlanner = obj.planner;
   const scaleId: GpaScaleId =
-    rawPlanner?.scaleId === '4.0' ||
-    rawPlanner?.scaleId === '4.3' ||
-    rawPlanner?.scaleId === '5.0' ||
-    rawPlanner?.scaleId === '100'
-      ? rawPlanner.scaleId
+    rawPlanner?.scaleId && rawPlanner.scaleId in GPA_SCALES
+      ? (rawPlanner.scaleId as GpaScaleId)
       : fallback.planner.scaleId;
+  const scaleMin = GPA_SCALES[scaleId].min ?? 0;
   const scaleMax = GPA_SCALES[scaleId].max;
 
   const courses: SemesterCourse[] = Array.isArray(rawPlanner?.courses)
@@ -664,7 +739,7 @@ export function normalizeGpaWorkbenchState(raw: unknown): GpaWorkbenchState {
           course?.gradeMode === 'numeric' ? 'numeric' : 'letter';
         const numericGrade = clampNumber(
           Number(course?.numericGrade ?? scaleMax * 0.8),
-          0,
+          scaleMin,
           scaleMax
         );
         const rawLetter =
@@ -697,7 +772,7 @@ export function normalizeGpaWorkbenchState(raw: unknown): GpaWorkbenchState {
     courses,
     priorGpa: clampNumber(
       Number(rawPlanner?.priorGpa ?? fallback.planner.priorGpa),
-      0,
+      scaleMin,
       scaleMax
     ),
     priorCredits: clampNumber(
@@ -707,7 +782,7 @@ export function normalizeGpaWorkbenchState(raw: unknown): GpaWorkbenchState {
     ),
     targetGpa: clampNumber(
       Number(rawPlanner?.targetGpa ?? fallback.planner.targetGpa),
-      0,
+      scaleMin,
       scaleMax
     ),
     remainingCredits: clampNumber(

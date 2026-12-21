@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TextToolboxWorkbench from '../../tools/text-toolbox/TextToolboxWorkbench';
+
+const pageTitle = 'Text Toolbox — Counter, Case Converter, LCS Diff & Safe Markdown | LocalKit';
+const pageDescription =
+  'Count graphemes/words, convert case, sort or deduplicate lines, run line-based LCS diffs, and preview safe subset Markdown locally with zero raw HTML execution.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Text Toolbox',
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Is the Markdown preview safe against raw HTML or XSS?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. The subset renderer builds React elements directly without dangerouslySetInnerHTML, treats raw HTML as plain text, and only permits http, https, and mailto links.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How are characters counted with emoji or accented scripts?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'When supported by your browser, Intl.Segmenter counts grapheme clusters. Otherwise it falls back to UTF-16 code units and labels the active mode.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Text Toolbox
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Stats • Case • Sort/Dedupe • LCS Diff • Safe Markdown
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Undo/Redo • Local snippets • Zero uploads
+    </p>
+  </header>
+
+  <TextToolboxWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Responsive Local Diff &amp; Editing</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Line diffs use a deterministic longest common subsequence algorithm capped at 400 lines per side to keep the browser responsive. Export drafts as .txt or .md anytime.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Which Markdown syntax is supported?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Headings (H1–H4), bold, italic, inline code, fenced code blocks, ordered/unordered lists, blockquotes, horizontal rules, and safe links.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Are reading times exact?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            No. Reading time is an approximate estimate assuming 225 words per minute.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

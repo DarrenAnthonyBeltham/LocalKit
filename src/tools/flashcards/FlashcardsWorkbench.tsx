@@ -19,6 +19,7 @@ import {
 } from '../../components/ui/StudioControls';
 import { getProStatus, openProModal } from '../../lib/license';
 import { deleteRecord, listRecords, saveRecord } from '../../lib/storage';
+import { consumeHandoffPayloads } from '../../lib/transfer';
 import {
   exportDeckAsAnkiCsv,
   exportDeckAsAnkiTsv,
@@ -31,6 +32,7 @@ import {
   FREE_DECK_LIMIT,
   SAMPLE_CS_DECK_NAME,
   createDeck,
+  createFlashcard,
   createSampleCsDeck,
   isCardDue,
   normalizeDeck,
@@ -79,14 +81,48 @@ export default function FlashcardsWorkbench() {
 
     let cancelled = false;
     listRecords('flashcards')
-      .then((records) => {
+      .then(async (records) => {
         if (cancelled) return;
-        const normalized = records.map((rec) =>
+        let normalized = records.map((rec) =>
           normalizeDeck(rec.payload, rec.id, rec.name)
         );
-        setDecks(normalized);
-        setActiveDeckId(normalized[0]?.id ?? null);
-        setHydrated(true);
+
+        try {
+          const handoffs = await consumeHandoffPayloads('notes-to-flashcards');
+          const first = handoffs[handoffs.length - 1];
+          if (!cancelled && first && first.payload.cards.length > 0) {
+            const proActive = getProStatus().isPro;
+            if (!proActive && normalized.length >= FREE_DECK_LIMIT) {
+              setErrorMessage(
+                `Free tier supports up to ${FREE_DECK_LIMIT} decks. Unlock Pro to import the deck from PDF Notes.`
+              );
+            } else {
+              const builtCards = first.payload.cards.map((c, idx) =>
+                createFlashcard(c.front, c.back, c.tags ?? [], Date.now() + idx)
+              );
+              const deck = createDeck(
+                first.payload.deckTitle || 'Imported Study Notes Deck',
+                'Imported locally from PDF Study Notes Extractor.',
+                builtCards
+              );
+              await saveRecord({
+                id: deck.id,
+                category: 'flashcards',
+                name: deck.name,
+                updatedAt: deck.updatedAt,
+                payload: deck,
+              });
+              normalized = [deck, ...normalized];
+              flashStatus(`Imported ${builtCards.length} flashcards from PDF Study Notes.`);
+            }
+          }
+        } catch {}
+
+        if (!cancelled) {
+          setDecks(normalized);
+          setActiveDeckId(normalized[0]?.id ?? null);
+          setHydrated(true);
+        }
       })
       .catch(() => {
         if (!cancelled) {

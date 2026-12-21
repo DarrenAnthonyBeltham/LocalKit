@@ -4,8 +4,10 @@ export type TransferHandoffKind =
   | 'image-to-logo'
   | 'resume-to-cover-letter'
   | 'timesheet-to-invoice'
-  | 'scan-to-pdf'
-  | 'invoice-to-expense'
+  | 'receipt-to-expense'
+  | 'notes-to-flashcards'
+  | 'expense-to-budget'
+  | 'offer-to-contract'
   | 'universal-drop';
 
 export type TransferTarget =
@@ -14,7 +16,10 @@ export type TransferTarget =
   | 'invoice-logo'
   | 'cover-letter'
   | 'invoice-generator'
-  | 'expense-tracker';
+  | 'expense-pack'
+  | 'flashcards'
+  | 'budget-tracker'
+  | 'contract-checklist';
 
 export interface TransferHandoffPayloadMap {
   'image-to-logo': {
@@ -35,17 +40,33 @@ export interface TransferHandoffPayloadMap {
     items: Array<{ description: string; qty: number; rate: number }>;
     notes?: string;
   };
-  'scan-to-pdf': {
-    title?: string;
-    pageCount: number;
+  'receipt-to-expense': {
+    items: Array<{
+      merchant: string;
+      date: string;
+      amount: number;
+      currency: string;
+      category: string;
+      notes: string;
+      fileName: string;
+      imageDataUrl: string;
+      imageWidth: number;
+      imageHeight: number;
+    }>;
   };
-  'invoice-to-expense': {
-    invoiceNumber: string;
-    vendorOrClient: string;
-    amount: number;
+  'notes-to-flashcards': {
+    deckTitle: string;
+    cards: Array<{ front: string; back: string; tags?: string[] }>;
+  };
+  'expense-to-budget': {
     currency: string;
-    date: string;
-    notes?: string;
+    items: Array<{ date: string; category: string; amount: number; note: string }>;
+  };
+  'offer-to-contract': {
+    company: string;
+    roleTitle: string;
+    salaryRange: string;
+    notes: string;
   };
   'universal-drop': {
     fileCount: number;

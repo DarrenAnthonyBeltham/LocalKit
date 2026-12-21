@@ -10,17 +10,26 @@ import {
   Plus,
   Receipt,
   Save,
+  ScanText,
   Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
+import OcrLanguageSelect from '../../components/ui/OcrLanguageSelect';
 import {
   DropOverlay,
   EmptyWorkbench,
   InspectorSection,
 } from '../../components/ui/StudioControls';
 import { getProStatus, openProModal } from '../../lib/license';
+import {
+  prepareOcrCanvases,
+  releaseOcrWorker,
+  runSmartDualPassOcr,
+} from '../../lib/ocr-engine';
 import { deleteRecord, listRecords, saveRecord, type SavedRecord } from '../../lib/storage';
+import { consumeHandoffPayloads, stageHandoffPayload } from '../../lib/transfer';
+import { extractReceiptDate, parseReceiptText } from '../split-bills/receiptParser';
 import { generateExpensePackCsvBlob } from './expenseCsv';
 import { generateExpensePackPdfBlob } from './expensePdf';
 import {
@@ -58,6 +67,7 @@ export default function ExpensePackWorkbench() {
   const [previewReceipt, setPreviewReceipt] = useState<ReceiptEntry | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [scanningReceiptId, setScanningReceiptId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
 
@@ -75,14 +85,49 @@ export default function ExpensePackWorkbench() {
 
     let cancelled = false;
     listRecords('expenses')
-      .then((records) => {
+      .then(async (records) => {
         if (cancelled) return;
         const draft = records.find((rec) => rec.id === ACTIVE_DRAFT_ID);
-        if (draft) {
-          setPack(normalizeExpensePack(draft.payload));
-        }
+        let initialPack = draft ? normalizeExpensePack(draft.payload) : createInitialExpensePack();
         setSavedPacks(records.filter((rec) => rec.id !== ACTIVE_DRAFT_ID));
-        setHydrated(true);
+
+        try {
+          const handoffs = await consumeHandoffPayloads('receipt-to-expense');
+          const incomingItems = handoffs.flatMap((h) => h.payload.items ?? []);
+          if (!cancelled && incomingItems.length > 0) {
+            const proActive = getProStatus().isPro;
+            const slots = proActive
+              ? incomingItems.length
+              : Math.max(0, FREE_RECEIPT_LIMIT - initialPack.receipts.length);
+            const accepted = incomingItems.slice(0, slots);
+            if (accepted.length > 0) {
+              const validCategories = new Set<string>(EXPENSE_CATEGORIES);
+              const mapped: ReceiptEntry[] = accepted.map((item) => ({
+                id: crypto.randomUUID(),
+                date: item.date || getTodayIso(),
+                merchant: item.merchant || 'Receipt',
+                category: (validCategories.has(item.category) ? item.category : 'Other') as ExpenseCategory,
+                amount: Number.isFinite(item.amount) ? item.amount : 0,
+                notes: item.notes || '',
+                fileName: item.fileName || 'receipt.jpg',
+                imageDataUrl: item.imageDataUrl || '',
+                imageWidth: item.imageWidth || 0,
+                imageHeight: item.imageHeight || 0,
+              }));
+              initialPack = {
+                ...initialPack,
+                currency: accepted[0].currency || initialPack.currency,
+                receipts: [...initialPack.receipts, ...mapped],
+              };
+              flashStatus(`Imported ${mapped.length} receipt(s) from Receipt & Warranty Vault.`);
+            }
+          }
+        } catch {}
+
+        if (!cancelled) {
+          setPack(initialPack);
+          setHydrated(true);
+        }
       })
       .catch(() => {
         if (!cancelled) {
@@ -97,6 +142,7 @@ export default function ExpensePackWorkbench() {
     return () => {
       cancelled = true;
       window.removeEventListener('pro-status-changed', handleProChange);
+      void releaseOcrWorker();
     };
   }, []);
 
@@ -224,6 +270,79 @@ export default function ExpensePackWorkbench() {
     }));
   }
 
+  async function handleScanReceiptOcr(receipt: ReceiptEntry) {
+    if (!receipt.imageDataUrl || scanningReceiptId) return;
+    setErrorMessage('');
+    setScanningReceiptId(receipt.id);
+
+    let flatCanvas: HTMLCanvasElement | null = null;
+    let sauvolaCanvas: HTMLCanvasElement | null = null;
+    let previewUrl = '';
+    let ocrPreviewUrl = '';
+
+    try {
+      const response = await fetch(receipt.imageDataUrl);
+      const blob = await response.blob();
+      const file = new File([blob], receipt.fileName || 'receipt.png', {
+        type: blob.type || 'image/png',
+      });
+      const prepared = await prepareOcrCanvases(file, {
+        autoCrop: true,
+        autoDeskew: true,
+      });
+      flatCanvas = prepared.flatCanvas;
+      sauvolaCanvas = prepared.sauvolaCanvas;
+      previewUrl = prepared.previewUrl;
+      ocrPreviewUrl = prepared.ocrPreviewUrl;
+
+      const ocrResult = await runSmartDualPassOcr(
+        prepared.flatCanvas,
+        prepared.sauvolaCanvas,
+        prepared.deskewDeg
+      );
+      const parsed = parseReceiptText(ocrResult.text);
+      const extractedDate = extractReceiptDate(ocrResult.text);
+      const itemsSum = parsed.items.reduce((sum, item) => sum + item.price, 0);
+      const detectedAmount = parsed.total ?? parsed.subtotal ?? (itemsSum > 0 ? itemsSum : null);
+
+      const patch: Partial<ReceiptEntry> = {};
+      if (parsed.title && parsed.title !== 'Scanned Receipt') {
+        patch.merchant = parsed.title;
+      }
+      if (detectedAmount !== null && detectedAmount > 0) {
+        patch.amount = detectedAmount;
+      }
+      if (extractedDate) {
+        patch.date = extractedDate;
+      }
+
+      if (Object.keys(patch).length > 0) {
+        updateReceipt(receipt.id, patch);
+        flashStatus(
+          `OCR extracted fields (${Math.round(ocrResult.confidence)}% confidence, ${ocrResult.usedPass}).`
+        );
+      } else {
+        setErrorMessage(
+          `OCR finished (${Math.round(ocrResult.confidence)}% confidence) but could not detect a clear merchant or total. Please edit manually.`
+        );
+      }
+    } catch {
+      setErrorMessage('Failed to run local OCR on this receipt image.');
+    } finally {
+      if (flatCanvas) {
+        flatCanvas.width = 0;
+        flatCanvas.height = 0;
+      }
+      if (sauvolaCanvas) {
+        sauvolaCanvas.width = 0;
+        sauvolaCanvas.height = 0;
+      }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (ocrPreviewUrl) URL.revokeObjectURL(ocrPreviewUrl);
+      setScanningReceiptId(null);
+    }
+  }
+
   function removeReceipt(id: string) {
     setPack((prev) => ({
       ...prev,
@@ -296,6 +415,32 @@ export default function ExpensePackWorkbench() {
       );
     } finally {
       setIsExportingPdf(false);
+    }
+  }
+
+  async function handleSendToBudget() {
+    if (pack.receipts.length === 0) {
+      setErrorMessage('Add at least one receipt before sending to Budget Tracker.');
+      return;
+    }
+    try {
+      await stageHandoffPayload(
+        'expense-to-budget',
+        'budget-tracker',
+        {
+          currency: pack.currency,
+          items: pack.receipts.map((r) => ({
+            date: r.date || getTodayIso(),
+            category: r.category,
+            amount: r.amount,
+            note: [r.merchant, r.notes].filter(Boolean).join(' — '),
+          })),
+        },
+        'expense-pack'
+      );
+      window.location.href = '/tools/budget-tracker';
+    } catch {
+      setErrorMessage('Could not stage expense handoff to Budget Tracker.');
     }
   }
 
@@ -623,9 +768,20 @@ export default function ExpensePackWorkbench() {
               {atFreeLimit ? <Lock className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
               <span>Manual Row</span>
             </button>
+
+            <OcrLanguageSelect />
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={pack.receipts.length === 0}
+              onClick={() => void handleSendToBudget()}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 disabled:opacity-45 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:text-white"
+            >
+              <span>Send to Budget</span>
+            </button>
+
             <button
               type="button"
               disabled={pack.receipts.length === 0}
@@ -776,6 +932,26 @@ export default function ExpensePackWorkbench() {
                     />
 
                     <div className="flex items-center gap-2">
+                      {receipt.imageDataUrl && (
+                        <button
+                          type="button"
+                          disabled={scanningReceiptId !== null}
+                          onClick={() => void handleScanReceiptOcr(receipt)}
+                          className="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#09090B] px-2 text-[11px] font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-45 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-white"
+                        >
+                          {scanningReceiptId === receipt.id ? (
+                            <>
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                              <span>Scanning...</span>
+                            </>
+                          ) : (
+                            <>
+                              <ScanText className="h-3 w-3" />
+                              <span>Scan OCR</span>
+                            </>
+                          )}
+                        </button>
+                      )}
                       <span className="font-mono text-xs font-semibold tabular-readout text-zinc-950 dark:text-white">
                         {formatCurrency(receipt.amount, pack.currency)}
                       </span>

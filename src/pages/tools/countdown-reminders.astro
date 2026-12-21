@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CountdownRemindersWorkbench from '../../tools/countdown-reminders/CountdownRemindersWorkbench';
+
+const pageTitle = 'Countdowns & Event Reminders — Yearly .ics Export | LocalKit';
+const pageDescription =
+  'Track upcoming exams, interviews, bills, renewals, and trips locally with live countdowns, pinned featured events, yearly recurrence expansion, and RFC 5545 .ics alarm exports.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Countdowns & Event Reminders',
+  applicationCategory: 'ProductivityApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How are yearly recurring reminders exported to .ics?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yearly events are expanded into 5 individual VEVENT entries (not RRULE) with your selected alarm lead time so they work cleanly in standard calendar apps.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Do reminders send background push notifications?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Because LocalKit has no push server or service worker, export events as .ics files to receive native OS or phone calendar alerts.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Countdowns &amp; Event Reminders
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Live Timer • Pinned Event • Yearly .ics Alarms
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Free: 5 events + single .ics • Pro: unlimited + bulk
+    </p>
+  </header>
+
+  <CountdownRemindersWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Offline Calendar Integration</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        All-day events export with VALUE=DATE formatting so they never drift across timezones. Events persist in IndexedDB and are included in LocalKit Vault JSON backups.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">What happens after a yearly event passes?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Countdowns automatically roll forward to the next upcoming year (handling Feb 29 safely by clamping to Feb 28 in non-leap years).
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">Can I share a snapshot of my upcoming list?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Yes. Copy individual countdown strings for free or export a crisp PNG summary card with LocalKit Pro.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ReceiptWarrantyVaultWorkbench from '../../tools/receipt-warranty-vault/ReceiptWarrantyVaultWorkbench';
+
+const pageTitle = 'Receipt & Warranty Vault — Local OCR, Expiry Alerts & ZIP Pack | LocalKit';
+const pageDescription =
+  'Store compressed receipt photos locally in IndexedDB with optional OCR auto-fill, warranty countdown badges, 7-day .ics alerts, CSV/ZIP export, and Expense Pack handoff.';
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LocalKit Receipt & Warranty Vault',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any (Browser-based)',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: pageDescription,
+};
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Are receipt photos compressed before storing locally?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Photos are resized client-side (max 1400 px) and JPEG-compressed before saving in IndexedDB to stay within browser storage quotas.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I send saved receipts to Expense Report Pack?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Check the receipts you want and click Send to Expense to stage them locally in the IndexedDB transfer bus and import them directly into /tools/expense-pack.',
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <script type="application/ld+json" set:html={JSON.stringify(softwareJsonLd)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+  <header class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3">
+    <div class="flex flex-wrap items-baseline gap-2.5">
+      <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+        Receipt &amp; Warranty Vault
+      </h1>
+      <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Local OCR • Warranty Countdown • .ics • ZIP • Expense Handoff
+      </span>
+    </div>
+    <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      Free: 5 receipts + CSV/single .ics • Pro: unlimited + ZIP/bulk
+    </p>
+  </header>
+
+  <ReceiptWarrantyVaultWorkbench client:load />
+
+  <section class="mt-8 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Zero-Server Receipt Storage</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Receipts stay strictly inside your browser&apos;s IndexedDB and are included in LocalKit Vault JSON backups. OCR runs locally in WASM and never blocks manual entry.
+      </p>
+    </div>
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Frequently Asked Questions</h2>
+      <dl class="mt-2 space-y-2 text-xs">
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">When does a warranty show Expiring Soon?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            Receipts with expiry dates within the next 30 calendar days display an amber Expiring Soon badge.
+          </dd>
+        </div>
+        <div>
+          <dt class="font-medium text-zinc-900 dark:text-zinc-100">What is included in the ZIP Pack export?</dt>
+          <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
+            All attached receipt images plus a receipts-index.csv summary spreadsheet bundled locally with fflate.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>

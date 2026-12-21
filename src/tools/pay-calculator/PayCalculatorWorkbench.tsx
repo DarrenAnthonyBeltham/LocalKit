@@ -6,6 +6,7 @@ import {
   SliderField,
 } from '../../components/ui/StudioControls';
 import { getProStatus, openProModal } from '../../lib/license';
+import { exportSummaryCardPng } from '../../lib/summaryCard';
 import { buildComparisonCsvBlob, buildSingleOfferCsvBlob } from './csvExport';
 import PayBreakdownStage from './PayBreakdownStage';
 import {
@@ -252,6 +253,63 @@ export default function PayCalculatorWorkbench() {
       setOfferA(createDefaultOfferA());
       flashStatus('Reset Offer A to defaults.');
     }
+  }
+
+  async function handleExportPng() {
+    if (!isPro) {
+      openProModal();
+      return;
+    }
+    const calcA = calculatePayBreakdown(offerA);
+    const calcB = calculatePayBreakdown(offerB);
+    if (compareMode) {
+      const sameCurr = offerA.currency === offerB.currency;
+      await exportSummaryCardPng({
+        title: 'Offer A vs. Offer B Comparison',
+        subtitle: sameCurr ? `Currency: ${offerA.currency} • Estimate` : `${offerA.currency} vs. ${offerB.currency} • Estimate`,
+        metrics: [
+          { label: 'Offer A Net/yr', value: formatMoney(calcA.annualNet, offerA.currency) },
+          { label: 'Offer B Net/yr', value: formatMoney(calcB.annualNet, offerB.currency) },
+          ...(sameCurr
+            ? [
+                {
+                  label: 'Annual Delta',
+                  value: formatMoney(calcB.annualNet - calcA.annualNet, offerA.currency),
+                  accent: calcB.annualNet >= calcA.annualNet ? ('positive' as const) : ('negative' as const),
+                },
+              ]
+            : []),
+        ],
+        rows: [
+          { left: 'Gross Annual', middle: formatMoney(calcA.annualGross, offerA.currency), right: formatMoney(calcB.annualGross, offerB.currency) },
+          { left: 'Estimated Tax', middle: formatMoney(calcA.annualTax, offerA.currency), right: formatMoney(calcB.annualTax, offerB.currency) },
+          { left: 'Monthly Net', middle: formatMoney(calcA.monthlyNet, offerA.currency), right: formatMoney(calcB.monthlyNet, offerB.currency) },
+          { left: 'Eff. Net Hourly', middle: formatMoney(calcA.effectiveNetHourly, offerA.currency), right: formatMoney(calcB.effectiveNetHourly, offerB.currency) },
+        ],
+        filename: 'localkit-pay-comparison.png',
+      });
+    } else {
+      await exportSummaryCardPng({
+        title: 'Take-Home Pay Estimate',
+        subtitle: `${activeProfile.currency} • ${activeProfile.taxRatePercent}% effective tax • ${activeProfile.basis}`,
+        badge: `${activeCalculation.netSharePercent.toFixed(1)}% NET`,
+        metrics: [
+          { label: 'Annual Gross', value: formatMoney(activeCalculation.annualGross, activeProfile.currency) },
+          { label: 'Annual Net', value: formatMoney(activeCalculation.annualNet, activeProfile.currency), accent: 'positive' },
+          { label: 'Monthly Net', value: formatMoney(activeCalculation.monthlyNet, activeProfile.currency) },
+          { label: 'Eff. Hourly', value: formatMoney(activeCalculation.effectiveNetHourly, activeProfile.currency) },
+        ],
+        rows: [
+          { left: 'Base Pay (Annual)', right: formatMoney(activeCalculation.annualBasePay, activeProfile.currency) },
+          { left: 'Overtime (Annual)', right: formatMoney(activeCalculation.annualOvertimePay, activeProfile.currency) },
+          { left: 'Pre-Tax Deductions', right: `-${formatMoney(activeCalculation.annualPreTax, activeProfile.currency)}`, highlight: 'negative' },
+          { left: 'Estimated Tax', right: `-${formatMoney(activeCalculation.annualTax, activeProfile.currency)}`, highlight: 'negative' },
+          { left: 'Post-Tax Deductions', right: `-${formatMoney(activeCalculation.annualPostTax, activeProfile.currency)}`, highlight: 'negative' },
+        ],
+        filename: `localkit-pay-${activeProfile.currency.toLowerCase()}.png`,
+      });
+    }
+    flashStatus('Exported PNG summary card.');
   }
 
   function handleExportCsv() {
@@ -686,6 +744,7 @@ export default function PayCalculatorWorkbench() {
             }
           }}
           onExportCsv={handleExportCsv}
+          onExportPng={() => void handleExportPng()}
           onOpenProModal={openProModal}
         />
       </section>

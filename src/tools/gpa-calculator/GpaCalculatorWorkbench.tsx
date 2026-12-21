@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { SegmentedControl } from '../../components/ui/StudioControls';
 import { getProStatus, openProModal } from '../../lib/license';
+import { exportSummaryCardPng } from '../../lib/summaryCard';
 import {
   deleteRecord,
   listRecords,
@@ -188,6 +189,32 @@ export default function GpaCalculatorWorkbench() {
     }
   }
 
+  async function handleExportPng() {
+    if (!isPro) {
+      openProModal();
+      return;
+    }
+    const maxStr = gpaResult.scale.max.toFixed(gpaResult.scale.decimals);
+    await exportSummaryCardPng({
+      title: 'GPA & Grade Summary',
+      subtitle: `${state.planner.semesterLabel || 'Current Semester'} • Scale: ${gpaResult.scale.label}`,
+      badge: `${gpaResult.semesterGpa.toFixed(gpaResult.scale.decimals)} / ${maxStr}`,
+      metrics: [
+        { label: 'Semester GPA', value: gpaResult.semesterGpa.toFixed(gpaResult.scale.decimals), accent: 'positive' },
+        { label: 'Cumulative GPA', value: gpaResult.projectedCumulativeGpa.toFixed(gpaResult.scale.decimals) },
+        { label: 'Total Credits', value: String(gpaResult.cumulativeCredits) },
+        { label: 'Course Grade', value: `${courseResult.normalizedGrade.toFixed(1)}% (${courseResult.estimatedLetter})` },
+      ],
+      rows: state.planner.courses.slice(0, 10).map((c) => ({
+        left: c.name || 'Course',
+        middle: `${c.credits} credits`,
+        right: c.gradeMode === 'letter' ? c.letterGrade : String(c.numericGrade),
+      })),
+      filename: `localkit-gpa-${new Date().toISOString().slice(0, 10)}.png`,
+    });
+    flashStatus('Exported GPA PNG summary card.');
+  }
+
   function handleExportCsv() {
     if (!isPro) {
       openProModal();
@@ -245,6 +272,15 @@ export default function GpaCalculatorWorkbench() {
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleExportPng()}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#18181B] px-3 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-white"
+          >
+            {!isPro && <Lock className="h-3.5 w-3.5" />}
+            <span>PNG Card</span>
           </button>
 
           <button

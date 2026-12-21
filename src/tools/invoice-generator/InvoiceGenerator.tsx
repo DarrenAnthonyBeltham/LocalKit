@@ -12,17 +12,25 @@ import {
   Printer,
   QrCode,
   Save,
+  ScanText,
   Sparkles,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import QRCode from 'qrcode';
+import OcrLanguageSelect from '../../components/ui/OcrLanguageSelect';
 import { InspectorSection, SegmentedControl } from '../../components/ui/StudioControls';
 import { downloadIcs } from '../../lib/ics';
 import { getProStatus, openProModal } from '../../lib/license';
+import {
+  prepareOcrCanvases,
+  releaseOcrWorker,
+  runSmartDualPassOcr,
+} from '../../lib/ocr-engine';
 import { deleteRecord, listRecords, saveRecord, type SavedRecord } from '../../lib/storage';
 import { consumeHandoffPayloads, consumeTransferFiles } from '../../lib/transfer';
+import { extractReceiptDate, parseReceiptText } from '../split-bills/receiptParser';
 import { deleteClient, listClients, saveClient } from './clientDb';
 import ClientDirectory from './ClientDirectory';
 import InvoicePreview from './InvoicePreview';
@@ -124,29 +132,12 @@ function sanitizeFileName(raw: string): string {
 }
 
 async function copyTextToClipboard(text: string): Promise<boolean> {
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      return copyTextFallback(text);
-    }
+  if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+    return false;
   }
-  return copyTextFallback(text);
-}
-
-function copyTextFallback(text: string): boolean {
   try {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    const ok = document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return ok;
+    await navigator.clipboard.writeText(text);
+    return true;
   } catch {
     return false;
   }
@@ -160,12 +151,14 @@ export default function InvoiceGenerator() {
   const [zoomMode, setZoomMode] = useState<ZoomMode>('fit');
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isScanningOcr, setIsScanningOcr] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const paperRef = useRef<HTMLDivElement | null>(null);
+  const ocrInputRef = useRef<HTMLInputElement | null>(null);
   const [stageWidth, setStageWidth] = useState(860);
   const [paperHeight, setPaperHeight] = useState(PAPER_DIMENSIONS.A4.minHeight);
 
@@ -287,6 +280,7 @@ export default function InvoiceGenerator() {
       cancelled = true;
       window.removeEventListener('pro-status-changed', handleProChange);
       window.removeEventListener('hashchange', hydrateFromHash);
+      void releaseOcrWorker();
     };
   }, []);
 
@@ -462,6 +456,102 @@ export default function InvoiceGenerator() {
     }
   }
 
+  async function handleImportBillOcr(file: File | undefined) {
+    if (!file || isScanningOcr) return;
+    setErrorMessage('');
+    setIsScanningOcr(true);
+    let flatCanvas: HTMLCanvasElement | null = null;
+    let sauvolaCanvas: HTMLCanvasElement | null = null;
+    let previewUrl = '';
+    let ocrPreviewUrl = '';
+
+    try {
+      const prepared = await prepareOcrCanvases(file, {
+        autoCrop: true,
+        autoDeskew: true,
+      });
+      flatCanvas = prepared.flatCanvas;
+      sauvolaCanvas = prepared.sauvolaCanvas;
+      previewUrl = prepared.previewUrl;
+      ocrPreviewUrl = prepared.ocrPreviewUrl;
+
+      const ocrResult = await runSmartDualPassOcr(
+        prepared.flatCanvas,
+        prepared.sauvolaCanvas,
+        prepared.deskewDeg
+      );
+      const parsed = parseReceiptText(ocrResult.text);
+      const extractedDate = extractReceiptDate(ocrResult.text);
+
+      if (parsed.items.length === 0 && parsed.total === null) {
+        setErrorMessage(
+          `OCR completed (${ocrResult.confidence}% confidence) but no bill items or total were detected.`
+        );
+        return;
+      }
+
+      const mappedItems: LineItem[] = parsed.items.map((item) => {
+        const qty = Math.max(1, item.quantity || 1);
+        const rate = Math.round((item.price / qty) * 100) / 100;
+        return {
+          id: crypto.randomUUID(),
+          description: item.name,
+          qty,
+          rate,
+        };
+      });
+
+      const itemsSubtotal = mappedItems.reduce((sum, item) => sum + item.qty * item.rate, 0);
+      const computedTaxPercent =
+        parsed.taxAmount > 0 && itemsSubtotal > 0
+          ? Math.round((parsed.taxAmount / itemsSubtotal) * 1000) / 10
+          : null;
+      const computedDiscountPercent =
+        parsed.discountAmount > 0 && itemsSubtotal > 0
+          ? Math.round((parsed.discountAmount / itemsSubtotal) * 1000) / 10
+          : null;
+
+      setData((prev) => ({
+        ...prev,
+        toName:
+          parsed.title && parsed.title !== 'Scanned Receipt' ? parsed.title : prev.toName,
+        currency: parsed.currency in CURRENCIES ? parsed.currency : prev.currency,
+        date: extractedDate || prev.date,
+        items: mappedItems.length > 0 ? mappedItems : prev.items,
+        taxPercent: computedTaxPercent !== null ? computedTaxPercent : prev.taxPercent,
+        discountPercent:
+          computedDiscountPercent !== null ? computedDiscountPercent : prev.discountPercent,
+        notes:
+          parsed.serviceAmount > 0
+            ? `${prev.notes ? `${prev.notes}\n` : ''}Service charge from scan: ${formatCurrency(
+                parsed.serviceAmount,
+                parsed.currency in CURRENCIES ? parsed.currency : prev.currency
+              )}`
+            : prev.notes,
+      }));
+
+      flashStatus(
+        `OCR imported ${mappedItems.length} item${mappedItems.length === 1 ? '' : 's'} (${ocrResult.confidence}% conf • ${ocrResult.usedPass}).`
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Failed to extract invoice fields with local OCR.'
+      );
+    } finally {
+      if (flatCanvas) {
+        flatCanvas.width = 0;
+        flatCanvas.height = 0;
+      }
+      if (sauvolaCanvas) {
+        sauvolaCanvas.width = 0;
+        sauvolaCanvas.height = 0;
+      }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (ocrPreviewUrl) URL.revokeObjectURL(ocrPreviewUrl);
+      setIsScanningOcr(false);
+    }
+  }
+
   async function handleDownloadPdf() {
     if (isExportingPdf) return;
     setErrorMessage('');
@@ -572,7 +662,35 @@ export default function InvoiceGenerator() {
               #{data.invoiceNumber || 'DRAFT'}
             </span>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <input
+              ref={ocrInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                void handleImportBillOcr(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+            <OcrLanguageSelect compact />
+            <button
+              type="button"
+              disabled={isScanningOcr}
+              onClick={() => ocrInputRef.current?.click()}
+              title="Scan a bill or receipt photo locally with OCR to fill line items"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] px-2 text-[11px] font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 disabled:opacity-45 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:text-white"
+            >
+              {isScanningOcr ? (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin" /> Scanning...
+                </>
+              ) : (
+                <>
+                  <ScanText className="h-3 w-3" /> Import OCR
+                </>
+              )}
+            </button>
             <button
               type="button"
               onClick={handleLoadSample}

@@ -12,6 +12,12 @@ import type {
   PDFPageProxy,
   RenderTask,
 } from 'pdfjs-dist';
+import {
+  applyAdaptiveEnhance,
+  isPageMostlyUniformWhite,
+  releaseOcrWorker,
+  runCanvasOcrTextBoxes,
+} from '../../lib/ocr-engine';
 import type { DetectedFormField, FieldValueMap } from './types';
 
 type PdfJsModule = typeof import('pdfjs-dist');
@@ -96,6 +102,7 @@ export async function releaseDetectorDocuments(): Promise<void> {
       await entry.task.destroy();
     } catch {}
   }
+  await releaseOcrWorker();
 }
 
 export async function renderPageToCanvas(
@@ -981,6 +988,43 @@ export async function detectFlatFieldsOnPage(
       });
     }
 
+    if (textBoxes.length < 4) {
+      const ocrScale = 2.0;
+      const ocrViewport = page.getViewport({ scale: ocrScale });
+      const ocrCanvas = document.createElement('canvas');
+      ocrCanvas.width = Math.max(1, Math.floor(ocrViewport.width));
+      ocrCanvas.height = Math.max(1, Math.floor(ocrViewport.height));
+      try {
+        const ocrCtx = ocrCanvas.getContext('2d', { willReadFrequently: true });
+        if (ocrCtx) {
+          ocrCtx.fillStyle = '#FFFFFF';
+          ocrCtx.fillRect(0, 0, ocrCanvas.width, ocrCanvas.height);
+          await page.render({ canvas: ocrCanvas, viewport: ocrViewport }).promise;
+          const ocrData = ocrCtx.getImageData(0, 0, ocrCanvas.width, ocrCanvas.height);
+          if (!isPageMostlyUniformWhite(ocrData.data, ocrCanvas.width, ocrCanvas.height)) {
+            applyAdaptiveEnhance(ocrData.data, ocrCanvas.width, ocrCanvas.height, {
+              strokeHeal: 0.2,
+              whiteClip: 0.96,
+              blackFloor: 0.54,
+              gamma: 1.9,
+            });
+            ocrCtx.putImageData(ocrData, 0, 0);
+          }
+          const ocrResult = await runCanvasOcrTextBoxes(ocrCanvas);
+          if (ocrResult.boxes.length > textBoxes.length) {
+            textBoxes.length = 0;
+            for (const box of ocrResult.boxes) {
+              textBoxes.push(box);
+            }
+          }
+        }
+      } catch {
+      } finally {
+        ocrCanvas.width = 0;
+        ocrCanvas.height = 0;
+      }
+    }
+
     for (const tb of textBoxes) {
       const trimmed = tb.text.trim();
       if (/^[☐□☑⬜]/.test(trimmed) || /^\[\s?[xX]?\s?\]/.test(trimmed)) {
@@ -1195,108 +1239,116 @@ export async function analyzePdfForm(
   let acroCount = 0;
   let detectedCount = 0;
 
-  for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
-    const page = await pdfJsDoc.getPage(pageIndex + 1);
-    const viewport = page.getViewport({ scale: 1 });
+  let usedFlatScan = false;
+  try {
+    for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
+      const page = await pdfJsDoc.getPage(pageIndex + 1);
+      const viewport = page.getViewport({ scale: 1 });
 
-    try {
-      const annotations = (await page.getAnnotations({ intent: 'display' })) as RawAnnotation[];
-      const pageAcroFields: DetectedFormField[] = [];
+      try {
+        const annotations = (await page.getAnnotations({ intent: 'display' })) as RawAnnotation[];
+        const pageAcroFields: DetectedFormField[] = [];
 
-      for (let idx = 0; idx < annotations.length; idx += 1) {
-        const ann = annotations[idx];
-        if (ann.subtype !== 'Widget' || !ann.rect || ann.rect.length < 4) continue;
-        if (ann.pushButton) continue;
+        for (let idx = 0; idx < annotations.length; idx += 1) {
+          const ann = annotations[idx];
+          if (ann.subtype !== 'Widget' || !ann.rect || ann.rect.length < 4) continue;
+          if (ann.pushButton) continue;
 
-        const [vx1, vy1] = viewport.convertToViewportPoint(ann.rect[0], ann.rect[1]);
-        const [vx2, vy2] = viewport.convertToViewportPoint(ann.rect[2], ann.rect[3]);
-        const left = Math.min(vx1, vx2);
-        const right = Math.max(vx1, vx2);
-        const top = Math.min(vy1, vy2);
-        const bottom = Math.max(vy1, vy2);
+          const [vx1, vy1] = viewport.convertToViewportPoint(ann.rect[0], ann.rect[1]);
+          const [vx2, vy2] = viewport.convertToViewportPoint(ann.rect[2], ann.rect[3]);
+          const left = Math.min(vx1, vx2);
+          const right = Math.max(vx1, vx2);
+          const top = Math.min(vy1, vy2);
+          const bottom = Math.max(vy1, vy2);
 
-        const nx = clampNorm(left / viewport.width);
-        const ny = clampNorm(top / viewport.height);
-        const nw = clampNorm((right - left) / viewport.width, 0.012, 1 - nx);
-        const nh = clampNorm((bottom - top) / viewport.height, 0.012, 1 - ny);
+          const nx = clampNorm(left / viewport.width);
+          const ny = clampNorm(top / viewport.height);
+          const nw = clampNorm((right - left) / viewport.width, 0.012, 1 - nx);
+          const nh = clampNorm((bottom - top) / viewport.height, 0.012, 1 - ny);
 
-        const fieldName = ann.fieldName || `field_${pageIndex + 1}_${idx + 1}`;
-        const meta = acroMetaMap.get(fieldName);
+          const fieldName = ann.fieldName || `field_${pageIndex + 1}_${idx + 1}`;
+          const meta = acroMetaMap.get(fieldName);
 
-        let kind: DetectedFormField['kind'] = 'text';
-        let options: string[] | undefined;
-        let radioValue: string | undefined;
-        let groupName: string | undefined;
+          let kind: DetectedFormField['kind'] = 'text';
+          let options: string[] | undefined;
+          let radioValue: string | undefined;
+          let groupName: string | undefined;
 
-        if (ann.checkBox || meta?.kind === 'checkbox') {
-          kind = 'checkbox';
-        } else if (ann.radioButton || meta?.kind === 'radio') {
-          kind = 'radio';
-          groupName = fieldName;
-          const radioOpts = meta?.options ?? [];
-          const existingSameGroup = pageAcroFields.filter(
-            (f) => f.kind === 'radio' && f.groupName === fieldName
-          ).length + fields.filter((f) => f.kind === 'radio' && f.groupName === fieldName).length;
-          radioValue = ann.buttonValue || radioOpts[existingSameGroup] || `option_${existingSameGroup + 1}`;
-        } else if (ann.fieldType === 'Ch' || meta?.kind === 'select') {
-          kind = 'select';
-          const annOpts = (ann.options ?? [])
-            .map((o) => o.displayValue || o.exportValue || '')
-            .filter(Boolean);
-          options = meta?.options && meta.options.length > 0 ? meta.options : annOpts;
-        } else if (ann.multiLine || meta?.kind === 'textarea' || nh > 0.065) {
-          kind = 'textarea';
-        }
+          if (ann.checkBox || meta?.kind === 'checkbox') {
+            kind = 'checkbox';
+          } else if (ann.radioButton || meta?.kind === 'radio') {
+            kind = 'radio';
+            groupName = fieldName;
+            const radioOpts = meta?.options ?? [];
+            const existingSameGroup = pageAcroFields.filter(
+              (f) => f.kind === 'radio' && f.groupName === fieldName
+            ).length + fields.filter((f) => f.kind === 'radio' && f.groupName === fieldName).length;
+            radioValue = ann.buttonValue || radioOpts[existingSameGroup] || `option_${existingSameGroup + 1}`;
+          } else if (ann.fieldType === 'Ch' || meta?.kind === 'select') {
+            kind = 'select';
+            const annOpts = (ann.options ?? [])
+              .map((o) => o.displayValue || o.exportValue || '')
+              .filter(Boolean);
+            options = meta?.options && meta.options.length > 0 ? meta.options : annOpts;
+          } else if (ann.multiLine || meta?.kind === 'textarea' || nh > 0.065) {
+            kind = 'textarea';
+          }
 
-        const baseLabel = humanizeFieldName(ann.alternativeText || fieldName);
-        const label = kind === 'radio' && radioValue ? `${baseLabel}: ${radioValue}` : baseLabel;
+          const baseLabel = humanizeFieldName(ann.alternativeText || fieldName);
+          const label = kind === 'radio' && radioValue ? `${baseLabel}: ${radioValue}` : baseLabel;
 
-        const field: DetectedFormField = {
-          id: ann.id || `acro-${pageIndex}-${idx}`,
-          pageIndex,
-          kind,
-          source: 'acroform',
-          label,
-          acroName: fieldName,
-          groupName,
-          radioValue,
-          options,
-          x: nx,
-          y: ny,
-          w: nw,
-          h: nh,
-          fontSize: kind === 'textarea' ? 11 : 12,
-          readOnly: Boolean(ann.readOnly),
-        };
+          const field: DetectedFormField = {
+            id: ann.id || `acro-${pageIndex}-${idx}`,
+            pageIndex,
+            kind,
+            source: 'acroform',
+            label,
+            acroName: fieldName,
+            groupName,
+            radioValue,
+            options,
+            x: nx,
+            y: ny,
+            w: nw,
+            h: nh,
+            fontSize: kind === 'textarea' ? 11 : 12,
+            readOnly: Boolean(ann.readOnly),
+          };
 
-        pageAcroFields.push(field);
-        fields.push(field);
-        acroCount += 1;
+          pageAcroFields.push(field);
+          fields.push(field);
+          acroCount += 1;
 
-        const valueKey = kind === 'radio' && groupName ? groupName : fieldName;
-        if (!(valueKey in initialValues)) {
-          if (meta?.initialValue !== undefined) {
-            initialValues[valueKey] = meta.initialValue;
-          } else if (kind === 'checkbox') {
-            initialValues[valueKey] = Boolean(ann.fieldValue && ann.fieldValue !== 'Off');
-          } else if (typeof ann.fieldValue === 'string') {
-            initialValues[valueKey] = ann.fieldValue;
-          } else {
-            initialValues[valueKey] = '';
+          const valueKey = kind === 'radio' && groupName ? groupName : fieldName;
+          if (!(valueKey in initialValues)) {
+            if (meta?.initialValue !== undefined) {
+              initialValues[valueKey] = meta.initialValue;
+            } else if (kind === 'checkbox') {
+              initialValues[valueKey] = Boolean(ann.fieldValue && ann.fieldValue !== 'Off');
+            } else if (typeof ann.fieldValue === 'string') {
+              initialValues[valueKey] = ann.fieldValue;
+            } else {
+              initialValues[valueKey] = '';
+            }
           }
         }
-      }
 
-      if (pageAcroFields.length === 0) {
-        const flatFields = await detectFlatFieldsOnPage(page, pageIndex);
-        for (const flat of flatFields) {
-          fields.push(flat);
-          initialValues[flat.id] = flat.kind === 'checkbox' ? false : '';
-          detectedCount += 1;
+        if (pageAcroFields.length === 0) {
+          usedFlatScan = true;
+          const flatFields = await detectFlatFieldsOnPage(page, pageIndex);
+          for (const flat of flatFields) {
+            fields.push(flat);
+            initialValues[flat.id] = flat.kind === 'checkbox' ? false : '';
+            detectedCount += 1;
+          }
         }
+      } finally {
+        page.cleanup();
       }
-    } finally {
-      page.cleanup();
+    }
+  } finally {
+    if (usedFlatScan) {
+      await releaseOcrWorker();
     }
   }
 
@@ -1317,15 +1369,19 @@ export async function rescanFlatFieldsForPdf(
   const doc = await getPdfDocument(docKey, pdfBytes);
   const discovered: DetectedFormField[] = [];
 
-  for (let pageIndex = 0; pageIndex < doc.numPages; pageIndex += 1) {
-    const page = await doc.getPage(pageIndex + 1);
-    try {
-      const pageExisting = existingFields.filter((f) => f.pageIndex === pageIndex);
-      const flat = await detectFlatFieldsOnPage(page, pageIndex, pageExisting);
-      discovered.push(...flat);
-    } finally {
-      page.cleanup();
+  try {
+    for (let pageIndex = 0; pageIndex < doc.numPages; pageIndex += 1) {
+      const page = await doc.getPage(pageIndex + 1);
+      try {
+        const pageExisting = existingFields.filter((f) => f.pageIndex === pageIndex);
+        const flat = await detectFlatFieldsOnPage(page, pageIndex, pageExisting);
+        discovered.push(...flat);
+      } finally {
+        page.cleanup();
+      }
     }
+  } finally {
+    await releaseOcrWorker();
   }
 
   return discovered;

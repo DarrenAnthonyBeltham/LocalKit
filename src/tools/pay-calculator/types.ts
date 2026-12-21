@@ -1,6 +1,8 @@
+import { GLOBAL_CURRENCIES, GLOBAL_CURRENCY_SYMBOLS } from '../../lib/currencies';
+
 export type PayBasis = 'annual' | 'monthly' | 'hourly';
 
-export type PayCurrency = 'USD' | 'IDR' | 'EUR' | 'GBP' | 'SGD';
+export type PayCurrency = string;
 
 export type OvertimeMultiplier = 1.5 | 2;
 
@@ -71,23 +73,35 @@ export interface PayPreset {
   profile: Omit<PayProfile, 'label'>;
 }
 
-export const PAY_CURRENCIES: readonly { code: PayCurrency; symbol: string; label: string }[] = [
-  { code: 'USD', symbol: '$', label: 'USD' },
-  { code: 'IDR', symbol: 'Rp ', label: 'IDR' },
-  { code: 'EUR', symbol: '€', label: 'EUR' },
-  { code: 'GBP', symbol: '£', label: 'GBP' },
-  { code: 'SGD', symbol: 'S$', label: 'SGD' },
-];
+export const PAY_CURRENCIES: readonly { code: PayCurrency; symbol: string; label: string }[] =
+  GLOBAL_CURRENCIES.map((c) => ({
+    code: c.code,
+    symbol: c.spaceAfterSymbol ? `${c.symbol} ` : c.symbol,
+    label: c.code,
+  }));
 
-export const CURRENCY_SYMBOLS: Record<PayCurrency, string> = {
-  USD: '$',
-  IDR: 'Rp ',
-  EUR: '€',
-  GBP: '£',
-  SGD: 'S$',
-};
+export const CURRENCY_SYMBOLS: Record<PayCurrency, string> = GLOBAL_CURRENCY_SYMBOLS;
 
 export const PAY_PRESETS: readonly PayPreset[] = [
+  {
+    id: 'student-part-time',
+    label: 'Part-Time Student ($20/hr)',
+    profile: {
+      basis: 'hourly',
+      currency: 'USD',
+      basePay: 20,
+      hoursPerWeek: 20,
+      weeksPerYear: 44,
+      overtimeHoursPerMonth: 0,
+      overtimeMultiplier: 1.5,
+      taxRatePercent: 10,
+      preTaxMode: 'monthly',
+      preTaxValue: 0,
+      postTaxItems: [
+        { id: 'pt-transit', label: 'Transit Pass', monthlyAmount: 55 },
+      ],
+    },
+  },
   {
     id: 'us-salaried',
     label: 'US Salaried ($110k)',
