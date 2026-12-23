@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import PomodoroTimerWorkbench from '../../tools/pomodoro-timer/PomodoroTimerWorkbench';
 
-const pageTitle = 'Standalone Pomodoro Focus Timer — Web Audio Chime & Session Log | LocalKit';
+const pageTitle = 'Pomodoro Timer — Web Audio Chime & Session Log | LocalKit';
 const pageDescription =
-  'Run a drift-free Pomodoro focus timer using target timestamps, procedural Web Audio chimes, optional Wake Lock and browser notifications, and a local IndexedDB session log.';
+  'Run a drift-free Pomodoro timer with target timestamps, procedural Web Audio chimes, Wake Lock, notifications, and a local IndexedDB session log.';
 
 const softwareJsonLd = {
   '@context': 'https://schema.org',
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <PomodoroTimerWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

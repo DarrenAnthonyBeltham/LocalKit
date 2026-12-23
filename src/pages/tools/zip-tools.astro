@@ -1,8 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import ZipToolsWorkbench from '../../tools/zip-tools/ZipToolsWorkbench';
 
-const pageTitle = 'ZIP Creator & Safe Extractor — Local Browser Archive Tool | LocalKit';
+const pageTitle = 'ZIP Creator & Safe Extractor — Local Archive Tool | LocalKit';
 const pageDescription =
   'Create compressed ZIP archives from files or folders and safely extract ZIP entries in your browser with zip-bomb caps and path-traversal sanitization.';
 
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <ZipToolsWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

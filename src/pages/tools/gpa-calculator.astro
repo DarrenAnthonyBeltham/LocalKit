@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import GpaCalculatorWorkbench from '../../tools/gpa-calculator/GpaCalculatorWorkbench';
 
 const softwareSchema = {
@@ -50,8 +51,8 @@ const faqSchema = {
 ---
 
 <BaseLayout
-  title="Free Grade & GPA Solver — Weighted Course, Final Exam & Target GPA | LocalKit"
-  description="Calculate weighted course grades, solve what you need on your final exam, and plan cumulative GPA targets across 4.0 US/ID, 4.3, 5.0, and 100% scales offline in your browser."
+  title="Grade & GPA Calculator — Weighted & Target GPA | LocalKit"
+  description="Calculate weighted grades, find what you need on the final exam, and plan GPA targets across 4.0 US/ID, 4.3, 5.0, and 100% scales offline."
   fullWidth={true}
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
@@ -72,6 +73,8 @@ const faqSchema = {
   </div>
 
   <GpaCalculatorWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

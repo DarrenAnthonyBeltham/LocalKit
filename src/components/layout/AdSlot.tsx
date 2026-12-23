@@ -4,13 +4,23 @@ import { getMonetizationConfig } from '../../lib/monetization';
 
 interface AdSlotProps {
   slotId?: string;
-  format?: 'auto' | 'horizontal' | 'rectangle';
+  placement?: 'footer' | 'in-content';
+  format?: 'auto' | 'horizontal' | 'rectangle' | 'fluid';
   className?: string;
 }
 
-export default function AdSlot({ slotId, format = 'auto', className = '' }: AdSlotProps) {
+export default function AdSlot({
+  slotId,
+  placement = 'footer',
+  format = 'auto',
+  className = '',
+}: AdSlotProps) {
   const config = getMonetizationConfig();
-  const effectiveSlot = (slotId ?? config.adsenseFooterSlot).trim();
+  const configuredSlot =
+    placement === 'in-content'
+      ? config.adsenseInContentSlot
+      : config.adsenseFooterSlot;
+  const effectiveSlot = (slotId ?? configuredSlot).trim();
   const [hideForPaidPro, setHideForPaidPro] = useState(false);
   const [adStatus, setAdStatus] = useState<'pending' | 'filled' | 'unfilled'>('pending');
   const insRef = useRef<HTMLModElement | null>(null);
@@ -83,6 +93,11 @@ export default function AdSlot({ slotId, format = 'auto', className = '' }: AdSl
     return null;
   }
 
+  const envHint =
+    placement === 'in-content'
+      ? 'PUBLIC_ADSENSE_INCONTENT_SLOT'
+      : 'PUBLIC_ADSENSE_FOOTER_SLOT';
+
   if (!isLiveConfigured && config.isDev) {
     return (
       <aside
@@ -91,7 +106,7 @@ export default function AdSlot({ slotId, format = 'auto', className = '' }: AdSl
       >
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="font-mono text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
-            Advertisement
+            Advertisement • {placement === 'in-content' ? 'In-Content' : 'Footer'}
           </span>
           <button
             type="button"
@@ -101,12 +116,16 @@ export default function AdSlot({ slotId, format = 'auto', className = '' }: AdSl
             Remove ads with Pro
           </button>
         </div>
-        <div className="flex min-h-[90px] flex-col items-center justify-center rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50/70 dark:bg-[#09090B]/70 px-4 py-3 text-center">
+        <div
+          className={`flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50/70 dark:bg-[#09090B]/70 px-4 py-3 text-center ${
+            placement === 'in-content' ? 'min-h-[120px]' : 'min-h-[90px]'
+          }`}
+        >
           <p className="font-mono text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
-            Google AdSense Slot (Dev Preview)
+            Google AdSense {placement === 'in-content' ? 'In-Content' : 'Footer'} Slot (Dev Preview)
           </p>
           <p className="mt-1 font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
-            Set PUBLIC_ADSENSE_CLIENT and PUBLIC_ADSENSE_FOOTER_SLOT in .env to serve live ads
+            Set PUBLIC_ADSENSE_CLIENT and {envHint} in .env to serve live ads
           </p>
         </div>
       </aside>
@@ -114,14 +133,18 @@ export default function AdSlot({ slotId, format = 'auto', className = '' }: AdSl
   }
 
   const isFilled = adStatus === 'filled';
+  const reservedHeightClass =
+    placement === 'in-content'
+      ? 'min-h-[120px] sm:min-h-[100px]'
+      : 'min-h-[100px]';
 
   return (
     <aside
       aria-label="Advertisement"
       className={
         isFilled
-          ? `no-print mx-auto w-full rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/80 dark:bg-[#111113]/80 p-3 ${className}`
-          : `no-print mx-auto w-full ${className}`
+          ? `no-print ad-slot-frame mx-auto w-full rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/80 dark:bg-[#111113]/80 p-3 ${className}`
+          : `no-print ad-slot-frame mx-auto w-full ${reservedHeightClass} ${className}`
       }
     >
       {isFilled && (
@@ -139,7 +162,7 @@ export default function AdSlot({ slotId, format = 'auto', className = '' }: AdSl
         </div>
       )}
 
-      <div className="w-full overflow-hidden">
+      <div className={`w-full overflow-hidden ${reservedHeightClass}`}>
         <ins
           ref={insRef}
           className="adsbygoogle block w-full"

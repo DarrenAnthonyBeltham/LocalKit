@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import SplitBillsWorkbench from '../../tools/split-bills/SplitBillsWorkbench';
 
 const softwareSchema = {
@@ -72,6 +73,8 @@ const faqSchema = {
   </div>
 
   <SplitBillsWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

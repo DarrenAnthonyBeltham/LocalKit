@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import BudgetTrackerWorkbench from '../../tools/budget-tracker/BudgetTrackerWorkbench';
 
-const pageTitle = 'Monthly Budget & Expense Tracker — Local CSV Import | LocalKit';
+const pageTitle = 'Budget Tracker — Monthly Limits & CSV Import | LocalKit';
 const pageDescription =
-  'Plan monthly category limits, track income and expenses, import bank CSV files with preview and deduplication, apply recurring bills, and export summaries locally.';
+  'Plan monthly category limits, track income, import bank CSVs with deduplication, apply recurring bills, and export summaries locally.';
 
 const softwareJsonLd = {
   '@context': 'https://schema.org',
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <BudgetTrackerWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

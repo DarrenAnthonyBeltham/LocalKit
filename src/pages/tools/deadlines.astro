@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import DeadlinesWorkbench from '../../tools/deadlines/DeadlinesWorkbench';
 
 const softwareSchema = {
@@ -50,8 +51,8 @@ const faqSchema = {
 ---
 
 <BaseLayout
-  title="Free Local-First Assignment Deadline Board & Pomodoro Timer — LocalKit"
-  description="Track academic deadlines privately in your browser with IndexedDB persistence, color-coded course tags, live countdowns, task-attached Pomodoro sessions, and .ics calendar export."
+  title="Assignment Deadline Board & Pomodoro Timer | LocalKit"
+  description="Track academic deadlines privately with IndexedDB, color-coded courses, live countdowns, task-linked Pomodoro sessions, and .ics calendar export."
   fullWidth={true}
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
@@ -72,6 +73,8 @@ const faqSchema = {
   </div>
 
   <DeadlinesWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

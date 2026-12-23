@@ -1,9 +1,21 @@
 export interface MonetizationConfig {
   adsenseClient: string;
   adsenseFooterSlot: string;
+  adsenseInContentSlot: string;
   gptRewardedSlot: string;
+  cmpScriptUrl: string;
+  plausibleDomain: string;
+  plausibleSrc: string;
+  umamiWebsiteId: string;
+  umamiSrc: string;
   checkoutUrl: string;
+  proPriceLabel: string;
+  proAnnualCheckoutUrl: string;
+  proAnnualPriceLabel: string;
+  b2bCheckoutUrl: string;
+  b2bPriceLabel: string;
   contactEmail: string;
+  siteUrl: string;
   isDev: boolean;
 }
 
@@ -15,13 +27,39 @@ export function getMonetizationConfig(): MonetizationConfig {
     adsenseFooterSlot: (
       import.meta.env.PUBLIC_ADSENSE_FOOTER_SLOT ?? '6439263600'
     ).trim(),
-    gptRewardedSlot: (import.meta.env.PUBLIC_GPT_REWARDED_SLOT ?? '').trim(),
-    checkoutUrl: (
-      import.meta.env.PUBLIC_CHECKOUT_URL ?? 'https://yourstore.gumroad.com/l/localkit-pro'
+    adsenseInContentSlot: (
+      import.meta.env.PUBLIC_ADSENSE_INCONTENT_SLOT ?? ''
     ).trim(),
+    gptRewardedSlot: (import.meta.env.PUBLIC_GPT_REWARDED_SLOT ?? '').trim(),
+    cmpScriptUrl: (import.meta.env.PUBLIC_CMP_SCRIPT_URL ?? '').trim(),
+    plausibleDomain: (import.meta.env.PUBLIC_PLAUSIBLE_DOMAIN ?? '').trim(),
+    plausibleSrc: (
+      import.meta.env.PUBLIC_PLAUSIBLE_SRC ?? 'https://plausible.io/js/script.js'
+    ).trim(),
+    umamiWebsiteId: (import.meta.env.PUBLIC_UMAMI_WEBSITE_ID ?? '').trim(),
+    umamiSrc: (
+      import.meta.env.PUBLIC_UMAMI_SRC ?? 'https://cloud.umami.is/script.js'
+    ).trim(),
+    checkoutUrl: (
+      import.meta.env.PUBLIC_CHECKOUT_URL ??
+      'https://coredigital.gumroad.com/l/localkit-pro-lifetime'
+    ).trim(),
+    proPriceLabel: (import.meta.env.PUBLIC_PRO_PRICE ?? '$10').trim() || '$10',
+    proAnnualCheckoutUrl: (
+      import.meta.env.PUBLIC_ANNUAL_CHECKOUT_URL ??
+      'https://coredigital.gumroad.com/l/localkit-pro-annual'
+    ).trim(),
+    proAnnualPriceLabel: (
+      import.meta.env.PUBLIC_PRO_ANNUAL_PRICE ?? '$19/yr'
+    ).trim() || '$19/yr',
+    b2bCheckoutUrl: (import.meta.env.PUBLIC_B2B_CHECKOUT_URL ?? '').trim(),
+    b2bPriceLabel: (import.meta.env.PUBLIC_B2B_PRICE ?? '$99/yr').trim() || '$99/yr',
     contactEmail: (
       import.meta.env.PUBLIC_CONTACT_EMAIL ?? 'team.coredigital.id@gmail.com'
     ).trim(),
+    siteUrl: (
+      import.meta.env.SITE ?? 'https://localkit-seven.vercel.app'
+    ).replace(/\/+$/, ''),
     isDev: Boolean(import.meta.env.DEV),
   };
 }
@@ -53,10 +91,18 @@ interface GoogleTagApi {
   destroySlots?: (slots?: GptSlot[]) => boolean;
 }
 
+interface GoogleFundingChoicesApi {
+  callbackQueue?: Array<() => void>;
+  showRevocationMessage?: () => void;
+}
+
 declare global {
   interface Window {
     googletag?: GoogleTagApi;
+    googlefc?: GoogleFundingChoicesApi;
     adsbygoogle?: Array<Record<string, unknown>>;
+    plausible?: (eventName: string, options?: { props?: Record<string, string | number> }) => void;
+    umami?: { track: (eventName: string, data?: Record<string, string | number>) => void };
   }
 }
 

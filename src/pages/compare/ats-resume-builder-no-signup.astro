@@ -1,0 +1,93 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Can I download my ATS resume without creating an account?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Format your resume, inspect ATS parsing order, check keyword match against job descriptions, and export print-ready PDF or JSON Resume backups with zero sign-up.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is my resume sent to an AI API?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Bullet linting and JD keyword matching execute deterministically inside your browser with zero external API calls.',
+      },
+    },
+  ],
+};
+
+const rows = [
+  ['Sign-up / email wall to export', 'None', 'Paywall or account wall at download'],
+  ['Pricing trap', 'Free PDF + one-time Pro for DOCX', '$2.99 trial turning into $25+/mo'],
+  ['Resume data privacy', '100% browser memory & IndexedDB', 'Stored on vendor servers'],
+  ['ATS Robot X-Ray parser', 'Built-in live reading-order view', 'Rare / paid add-on'],
+  ['Bullet linter & JD Match', 'Deterministic & instant locally', 'Often requires AI upload'],
+  ['JSON Resume backup', 'Free import/export', 'Locked proprietary format'],
+];
+---
+
+<BaseLayout
+  title="Free ATS Resume Builder Without Sign-Up | LocalKit"
+  description="Build a single-column ATS-friendly resume with live X-Ray parsing, bullet linting, JD keyword matching, and PDF/DOCX export — no sign-up, no subscription trap."
+  fullWidth={false}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+  <article class="space-y-6">
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
+      <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Comparison • ATS Resume Workbench
+      </p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+        Free ATS Resume Builder Without Sign-Up or Paywall Traps
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Most online resume builders let you spend 45 minutes typing your career history, then lock PDF downloads behind a recurring subscription. LocalKit keeps your resume strictly in your browser and exports clean PDFs and JSON backups for free.
+      </p>
+      <a
+        href="/tools/ats-resume"
+        class="mt-4 inline-flex h-9 items-center rounded-md bg-zinc-950 px-4 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+      >
+        Open ATS Resume Workbench (Free) →
+      </a>
+    </header>
+
+    <div class="overflow-x-auto rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113]">
+      <table class="w-full min-w-[540px] border-collapse text-left text-xs">
+        <thead class="border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B]">
+          <tr>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Feature</th>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-950 dark:text-white">LocalKit ATS Resume</th>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Typical Builders</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
+          {rows.map(([label, localVal, otherVal]) => (
+            <tr>
+              <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{label}</td>
+              <td class="px-4 py-3 font-medium text-emerald-700 dark:text-emerald-400">{localVal}</td>
+              <td class="px-4 py-3 text-zinc-600 dark:text-zinc-400">{otherVal}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <InContentAd />
+
+    <section class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">Connected Job Search Workflow</h2>
+      <p class="mt-2">
+        Pair ATS Resume Workbench with LocalKit&apos;s Cover Letter Builder, Job Tracker, and PDF Application Form Filler — all sharing data locally on your device without sending personal info to third-party recruiters.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

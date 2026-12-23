@@ -1,8 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import UnitConverterWorkbench from '../../tools/unit-converter/UnitConverterWorkbench';
 
-const pageTitle = 'Unit Converter — 13 Categories, Cooking & SI/IEC Data | LocalKit';
+const pageTitle = 'Unit Converter — 13 Categories, Cooking & Data | LocalKit';
 const pageDescription =
   'Convert length, mass, temperature, area, volume, cooking (US vs Metric cup), SI vs IEC data storage, speed, time, pressure, energy, and angles locally.';
 
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <UnitConverterWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

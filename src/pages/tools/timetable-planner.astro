@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import TimetablePlannerWorkbench from '../../tools/timetable-planner/TimetablePlannerWorkbench';
 
-const pageTitle = 'Class Timetable & Shift Roster Planner — A/B Rotation & .ics | LocalKit';
+const pageTitle = 'Timetable & Shift Roster Planner — A/B Rotation | LocalKit';
 const pageDescription =
-  'Plan weekly or alternating A/B class timetables and day/evening/night shift rosters locally with overlap conflict detection, hour totals, print layout, and expanded .ics exports.';
+  'Plan weekly or alternating A/B class timetables and shift rosters locally with overlap detection, hour totals, print layout, and expanded .ics exports.';
 
 const softwareJsonLd = {
   '@context': 'https://schema.org',
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <TimetablePlannerWorkbench client:load />
+
+  <InContentAd />
 
   <section class="no-print mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

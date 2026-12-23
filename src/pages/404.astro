@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { TOOLS_REGISTRY } from '../lib/tools-registry';
+
+const popularSlugs = ['pdf-merger', 'image-compressor', 'invoice-generator', 'ats-resume', 'split-bills'];
+const popularTools = popularSlugs
+  .map((slug) => TOOLS_REGISTRY.find((tool) => tool.slug === slug))
+  .filter((tool): tool is (typeof TOOLS_REGISTRY)[number] => Boolean(tool));
+---
+
+<BaseLayout
+  title="Page Not Found (404) — LocalKit"
+  description="The page you were looking for does not exist. Browse 35 free, privacy-first browser tools on LocalKit."
+  noindex={true}
+  hideAds={true}
+  fullWidth={false}
+>
+  <section class="mx-auto max-w-2xl py-10 text-center sm:py-16">
+    <p class="font-mono text-xs uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Error 404</p>
+    <h1 class="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
+      This page doesn't exist
+    </h1>
+    <p class="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+      The link may be broken or the tool may have moved. Everything on LocalKit runs locally in your browser — head back home or jump into a popular tool.
+    </p>
+    <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+      >
+        Back to LocalKit
+      </a>
+      <a
+        href="/compare"
+        class="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+      >
+        Compare alternatives
+      </a>
+    </div>
+    <div class="mt-10 grid gap-2 text-left sm:grid-cols-2">
+      {popularTools.map((tool) => (
+        <a
+          href={tool.href}
+          class="group rounded-xl border border-zinc-200/80 bg-white p-4 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-950/20"
+        >
+          <p class="text-sm font-medium text-zinc-950 group-hover:text-indigo-600 dark:text-white dark:group-hover:text-indigo-400">
+            {tool.name}
+          </p>
+          <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+            {tool.description}
+          </p>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,93 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Do my friends need to download an app or sign up?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. Scan the receipt locally, assign items, prorate tax and tip, and share the settlement text or PNG summary card straight into WhatsApp, Slack, or Telegram.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Are receipt photos uploaded for OCR?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. OCR recognition runs locally via WebAssembly inside your browser so your receipts never leave your device.',
+      },
+    },
+  ],
+};
+
+const rows = [
+  ['Accounts required', 'None (instant browser use)', 'Every friend needs an account'],
+  ['Receipt OCR privacy', 'Local browser WASM OCR', 'Cloud OCR (paid tier)'],
+  ['Daily expense limits', 'No artificial daily cap', 'Free tier caps daily entries'],
+  ['Tax, tip & discount proration', 'Proportional or equal + exact rounding', 'Manual unless Pro'],
+  ['Multi-currency support', 'USD, IDR, EUR, GBP, SGD, JPY', 'Limited on free tier'],
+  ['Shareable summary card', 'Copy chat summary or export PNG', 'App notifications only'],
+];
+---
+
+<BaseLayout
+  title="Splitwise Alternative — Private Bill Splitting | LocalKit"
+  description="Split dinner bills, trips, and shared receipts with local WASM OCR, exact tax and tip proration, and zero sign-ups or daily expense caps."
+  fullWidth={false}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+  <article class="space-y-6">
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
+      <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Comparison • Split Bills &amp; Receipt Scanner
+      </p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+        Private Splitwise Alternative (No Account, Local Receipt OCR)
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        You should not need to install an app, force everyone to sign up, or hit daily expense paywalls just to split a restaurant bill. LocalKit scans receipts directly in your browser and outputs ready-to-share chat summaries.
+      </p>
+      <a
+        href="/tools/split-bills"
+        class="mt-4 inline-flex h-9 items-center rounded-md bg-zinc-950 px-4 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+      >
+        Open Split Bills &amp; Receipt Scanner (Free) →
+      </a>
+    </header>
+
+    <div class="overflow-x-auto rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113]">
+      <table class="w-full min-w-[540px] border-collapse text-left text-xs">
+        <thead class="border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B]">
+          <tr>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Feature</th>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-950 dark:text-white">LocalKit Split Bills</th>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Splitwise</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
+          {rows.map(([label, localVal, otherVal]) => (
+            <tr>
+              <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{label}</td>
+              <td class="px-4 py-3 font-medium text-emerald-700 dark:text-emerald-400">{localVal}</td>
+              <td class="px-4 py-3 text-zinc-600 dark:text-zinc-400">{otherVal}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <InContentAd />
+
+    <section class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">Exact Penny Rounding for Groups</h2>
+      <p class="mt-2">
+        Proportional tax, service charge, and tip allocation ensures the sum of every person&apos;s share matches the exact receipt total with zero leftover cents or rounding arguments.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

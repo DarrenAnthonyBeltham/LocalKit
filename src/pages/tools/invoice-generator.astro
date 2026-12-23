@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import InvoiceGenerator from '../../tools/invoice-generator/InvoiceGenerator';
 
 const softwareSchema = {
@@ -14,7 +15,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
   },
   description:
-    'Create Swiss-grid multi-currency invoices locally in your browser with status stamps, deposit tracking, payment QR codes, shareable zero-server links, client directory, signature pad, and vector PDF export.',
+    'Create Swiss-grid multi-currency invoices locally with status stamps, deposits, payment QR codes, zero-server links, client directory, and vector PDF export.',
 };
 
 const faqSchema = {
@@ -43,7 +44,7 @@ const faqSchema = {
 
 <BaseLayout
   title="Free Privacy-First Invoice Generator — LocalKit"
-  description="Create Swiss-grid multi-currency invoices locally in your browser with status stamps, deposit tracking, payment QR codes, shareable zero-server links, client directory, signature pad, and vector PDF export."
+  description="Create Swiss-grid multi-currency invoices locally with status stamps, deposits, payment QR codes, zero-server links, client directory, and vector PDF export."
   fullWidth={true}
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
@@ -62,6 +63,8 @@ const faqSchema = {
     </p>
   </div>
   <InvoiceGenerator client:load />
+
+  <InContentAd />
 
   <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

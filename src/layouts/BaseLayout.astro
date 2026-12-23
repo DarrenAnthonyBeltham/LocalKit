@@ -3,6 +3,7 @@ import '../styles/global.css';
 import AdSlot from '../components/layout/AdSlot';
 import CommandPalette from '../components/layout/CommandPalette';
 import ProModal from '../components/layout/ProModal';
+import { COMPARE_PAGES } from '../lib/compare-pages';
 import { getMonetizationConfig } from '../lib/monetization';
 import {
   TOOL_CATEGORIES,
@@ -15,14 +16,109 @@ interface Props {
   description: string;
   fullWidth?: boolean;
   hideAds?: boolean;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
 }
 
-const { title, description, fullWidth, hideAds = false } = Astro.props;
+const {
+  title,
+  description,
+  fullWidth,
+  hideAds = false,
+  ogImage,
+  ogType,
+  noindex = false,
+} = Astro.props;
 const monetization = getMonetizationConfig();
 const currentPath = Astro.url.pathname;
 const normalizedPath = currentPath.replace(/\/+$/, '') || '/';
+const canonicalUrl = `${monetization.siteUrl}${normalizedPath === '/' ? '/' : normalizedPath}`;
 const useWideLayout = fullWidth ?? normalizedPath.startsWith('/tools/');
 const activeTool = getToolByPath(normalizedPath);
+const compareSlugMatch = /^\/compare\/([^/]+)$/.exec(normalizedPath);
+const activeCompare = compareSlugMatch
+  ? COMPARE_PAGES.find((page) => page.slug === compareSlugMatch[1])
+  : undefined;
+const defaultOgImage = activeTool
+  ? `/og/tool-${activeTool.slug}.png`
+  : compareSlugMatch
+    ? `/og/compare-${compareSlugMatch[1]}.png`
+    : normalizedPath === '/'
+      ? '/og/home.png'
+      : '/og-default.png';
+const resolvedOgImage = ogImage ?? defaultOgImage;
+const absoluteOgImage = resolvedOgImage.startsWith('http')
+  ? resolvedOgImage
+  : `${monetization.siteUrl}${resolvedOgImage.startsWith('/') ? resolvedOgImage : `/${resolvedOgImage}`}`;
+const resolvedOgType = ogType ?? (compareSlugMatch ? 'article' : 'website');
+const ogImageAlt = activeTool
+  ? `${activeTool.name} — LocalKit`
+  : activeCompare
+    ? `${activeCompare.title} — LocalKit`
+    : title;
+const breadcrumbItems: { name: string; url: string }[] = [];
+if (!noindex) {
+  if (activeTool) {
+    breadcrumbItems.push(
+      { name: 'Home', url: `${monetization.siteUrl}/` },
+      { name: activeTool.name, url: canonicalUrl }
+    );
+  } else if (activeCompare) {
+    breadcrumbItems.push(
+      { name: 'Home', url: `${monetization.siteUrl}/` },
+      { name: 'Compare', url: `${monetization.siteUrl}/compare` },
+      { name: activeCompare.title, url: canonicalUrl }
+    );
+  } else if (normalizedPath === '/compare') {
+    breadcrumbItems.push(
+      { name: 'Home', url: `${monetization.siteUrl}/` },
+      { name: 'Compare', url: canonicalUrl }
+    );
+  }
+}
+const structuredData: Record<string, unknown>[] = [];
+if (!noindex && normalizedPath === '/') {
+  structuredData.push(
+    {
+      '@type': 'Organization',
+      '@id': `${monetization.siteUrl}/#organization`,
+      name: 'LocalKit',
+      url: `${monetization.siteUrl}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${monetization.siteUrl}/icon-512.png`,
+        width: 512,
+        height: 512,
+      },
+      description,
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${monetization.siteUrl}/#website`,
+      name: 'LocalKit',
+      url: `${monetization.siteUrl}/`,
+      description,
+      inLanguage: 'en',
+      publisher: { '@id': `${monetization.siteUrl}/#organization` },
+    }
+  );
+}
+if (breadcrumbItems.length >= 2) {
+  structuredData.push({
+    '@type': 'BreadcrumbList',
+    itemListElement: breadcrumbItems.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  });
+}
+const serializedStructuredData =
+  structuredData.length > 0
+    ? JSON.stringify({ '@context': 'https://schema.org', '@graph': structuredData }).replace(/</g, '\\u003c')
+    : '';
 ---
 
 <!doctype html>
@@ -32,18 +128,79 @@ const activeTool = getToolByPath(normalizedPath);
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex ? (
+      <meta name="robots" content="noindex, follow" />
+    ) : (
+      <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    )}
+    {!noindex && <link rel="canonical" href={canonicalUrl} />}
+    <meta property="og:type" content={resolvedOgType} />
+    <meta property="og:site_name" content="LocalKit" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={absoluteOgImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={absoluteOgImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    {serializedStructuredData && (
+      <script type="application/ld+json" set:html={serializedStructuredData} />
+    )}
+    {monetization.cmpScriptUrl && (
+      <script async src={monetization.cmpScriptUrl}></script>
+    )}
+    {monetization.plausibleDomain && (
+      <script
+        defer
+        data-domain={monetization.plausibleDomain}
+        src={monetization.plausibleSrc}
+      ></script>
+    )}
+    {monetization.umamiWebsiteId && (
+      <script
+        defer
+        data-website-id={monetization.umamiWebsiteId}
+        src={monetization.umamiSrc}
+      ></script>
+    )}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      rel="stylesheet"
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
     />
+    <link
+      id="lk-google-fonts"
+      rel="stylesheet"
+      media="print"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      />
+    </noscript>
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b" />
     <meta name="theme-color" content="#fafafa" />
     {monetization.adsenseClient && (
       <>
+        <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
+        <link rel="dns-prefetch" href="https://googleads.g.doubleclick.net" />
         <meta name="google-adsense-account" content={monetization.adsenseClient} />
         <script
           async
@@ -71,6 +228,16 @@ const activeTool = getToolByPath(normalizedPath);
         var themeMeta = document.querySelector('meta[name="theme-color"]');
         if (themeMeta) {
           themeMeta.setAttribute('content', isDark ? '#09090b' : '#fafafa');
+        }
+        var fontsLink = document.getElementById('lk-google-fonts');
+        if (fontsLink) {
+          if (fontsLink.sheet) {
+            fontsLink.media = 'all';
+          } else {
+            fontsLink.addEventListener('load', function () {
+              fontsLink.media = 'all';
+            });
+          }
         }
       })();
     </script>
@@ -340,11 +507,11 @@ const activeTool = getToolByPath(normalizedPath);
           useWideLayout ? 'max-w-[1600px] px-3 sm:px-5' : 'max-w-6xl px-4 sm:px-6',
         ]}
       >
-        <AdSlot client:load />
+        <AdSlot client:visible />
       </div>
     )}
 
-    <footer class="no-print mt-8 border-t border-zinc-200/80 dark:border-zinc-800/80 bg-[#FAFAFA] dark:bg-[#09090B]">
+    <footer class="no-print defer-render-footer mt-8 border-t border-zinc-200/80 dark:border-zinc-800/80 bg-[#FAFAFA] dark:bg-[#09090B]">
       <div
         class:list={[
           'mx-auto flex w-full flex-col gap-3 py-5 text-xs text-zinc-500 dark:text-zinc-400 sm:flex-row sm:items-center sm:justify-between',
@@ -357,19 +524,68 @@ const activeTool = getToolByPath(normalizedPath);
           <span>100% client-side file processing. Your files never leave your browser.</span>
         </div>
         <nav aria-label="Site information" class="flex flex-wrap items-center gap-4 font-mono text-[11px]">
+          <a href="/compare" class="hover:text-zinc-950 dark:hover:text-white">Compare</a>
+          <a href="/teams" class="hover:text-zinc-950 dark:hover:text-white">Teams</a>
           <a href="/about" class="hover:text-zinc-950 dark:hover:text-white">About</a>
           <a href="/privacy" class="hover:text-zinc-950 dark:hover:text-white">Privacy Policy</a>
           <a href="/terms" class="hover:text-zinc-950 dark:hover:text-white">Terms</a>
           <a href="/contact" class="hover:text-zinc-950 dark:hover:text-white">Contact</a>
+          <button
+            id="privacy-settings-btn"
+            type="button"
+            class="hidden hover:text-zinc-950 dark:hover:text-white"
+          >
+            Privacy Settings
+          </button>
         </nav>
       </div>
     </footer>
 
-    <CommandPalette client:load />
-    <ProModal client:load />
+    <CommandPalette client:idle />
+    <ProModal client:idle />
 
     <script is:inline>
       (function () {
+        function queuePalette() {
+          window.__lkPendingPalette = true;
+        }
+        function queueProModal() {
+          window.__lkPendingProModal = true;
+        }
+        function quickToggleTheme() {
+          var isDark = document.documentElement.classList.contains('dark');
+          var next = isDark ? 'light' : 'dark';
+          try {
+            localStorage.setItem('localkit_theme', next);
+          } catch {}
+          document.documentElement.classList.toggle('dark', next === 'dark');
+          var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+          if (schemeMeta) schemeMeta.setAttribute('content', next);
+          var themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) themeMeta.setAttribute('content', next === 'dark' ? '#09090b' : '#fafafa');
+        }
+        window.addEventListener('open-command-palette', queuePalette);
+        window.addEventListener('open-pro-modal', queueProModal);
+        window.addEventListener('toggle-theme', quickToggleTheme);
+        window.addEventListener('keydown', function (e) {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            if (!window.__lkPaletteMounted) {
+              e.preventDefault();
+              window.__lkPendingPalette = true;
+            }
+          }
+        });
+        window.__lkClearShellBuffers = function (kind) {
+          if (kind === 'palette') {
+            window.__lkPaletteMounted = true;
+            window.removeEventListener('open-command-palette', queuePalette);
+            window.removeEventListener('toggle-theme', quickToggleTheme);
+          }
+          if (kind === 'pro') {
+            window.removeEventListener('open-pro-modal', queueProModal);
+          }
+        };
+
         function syncProButton() {
           var label = document.getElementById('header-pro-label');
           var dot = document.getElementById('header-pro-dot');
@@ -380,7 +596,11 @@ const activeTool = getToolByPath(normalizedPath);
             var raw = localStorage.getItem('localkit_pro_license');
             if (raw) {
               var parsed = JSON.parse(raw);
-              hasPaid = Boolean(parsed && parsed.isPro);
+              var hasKey = Boolean(parsed && typeof parsed.key === 'string' && parsed.key.trim().length > 0);
+              var tokenParts = parsed && typeof parsed.token === 'string' ? parsed.token.split('.') : [];
+              var hasToken = tokenParts.length === 2 && tokenParts[0].length > 0 && tokenParts[1].length > 0;
+              var tokenExpired = parsed && parsed.tokenExpiresAt && Date.parse(parsed.tokenExpiresAt) <= Date.now();
+              hasPaid = Boolean(parsed && parsed.isPro && (hasKey || hasToken) && !tokenExpired);
             }
             if (!hasPaid) {
               var passRaw = localStorage.getItem('localkit_ad_pass');
@@ -409,6 +629,29 @@ const activeTool = getToolByPath(normalizedPath);
         syncProButton();
         window.addEventListener('pro-status-changed', syncProButton);
         window.setInterval(syncProButton, 30000);
+
+        var privacyBtn = document.getElementById('privacy-settings-btn');
+        function showPrivacyBtnIfCmpPresent() {
+          if (privacyBtn && window.googlefc && typeof window.googlefc.showRevocationMessage === 'function') {
+            privacyBtn.classList.remove('hidden');
+          }
+        }
+        if (privacyBtn) {
+          privacyBtn.addEventListener('click', function () {
+            if (window.googlefc && typeof window.googlefc.showRevocationMessage === 'function') {
+              window.googlefc.showRevocationMessage();
+            }
+          });
+          window.googlefc = window.googlefc || {};
+          window.googlefc.callbackQueue = window.googlefc.callbackQueue || [];
+          window.googlefc.callbackQueue.push(showPrivacyBtnIfCmpPresent);
+          showPrivacyBtnIfCmpPresent();
+        }
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', function () {
+            navigator.serviceWorker.register('/sw.js').catch(function () {});
+          });
+        }
       })();
     </script>
 

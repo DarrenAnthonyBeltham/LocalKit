@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import ImageCompressor from '../../tools/image-compressor/ImageCompressor';
 
 const softwareSchema = {
@@ -50,8 +51,8 @@ const faqSchema = {
 ---
 
 <BaseLayout
-  title="Photo & ID Studio — Private Image Compressor & Passport Cropper — LocalKit"
-  description="Compress JPG, quantize PNG with UPNG, hit exact KB targets, crop 300 DPI ID & passport photos with 4x6 print sheets, export Favicon Packs, and strip EXIF metadata locally."
+  title="Image Compressor & ID Photo Cropper — Private | LocalKit"
+  description="Compress JPG, PNG, and WebP to exact KB targets, crop 300 DPI ID photos, make 4x6 print sheets and favicon packs, and strip EXIF locally."
 >
   <script type="application/ld+json" set:html={JSON.stringify(softwareSchema)} />
   <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
@@ -66,6 +67,8 @@ const faqSchema = {
   </div>
 
   <ImageCompressor client:load />
+
+  <InContentAd />
 
   <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div>

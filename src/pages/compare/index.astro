@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
+import { COMPARE_PAGES as comparisons } from '../../lib/compare-pages';
+---
+
+<BaseLayout
+  title="Compare LocalKit vs Cloud Utility Tools — LocalKit"
+  description="Side-by-side privacy and workflow comparisons between LocalKit's zero-upload browser workspaces and popular cloud utilities."
+  fullWidth={false}
+>
+  <article class="space-y-6">
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
+      <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Comparisons
+      </p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+        Why Local-First Beats Cloud Upload Tools
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
+        Compare LocalKit&apos;s 5 flagship browser workspaces against cloud-based alternatives that upload your contracts, receipts, ID photos, and resumes to remote servers.
+      </p>
+    </header>
+
+    <div class="grid gap-3 md:grid-cols-2">
+      {comparisons.map((item) => (
+        <a
+          href={item.href}
+          class="group flex flex-col justify-between rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 transition-colors hover:border-zinc-400 dark:hover:border-zinc-600"
+        >
+          <div>
+            <p class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+              {item.tool}
+            </p>
+            <h2 class="mt-1.5 text-base font-semibold tracking-tight text-zinc-950 dark:text-white">
+              {item.title}
+            </h2>
+            <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+              {item.subtitle}
+            </p>
+          </div>
+          <span class="mt-4 font-mono text-[11px] font-medium text-zinc-950 transition-transform group-hover:translate-x-0.5 dark:text-white">
+            Read comparison →
+          </span>
+        </a>
+      ))}
+    </div>
+
+    <InContentAd />
+  </article>
+</BaseLayout>

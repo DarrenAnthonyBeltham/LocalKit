@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import PayCalculatorWorkbench from '../../tools/pay-calculator/PayCalculatorWorkbench';
 
 const softwareSchema = {
@@ -51,7 +52,7 @@ const faqSchema = {
 
 <BaseLayout
   title="Free Gross-to-Net Take-Home Pay Calculator — LocalKit"
-  description="Convert annual, monthly, or hourly pay into net take-home compensation across USD, IDR, EUR, GBP, and SGD with overtime, pre/post-tax deductions, offer comparison, and CSV export."
+  description="Convert annual, monthly, or hourly pay to net take-home across USD, IDR, EUR, GBP, and SGD with overtime, deductions, offer comparison, and CSV export."
   fullWidth={true}
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
@@ -72,6 +73,8 @@ const faqSchema = {
   </div>
 
   <PayCalculatorWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

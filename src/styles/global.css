@@ -238,6 +238,20 @@
   }
 }
 
+.ad-slot-frame {
+  contain: layout style;
+}
+
+.defer-render {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
+.defer-render-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 88px;
+}
+
 ins.adsbygoogle[data-ad-status="unfilled"] {
   display: none !important;
 }

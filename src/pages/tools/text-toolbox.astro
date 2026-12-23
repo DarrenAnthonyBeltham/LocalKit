@@ -1,8 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import TextToolboxWorkbench from '../../tools/text-toolbox/TextToolboxWorkbench';
 
-const pageTitle = 'Text Toolbox — Counter, Case Converter, LCS Diff & Safe Markdown | LocalKit';
+const pageTitle = 'Text Toolbox — Counter, Case, Diff & Markdown | LocalKit';
 const pageDescription =
   'Count graphemes/words, convert case, sort or deduplicate lines, run line-based LCS diffs, and preview safe subset Markdown locally with zero raw HTML execution.';
 
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <TextToolboxWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

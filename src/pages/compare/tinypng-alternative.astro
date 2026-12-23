@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Does LocalKit Photo & ID Studio upload images like TinyPNG?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. TinyPNG transmits every image to its servers for compression. LocalKit uses OffscreenCanvas and UPNG quantization inside a local Web Worker with zero uploads.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Does it strip GPS and EXIF metadata?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Re-encoding images through local Canvas strips EXIF, camera, and GPS location headers automatically.',
+      },
+    },
+  ],
+};
+
+const rows = [
+  ['Image upload to server', 'None (0 bytes uploaded)', 'Uploaded to TinyPNG API servers'],
+  ['Exact Target KB mode', 'Yes (binary-search quality/palette)', 'No fixed KB target'],
+  ['300 DPI Passport & ID Crop', 'Yes + 4x6 print sheet generator', 'No'],
+  ['Favicon Pack ZIP export', 'Yes (local fflate ZIP)', 'No'],
+  ['200% zoom inspection loupe', 'Yes (side-by-side preview)', 'Basic preview'],
+  ['EXIF / GPS stripping', 'Automatic on export', 'Stripped on server'],
+  ['Offline capability', 'Works offline after first load', 'Requires internet'],
+];
+---
+
+<BaseLayout
+  title="TinyPNG Alternative — Offline Image Compressor | LocalKit"
+  description="Compress JPG, PNG (UPNG), and WebP to exact KB targets offline in browser Web Workers. Crop 300 DPI ID photos and strip EXIF metadata with zero uploads."
+  fullWidth={false}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+  <article class="space-y-6">
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
+      <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Comparison • Photo &amp; ID Studio
+      </p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+        Private TinyPNG Alternative (Offline Batch Compression)
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        For product mockups, passports, ID photos, and unpublished client visuals, uploading to a third-party compressor is unnecessary risk. LocalKit runs UPNG quantization and JPEG/WebP binary-search optimization inside a local Web Worker.
+      </p>
+      <a
+        href="/tools/image-compressor"
+        class="mt-4 inline-flex h-9 items-center rounded-md bg-zinc-950 px-4 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+      >
+        Open Photo &amp; ID Studio (Free) →
+      </a>
+    </header>
+
+    <div class="overflow-x-auto rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113]">
+      <table class="w-full min-w-[540px] border-collapse text-left text-xs">
+        <thead class="border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B]">
+          <tr>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Feature</th>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-950 dark:text-white">LocalKit Photo &amp; ID Studio</th>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500">TinyPNG</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
+          {rows.map(([label, localVal, otherVal]) => (
+            <tr>
+              <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{label}</td>
+              <td class="px-4 py-3 font-medium text-emerald-700 dark:text-emerald-400">{localVal}</td>
+              <td class="px-4 py-3 text-zinc-600 dark:text-zinc-400">{otherVal}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <InContentAd />
+
+    <section class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">Hit Exact Upload Size Limits</h2>
+      <p class="mt-2">
+        Government portals, job boards, and visa forms often require photos under strict caps like 100 KB or 200 KB. Set your exact KB target and let the worker find the highest-quality output beneath the ceiling automatically.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

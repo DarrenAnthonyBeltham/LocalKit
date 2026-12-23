@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import ExpensePackWorkbench from '../../tools/expense-pack/ExpensePackWorkbench';
 
 const softwareSchema = {
@@ -51,7 +52,7 @@ const faqSchema = {
 
 <BaseLayout
   title="Private Expense Report Pack & Receipt PDF Builder — LocalKit"
-  description="Drop receipt photos, categorize expenses, view live category totals, persist packs in IndexedDB, and export a combined pdf-lib Receipt PDF and CSV totals sheet locally."
+  description="Drop receipt photos, categorize expenses, view live totals, save packs in IndexedDB, and export a combined receipt PDF and CSV summary locally."
   fullWidth={true}
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
@@ -72,6 +73,8 @@ const faqSchema = {
   </div>
 
   <ExpensePackWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

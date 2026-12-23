@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Where are my invoices and client records stored?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Everything is stored locally inside your browser IndexedDB. No client names, addresses, tax IDs, rates, or signatures are ever uploaded to a server.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I share an invoice link without a backend database?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. LocalKit compresses the invoice payload into the URL hash fragment (#inv=...) so recipients can view it directly in their browser with zero server storage.',
+      },
+    },
+  ],
+};
+
+const rows = [
+  ['Client & rate data storage', 'Local IndexedDB only', 'Stored in provider cloud database'],
+  ['Sign-up required', 'No', 'Often required to save history'],
+  ['Vector PDF export', 'Yes (crisp A4 / Letter)', 'Yes (sometimes watermarked)'],
+  ['Payment QR code', 'Built-in local QR generator', 'Usually paid add-on'],
+  ['Signature pad & status stamps', 'Built-in (Paid, Overdue, Draft)', 'Often Pro-only'],
+  ['Zero-server share links', 'Yes (#inv= compressed hash)', 'Hosted server link'],
+  ['Timesheet handoff', '1-click from LocalKit Timesheet', 'Separate paid app'],
+];
+---
+
+<BaseLayout
+  title="Free Invoice Generator Without Uploading Data | LocalKit"
+  description="Create Swiss-grid multi-currency vector PDF invoices locally with no account and zero uploads. Keep clients, signatures, and tax data private."
+  fullWidth={false}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+  <article class="space-y-6">
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
+      <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Comparison • Invoice Generator
+      </p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+        Free Invoice Generator Without Uploading Client Data
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Free cloud invoice tools monetize your billing habits or lock old invoices behind accounts. LocalKit saves your client directory, company logo, signature, and recurring invoice drafts inside your browser IndexedDB.
+      </p>
+      <a
+        href="/tools/invoice-generator"
+        class="mt-4 inline-flex h-9 items-center rounded-md bg-zinc-950 px-4 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+      >
+        Open Invoice Generator (Free) →
+      </a>
+    </header>
+
+    <div class="overflow-x-auto rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113]">
+      <table class="w-full min-w-[540px] border-collapse text-left text-xs">
+        <thead class="border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B]">
+          <tr>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Feature</th>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-950 dark:text-white">LocalKit Invoice Generator</th>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Cloud Invoice Tools</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
+          {rows.map(([label, localVal, otherVal]) => (
+            <tr>
+              <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{label}</td>
+              <td class="px-4 py-3 font-medium text-emerald-700 dark:text-emerald-400">{localVal}</td>
+              <td class="px-4 py-3 text-zinc-600 dark:text-zinc-400">{otherVal}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <InContentAd />
+
+    <section class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">Built for Freelancers &amp; Consultants</h2>
+      <p class="mt-2">
+        Switch between Minimal, Executive, and Compact Swiss-grid templates, track deposits and due balances, attach payment QR codes, export due dates to <code class="font-mono text-xs">.ics</code>, and back up your entire client directory via encrypted LocalKit Vault JSON.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

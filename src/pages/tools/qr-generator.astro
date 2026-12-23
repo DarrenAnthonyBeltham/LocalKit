@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import QrGeneratorWorkbench from '../../tools/qr-generator/QrGeneratorWorkbench';
 
-const pageTitle = 'QR Code Generator (Wi-Fi, URL, Text, Email) & Local Scanner | LocalKit';
+const pageTitle = 'QR Code Generator & Local Scanner — Wi-Fi, URL | LocalKit';
 const pageDescription =
-  'Create custom PNG and SVG QR codes for URLs, Wi-Fi, text, email, SMS, phone, or geo coordinates in your browser with contrast checks and native BarcodeDetector scanning.';
+  'Create custom PNG and SVG QR codes for URLs, Wi-Fi, text, email, SMS, phone, or geo locations with contrast checks and native barcode scanning.';
 
 const softwareJsonLd = {
   '@context': 'https://schema.org',
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <QrGeneratorWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

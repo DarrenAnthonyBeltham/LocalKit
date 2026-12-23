@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import CssAnimator from '../../tools/css-animator/CssAnimator';
 
 const softwareSchema = {
@@ -14,7 +15,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
   },
   description:
-    'Visually craft multi-stop CSS keyframe animations on a Swiss utilitarian timeline with an interactive cubic-bezier editor and 14 UI presets. Export Raw CSS, Tailwind v3/v4, or Framer Motion with prefers-reduced-motion.',
+    'Craft multi-stop CSS keyframe animations with a cubic-bezier editor and 14 presets. Export CSS, Tailwind v3/v4, or Framer Motion with reduced-motion support.',
 };
 
 const faqSchema = {
@@ -43,7 +44,7 @@ const faqSchema = {
 
 <BaseLayout
   title="CSS, Tailwind & Framer Motion Animation Generator — LocalKit"
-  description="Visually craft multi-stop CSS keyframe animations on a Swiss utilitarian timeline with an interactive cubic-bezier editor and 14 UI presets. Export Raw CSS, Tailwind v3/v4, or Framer Motion with prefers-reduced-motion."
+  description="Craft multi-stop CSS keyframe animations with a cubic-bezier editor and 14 presets. Export CSS, Tailwind v3/v4, or Framer Motion with reduced-motion support."
   fullWidth={true}
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
@@ -57,6 +58,8 @@ const faqSchema = {
     </p>
   </div>
   <CssAnimator client:load />
+
+  <InContentAd />
 
   <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

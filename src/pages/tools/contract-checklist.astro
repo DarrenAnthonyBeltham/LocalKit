@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import ContractChecklist from '../../tools/contract-checklist/ContractChecklist';
 
 const softwareSchema = {
@@ -50,8 +51,8 @@ const faqSchema = {
 ---
 
 <BaseLayout
-  title="Private Contract & NDA Redline Checklist — Local PDF & Clause Scanner — LocalKit"
-  description="Scan pasted contracts or local PDFs in your browser to highlight high-risk IP, liability, non-compete, payment, and termination clauses with zero server uploads."
+  title="Contract & NDA Redline Checklist — PDF Scanner | LocalKit"
+  description="Scan pasted contracts or local PDFs to flag risky IP, liability, non-compete, payment, and termination clauses — 100% in-browser."
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
   <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
@@ -64,6 +65,8 @@ const faqSchema = {
   </div>
 
   <ContractChecklist client:load />
+
+  <InContentAd />
 
   <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 pt-8 md:grid-cols-2 dark:border-zinc-800/80">
     <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800/80 dark:bg-[#111113]">

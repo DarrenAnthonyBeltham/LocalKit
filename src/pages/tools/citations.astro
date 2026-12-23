@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import CitationsWorkbench from '../../tools/citations/CitationsWorkbench';
 
 const softwareSchema = {
@@ -50,8 +51,8 @@ const faqSchema = {
 ---
 
 <BaseLayout
-  title="Free Local Citation & Bibliography Formatter (APA, MLA, Harvard, Chicago) — LocalKit"
-  description="Format APA 7th, MLA 9th, Harvard, and Chicago citations offline in your browser with IndexedDB persistence, in-text citation copy, BibTeX (.bib), and hanging-indent DOCX export."
+  title="Free APA, MLA & Harvard Citation Generator | LocalKit"
+  description="Format APA 7, MLA 9, Harvard, and Chicago citations offline with IndexedDB drafts, in-text copies, BibTeX (.bib), and hanging-indent DOCX export."
   fullWidth={true}
 >
   <script type="application/ld+json" set:html={JSON.stringify(softwareSchema)} />
@@ -72,6 +73,8 @@ const faqSchema = {
   </div>
 
   <CitationsWorkbench client:load />
+
+  <InContentAd />
 
   <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div>

@@ -156,6 +156,16 @@ export default function CommandPalette() {
 
     const onOpen = () => setOpen(true);
 
+    const win = window as unknown as {
+      __lkPendingPalette?: boolean;
+      __lkClearShellBuffers?: (kind: 'palette' | 'pro') => void;
+    };
+    win.__lkClearShellBuffers?.('palette');
+    if (win.__lkPendingPalette) {
+      win.__lkPendingPalette = false;
+      setOpen(true);
+    }
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('open-command-palette', onOpen);
     window.addEventListener('toggle-theme', toggleTheme);

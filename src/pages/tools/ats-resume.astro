@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import AtsResume from '../../tools/ats-resume/AtsResume';
 
 const softwareSchema = {
@@ -14,7 +15,7 @@ const softwareSchema = {
     priceCurrency: 'USD',
   },
   description:
-    'Format a single-column ATS-friendly resume with live ATS Robot X-Ray inspection, real-time bullet linter, reorderable sections, JSON import/export, JD Match Score, and local PDF or DOCX export.',
+    'Build an ATS-friendly single-column resume with live X-Ray parsing, bullet linter, JD match score, JSON import/export, and local PDF/DOCX export.',
 };
 
 const faqSchema = {
@@ -42,8 +43,8 @@ const faqSchema = {
 ---
 
 <BaseLayout
-  title="Free ATS Resume Formatter, X-Ray Parser, Bullet Linter & DOCX Exporter — LocalKit"
-  description="Format a single-column ATS-friendly resume with live ATS Robot X-Ray inspection, real-time bullet linter, reorderable sections, JSON import/export, JD Match Score, and local PDF or DOCX export."
+  title="Free ATS Resume Builder, Checker & DOCX Export | LocalKit"
+  description="Build an ATS-friendly single-column resume with live X-Ray parsing, bullet linter, JD match score, JSON import/export, and local PDF/DOCX export."
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
   <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
@@ -54,6 +55,8 @@ const faqSchema = {
     </p>
   </div>
   <AtsResume client:load />
+
+  <InContentAd />
 
   <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

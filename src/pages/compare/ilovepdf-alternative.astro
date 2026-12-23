@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Is LocalKit PDF Studio really safer than iLovePDF?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. iLovePDF uploads your PDF files to remote servers for processing. LocalKit runs pdf-lib and pdfjs-dist locally inside your browser so zero bytes leave your device.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Does LocalKit work offline after loading?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Once cached by the service worker, merging, compressing to target KB/MB, signing, and scan cleanup work without an internet connection.',
+      },
+    },
+  ],
+};
+
+const rows = [
+  ['File upload to server', 'None (0 bytes uploaded)', 'Uploaded to cloud servers'],
+  ['Account required', 'No', 'Required for higher limits'],
+  ['Target KB/MB compression', 'Yes (binary-search locally)', 'Tiered presets / Pro upsell'],
+  ['Sign & fill forms', 'Yes (flattened locally)', 'Cloud processing'],
+  ['Scan photo cleanup', 'Deskew + B&W binarization locally', 'Limited / separate tool'],
+  ['Offline capability', 'Works offline via Service Worker', 'Requires active connection'],
+  ['Pricing model', 'Free core + $9.99 Early-Bird Lifetime Pro', 'Monthly subscription'],
+];
+---
+
+<BaseLayout
+  title="iLovePDF Alternative — Private Local PDF Studio | LocalKit"
+  description="Merge, compress to exact KB/MB, sign, and clean scanned PDFs inside your browser with zero uploads. Compare LocalKit PDF Studio vs iLovePDF."
+  fullWidth={false}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
+  <article class="space-y-6">
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
+      <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Comparison • PDF Studio
+      </p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+        Privacy-Safe iLovePDF Alternative (Zero Uploads)
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        When you merge tax returns, HR contracts, or signed NDAs in a cloud PDF tool, those files leave your machine. LocalKit PDF Studio compiles every byte inside browser memory using Web Workers, <code class="font-mono text-xs">pdf-lib</code>, and <code class="font-mono text-xs">pdfjs-dist</code>.
+      </p>
+      <a
+        href="/tools/pdf-merger"
+        class="mt-4 inline-flex h-9 items-center rounded-md bg-zinc-950 px-4 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+      >
+        Open PDF Studio (Free) →
+      </a>
+    </header>
+
+    <div class="overflow-x-auto rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113]">
+      <table class="w-full min-w-[540px] border-collapse text-left text-xs">
+        <thead class="border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B]">
+          <tr>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500">Feature</th>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-950 dark:text-white">LocalKit PDF Studio</th>
+            <th class="px-4 py-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500">iLovePDF</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
+          {rows.map(([label, localVal, otherVal]) => (
+            <tr>
+              <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{label}</td>
+              <td class="px-4 py-3 font-medium text-emerald-700 dark:text-emerald-400">{localVal}</td>
+              <td class="px-4 py-3 text-zinc-600 dark:text-zinc-400">{otherVal}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <InContentAd />
+
+    <section class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">Best for Compliance-Sensitive Work</h2>
+      <p class="mt-2">
+        Accountants, lawyers, HR teams, and freelancers routinely handle PDFs that cannot be uploaded to third-party servers under NDA or GDPR policies. Verify it yourself: open DevTools Network tab while merging a PDF in LocalKit and confirm zero file bytes are sent.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

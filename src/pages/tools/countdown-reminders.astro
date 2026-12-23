@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import CountdownRemindersWorkbench from '../../tools/countdown-reminders/CountdownRemindersWorkbench';
 
 const pageTitle = 'Countdowns & Event Reminders — Yearly .ics Export | LocalKit';
 const pageDescription =
-  'Track upcoming exams, interviews, bills, renewals, and trips locally with live countdowns, pinned featured events, yearly recurrence expansion, and RFC 5545 .ics alarm exports.';
+  'Track exams, interviews, bills, renewals, and trips with live countdowns, pinned events, yearly recurrence, and RFC 5545 .ics alarm exports.';
 
 const softwareJsonLd = {
   '@context': 'https://schema.org',
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <CountdownRemindersWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

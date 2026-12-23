@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import HabitTrackerWorkbench from '../../tools/habit-tracker/HabitTrackerWorkbench';
 
-const pageTitle = 'Habit Tracker & Routine Board — Streaks, Freezes & Heatmap | LocalKit';
+const pageTitle = 'Habit Tracker — Streaks, Freezes & Heatmaps | LocalKit';
 const pageDescription =
-  'Track daily, specific-weekday, or weekly habits locally with streak freeze days, 30-day CSS heatmaps, check-in notes, CSV export, expanded .ics reminders, and Pro PNG summary cards.';
+  'Track daily or weekly habits with streak freezes, 30-day heatmaps, check-in notes, CSV export, .ics reminders, and Pro PNG summary cards.';
 
 const softwareJsonLd = {
   '@context': 'https://schema.org',
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <HabitTrackerWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

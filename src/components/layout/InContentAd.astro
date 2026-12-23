@@ -1,0 +1,21 @@
+---
+import AdSlot from './AdSlot';
+
+interface Props {
+  slotId?: string;
+  format?: 'auto' | 'horizontal' | 'rectangle' | 'fluid';
+  className?: string;
+}
+
+const { slotId, format = 'auto', className = 'mt-8' } = Astro.props;
+---
+
+<div class="no-print">
+  <AdSlot
+    client:visible
+    placement="in-content"
+    slotId={slotId}
+    format={format}
+    className={className}
+  />
+</div>

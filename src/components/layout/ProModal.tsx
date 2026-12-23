@@ -13,6 +13,7 @@ import {
   verifyAndSaveLicense,
   type ProLicenseState,
 } from '../../lib/license';
+import { trackEvent } from '../../lib/analytics';
 import { getMonetizationConfig, requestGoogleRewardedAd } from '../../lib/monetization';
 
 const PRO_FEATURES = [
@@ -54,8 +55,19 @@ export default function ProModal() {
       setAdNotice('');
       setStatus(getProStatus());
       setOpen(true);
+      trackEvent('pro_modal_open');
     };
     const onStatus = () => setStatus(getProStatus());
+
+    const win = window as unknown as {
+      __lkPendingProModal?: boolean;
+      __lkClearShellBuffers?: (kind: 'palette' | 'pro') => void;
+    };
+    win.__lkClearShellBuffers?.('pro');
+    if (win.__lkPendingProModal) {
+      win.__lkPendingProModal = false;
+      onOpen();
+    }
 
     window.addEventListener('open-pro-modal', onOpen);
     window.addEventListener('pro-status-changed', onStatus);
@@ -90,6 +102,7 @@ export default function ProModal() {
       if (result.ok) {
         setLicenseKey('');
         setStatus(getProStatus());
+        trackEvent('pro_license_activated');
       } else {
         setError(result.error || 'Invalid license key.');
       }
@@ -118,6 +131,7 @@ export default function ProModal() {
           setStatus(granted.state);
           if (granted.ok) {
             setAdNotice(`Temporary Pro Pass unlocked for ${AD_PASS_DURATION_MINUTES} minutes.`);
+            trackEvent('rewarded_ad_granted');
           } else {
             setError(granted.error || 'Could not activate Pro Pass.');
           }
@@ -179,6 +193,7 @@ export default function ProModal() {
   const remainingPasses = Math.max(0, status.dailyLimit - status.passesUsedToday);
   const remainingMinutes = getRemainingPassMinutes(status.expiresAt);
   const rewardedAvailable = Boolean(config.gptRewardedSlot || config.isDev);
+  const hasAnnualPlan = Boolean(config.proAnnualCheckoutUrl);
 
   return (
     <dialog
@@ -201,11 +216,11 @@ export default function ProModal() {
           <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
             LocalKit Pro
           </p>
-          <h1 id="pro-modal-title" className="mt-1 text-base font-semibold tracking-tight">
+          <h2 id="pro-modal-title" className="mt-1 text-base font-semibold tracking-tight">
             Unlock All Pro Features
-          </h1>
+          </h2>
           <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            Upgrade permanently for an ad-free workbench, or unlock a temporary pass via a short rewarded ad.
+            Go ad-free and unlock unlimited local exports across all 35 utilities. Regional PPP pricing applies at checkout.
           </p>
         </div>
 
@@ -223,7 +238,9 @@ export default function ProModal() {
         <div className="mt-5 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 className="h-4 w-4" />
-            <span>Pro License Active (Ad-Free)</span>
+            <span>
+              Pro {status.plan === 'annual' ? 'Annual' : 'Lifetime'} Active (Ad-Free)
+            </span>
           </div>
           {status.email && (
             <p className="mt-1 font-mono text-xs text-zinc-600 dark:text-zinc-300">{status.email}</p>
@@ -273,16 +290,92 @@ export default function ProModal() {
             ))}
           </ul>
 
-          <div className="mt-4 space-y-2.5">
-            <a
-              href={config.checkoutUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-zinc-950 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Upgrade to Pro (Ad-Free Forever)</span>
-            </a>
+          {hasAnnualPlan ? (
+            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="flex flex-col justify-between rounded-lg border-2 border-zinc-950 dark:border-white bg-zinc-50/70 dark:bg-[#09090B]/70 p-3">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                    Early-Bird Lifetime
+                  </p>
+                  <p className="mt-0.5 flex items-baseline gap-1">
+                    <span className="text-xl font-semibold tracking-tight tabular-readout text-zinc-950 dark:text-white">
+                      {config.proPriceLabel}
+                    </span>
+                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400">once</span>
+                  </p>
+                  <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                    One payment forever, including future tools.
+                  </p>
+                </div>
+                <a
+                  href={config.checkoutUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => trackEvent('pro_checkout_click', { plan: 'lifetime' })}
+                  className="mt-3 inline-flex h-8 w-full items-center justify-center gap-1 rounded-md bg-zinc-950 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  <span>Buy Lifetime</span>
+                </a>
+              </div>
+
+              <div className="flex flex-col justify-between rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/40 dark:bg-[#09090B]/40 p-3">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                    Annual Pro
+                  </p>
+                  <p className="mt-0.5 flex items-baseline gap-1">
+                    <span className="text-xl font-semibold tracking-tight tabular-readout text-zinc-950 dark:text-white">
+                      {config.proAnnualPriceLabel}
+                    </span>
+                  </p>
+                  <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Support ongoing updates, cancel anytime.
+                  </p>
+                </div>
+                <a
+                  href={config.proAnnualCheckoutUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => trackEvent('pro_checkout_click', { plan: 'annual' })}
+                  className="mt-3 inline-flex h-8 w-full items-center justify-center rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#18181B] text-xs font-medium text-zinc-950 transition-colors hover:border-zinc-500 dark:text-white"
+                >
+                  Subscribe Yearly
+                </a>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-4 flex items-end justify-between gap-3 rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-[#09090B]/70 px-3.5 py-3">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                  Early-Bird Lifetime
+                </p>
+                <p className="mt-0.5 flex items-baseline gap-1.5">
+                  <span className="text-2xl font-semibold tracking-tight tabular-readout text-zinc-950 dark:text-white">
+                    {config.proPriceLabel}
+                  </span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400">one-time</span>
+                </p>
+              </div>
+              <p className="max-w-[11rem] text-right text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
+                Regional pricing applied automatically at checkout. Includes all future tools.
+              </p>
+            </div>
+          )}
+
+          <div className="mt-3 space-y-2.5">
+            {!hasAnnualPlan && (
+              <a
+                href={config.checkoutUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => trackEvent('pro_checkout_click', { plan: 'lifetime' })}
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-zinc-950 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Get Lifetime Pro — {config.proPriceLabel}</span>
+              </a>
+            )}
 
             {status.source !== 'ad-pass' && rewardedAvailable && (
               <div className="rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-[#09090B]/70 p-3">
@@ -327,9 +420,17 @@ export default function ProModal() {
           )}
 
           <form onSubmit={handleVerify} className="mt-4 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-4">
-            <label htmlFor="pro-license-key" className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-              No LocalKit account needed — paste your Gumroad license key to activate
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="pro-license-key" className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                No account needed — paste your Gumroad license key
+              </label>
+              <a
+                href="/teams"
+                className="shrink-0 font-mono text-[10px] text-zinc-500 underline hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+              >
+                Teams / B2B
+              </a>
+            </div>
             <div className="mt-2 flex gap-2">
               <input
                 id="pro-license-key"

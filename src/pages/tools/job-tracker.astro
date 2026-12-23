@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import JobTrackerWorkbench from '../../tools/job-tracker/JobTrackerWorkbench';
 
 const softwareSchema = {
@@ -50,8 +51,8 @@ const faqSchema = {
 ---
 
 <BaseLayout
-  title="Free Local-First Job Application Tracker & Kanban Pipeline — LocalKit"
-  description="Track job applications privately in your browser with IndexedDB storage, Table and 6-stage Kanban pipeline views, automatic follow-up badges, CSV export, and .ics calendar reminders."
+  title="Job Application Tracker & Kanban Pipeline | LocalKit"
+  description="Track job applications privately with IndexedDB, table and 6-stage Kanban views, follow-up badges, CSV export, and .ics reminders."
   fullWidth={true}
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
@@ -72,6 +73,8 @@ const faqSchema = {
   </div>
 
   <JobTrackerWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

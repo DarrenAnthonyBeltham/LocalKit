@@ -1,0 +1,142 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getMonetizationConfig } from '../lib/monetization';
+
+const { contactEmail, b2bCheckoutUrl, b2bPriceLabel } = getMonetizationConfig();
+
+const plans = [
+  {
+    name: 'Small Firm',
+    price: b2bPriceLabel,
+    seats: 'Up to 10 seats',
+    highlights: [
+      'Ad-free access across all 35 local utilities',
+      'Zero data leaves employee laptops (NDA & GDPR friendly)',
+      'One shared activation key or per-seat license keys',
+      'Invoice billing available upon request',
+    ],
+  },
+  {
+    name: 'Team / Department',
+    price: '$249/yr',
+    seats: 'Up to 50 seats',
+    highlights: [
+      'Everything in Small Firm',
+      'Priority bug fixes and format support',
+      'Offline PWA deployment guide for locked-down networks',
+      'Annual procurement invoice & PO support',
+    ],
+  },
+  {
+    name: 'White-Label / Embed',
+    price: '$499/yr',
+    seats: 'Custom deployment',
+    highlights: [
+      'Embed PDF, Invoice, Resume, or Receipt tools under your brand',
+      'Custom logo, accent colors, and default currency/tax presets',
+      'Static self-hosted bundle with zero third-party requests',
+      'Ideal for accounting firms, HR platforms & freelancer portals',
+    ],
+  },
+];
+
+const useCases = [
+  {
+    title: 'Accounting & Tax Firms',
+    body: 'Merge client PDF packs, clean scanned receipts, and generate reimbursement PDFs without ever uploading sensitive financial documents to cloud converters.',
+  },
+  {
+    title: 'HR & Recruiting Teams',
+    body: 'Review ATS resumes, fill onboarding PDFs, and check contract checklists strictly in browser memory with zero third-party retention risk.',
+  },
+  {
+    title: 'Freelance Platforms & Agencies',
+    body: 'Give contractors instant invoicing, timesheet handoffs, and image compression tools that work offline without another SaaS seat login.',
+  },
+];
+---
+
+<BaseLayout
+  title="Teams & Firms — Privacy-First Site Licenses | LocalKit"
+  description="Deploy zero-upload browser utilities for accountants, HR teams, and privacy-sensitive organizations. Team site licenses and white-label embeds from $99/yr."
+  fullWidth={false}
+  hideAds={true}
+>
+  <article class="space-y-8">
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-6">
+      <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        B2B &amp; Site Licenses
+      </p>
+      <h1 class="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+        Zero-Upload Utilities Built for Compliance-First Teams
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        Stop letting employees paste client contracts, tax PDFs, or candidate resumes into ad-supported cloud converters. LocalKit runs 100% locally in the browser with no server storage, no DPA overhead, and offline PWA support.
+      </p>
+      <div class="mt-4 flex flex-wrap gap-2.5">
+        <a
+          href={`mailto:${contactEmail}?subject=LocalKit%20Team%20%2F%20White-Label%20Inquiry`}
+          class="inline-flex h-9 items-center rounded-md bg-zinc-950 px-4 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+        >
+          Request Team Quote →
+        </a>
+        {b2bCheckoutUrl && (
+          <a
+            href={b2bCheckoutUrl}
+            target="_blank"
+            rel="noreferrer"
+            class="inline-flex h-9 items-center rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111113] px-4 text-xs font-medium text-zinc-950 transition-colors hover:border-zinc-500 dark:text-white"
+          >
+            Buy Small Firm ({b2bPriceLabel})
+          </a>
+        )}
+      </div>
+    </header>
+
+    <section class="grid gap-4 md:grid-cols-3" aria-label="Team pricing plans">
+      {plans.map((plan, index) => (
+        <div
+          class:list={[
+            'flex flex-col justify-between rounded-xl border bg-white dark:bg-[#111113] p-5',
+            index === 1
+              ? 'border-zinc-950 dark:border-white'
+              : 'border-zinc-200/80 dark:border-zinc-800/80',
+          ]}
+        >
+          <div>
+            <p class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+              {plan.seats}
+            </p>
+            <h2 class="mt-1 text-base font-semibold text-zinc-950 dark:text-white">{plan.name}</h2>
+            <p class="mt-2 font-mono text-2xl font-semibold tabular-readout text-zinc-950 dark:text-white">
+              {plan.price}
+            </p>
+            <ul class="mt-4 space-y-2 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-4 text-xs text-zinc-600 dark:text-zinc-300">
+              {plan.highlights.map((item) => (
+                <li class="flex items-start gap-2">
+                  <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <a
+            href={`mailto:${contactEmail}?subject=${encodeURIComponent(`LocalKit ${plan.name} License Inquiry`)}`}
+            class="mt-5 inline-flex h-8 w-full items-center justify-center rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#09090B] text-xs font-medium text-zinc-950 transition-colors hover:border-zinc-950 dark:text-white dark:hover:border-white"
+          >
+            Inquire by Email
+          </a>
+        </div>
+      ))}
+    </section>
+
+    <section class="grid gap-4 md:grid-cols-3">
+      {useCases.map((item) => (
+        <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+          <h3 class="text-sm font-semibold text-zinc-950 dark:text-white">{item.title}</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{item.body}</p>
+        </div>
+      ))}
+    </section>
+  </article>
+</BaseLayout>

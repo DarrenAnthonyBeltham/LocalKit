@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import CoverLetterBuilder from '../../tools/cover-letter/CoverLetterBuilder';
 
 const softwareSchema = {
@@ -50,8 +51,8 @@ const faqSchema = {
 ---
 
 <BaseLayout
-  title="Free Privacy-First Cover Letter Builder & DOCX Exporter — LocalKit"
-  description="Write structured 3-paragraph cover letters locally in your browser with ATS Resume handoff, JD keyword matching, Direct/Formal/Startup tones, IndexedDB drafts, PDF print, and DOCX export."
+  title="Privacy-First Cover Letter Builder & DOCX Export | LocalKit"
+  description="Write structured 3-paragraph cover letters locally with ATS resume handoff, JD keyword matching, three tones, drafts, print, and DOCX export."
   fullWidth={true}
 >
   <script type="application/ld+json" set:html={JSON.stringify(softwareSchema)} />
@@ -72,6 +73,8 @@ const faqSchema = {
   </div>
 
   <CoverLetterBuilder client:load />
+
+  <InContentAd />
 
   <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div>

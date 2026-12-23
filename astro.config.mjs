@@ -3,7 +3,7 @@ import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://yourtoolkit.pages.dev',
+  site: process.env.SITE_URL?.trim() || 'https://localkit-seven.vercel.app',
   output: 'static',
   integrations: [react()],
   vite: {

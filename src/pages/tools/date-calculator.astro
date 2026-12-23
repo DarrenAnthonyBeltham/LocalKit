@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import DateCalculatorWorkbench from '../../tools/date-calculator/DateCalculatorWorkbench';
 
-const pageTitle = 'Date & Age Calculator — Business Days, Holidays & .ics Countdown | LocalKit';
+const pageTitle = 'Date & Age Calculator — Business Days & .ics | LocalKit';
 const pageDescription =
-  'Calculate exact age, date differences, business days with custom local holidays, leap-year-safe date addition, live countdowns, and .ics calendar exports offline.';
+  'Calculate exact age, date differences, business days with custom holidays, leap-year-safe date math, live countdowns, and .ics exports offline.';
 
 const softwareJsonLd = {
   '@context': 'https://schema.org',
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <DateCalculatorWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

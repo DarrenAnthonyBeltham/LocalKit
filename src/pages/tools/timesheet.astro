@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import TimesheetWorkbench from '../../tools/timesheet/TimesheetWorkbench';
 
 const softwareSchema = {
@@ -51,7 +52,7 @@ const faqSchema = {
 
 <BaseLayout
   title="Free Local Timesheet & Billable Hours to Invoice — LocalKit"
-  description="Track hours locally with a live stopwatch, manual log entry, project and client tags, weekly rollup chart, IndexedDB persistence, and 1-click Invoice Generator handoff."
+  description="Track billable hours with a live stopwatch, manual entry, project and client tags, weekly rollup chart, IndexedDB storage, and 1-click invoice handoff."
   fullWidth={true}
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
@@ -72,6 +73,8 @@ const faqSchema = {
   </div>
 
   <TimesheetWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

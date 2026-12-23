@@ -6,14 +6,25 @@ export const AD_PASS_DURATION_MINUTES = 30;
 export const LICENSE_REVALIDATE_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 let revalidateInFlight: Promise<void> | null = null;
+let tokenCheckedThisSession = false;
+
+function hasTokenFormat(token: unknown): token is string {
+  if (typeof token !== 'string') return false;
+  const parts = token.split('.');
+  return parts.length === 2 && parts[0].length > 0 && parts[1].length > 0;
+}
 
 export type ProAccessSource = 'none' | 'license' | 'ad-pass';
+export type ProLicensePlan = 'lifetime' | 'annual';
 
 export interface ProLicenseState {
   isPro: boolean;
   source: ProAccessSource;
+  plan?: ProLicensePlan;
   key: string;
   email: string;
+  token?: string;
+  tokenExpiresAt?: string;
   verifiedAt: string;
   expiresAt: string;
   passesUsedToday: number;
@@ -93,12 +104,20 @@ export function getProStatus(): ProLicenseState {
     const raw = localStorage.getItem(LICENSE_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<ProLicenseState>;
-      if (parsed.isPro) {
+      const hasValidKey = typeof parsed.key === 'string' && parsed.key.trim().length > 0;
+      const hasValidTokenShape = hasTokenFormat(parsed.token);
+      const tokenExpired =
+        Boolean(parsed.tokenExpiresAt) &&
+        Date.parse(String(parsed.tokenExpiresAt)) <= Date.now();
+      if (parsed.isPro && (hasValidKey || hasValidTokenShape) && !tokenExpired) {
         return {
           isPro: true,
           source: 'license',
-          key: parsed.key || '',
+          plan: parsed.plan === 'annual' ? 'annual' : 'lifetime',
+          key: hasValidKey ? String(parsed.key).trim() : '',
           email: parsed.email || '',
+          token: hasValidTokenShape ? parsed.token : '',
+          tokenExpiresAt: parsed.tokenExpiresAt || '',
           verifiedAt: parsed.verifiedAt || '',
           expiresAt: '',
           passesUsedToday: adPass.passesUsed,
@@ -182,7 +201,10 @@ export async function verifyAndSaveLicense(licenseKey: string): Promise<{ ok: bo
 
   const data = (await response.json()) as {
     valid: boolean;
+    plan?: ProLicensePlan;
     email?: string;
+    token?: string;
+    tokenExpiresAt?: string;
     verifiedAt?: string;
     error?: string;
   };
@@ -194,8 +216,11 @@ export async function verifyAndSaveLicense(licenseKey: string): Promise<{ ok: bo
   const state: ProLicenseState = {
     isPro: true,
     source: 'license',
+    plan: data.plan === 'annual' ? 'annual' : 'lifetime',
     key: licenseKey.trim(),
     email: data.email || '',
+    token: data.token || '',
+    tokenExpiresAt: data.tokenExpiresAt || '',
     verifiedAt: data.verifiedAt || new Date().toISOString(),
     expiresAt: '',
     passesUsedToday: readStoredAdPass().passesUsed,
@@ -212,24 +237,142 @@ export function clearLicense(): void {
   window.dispatchEvent(new CustomEvent('pro-status-changed', { detail: getProStatus() }));
 }
 
+export async function verifyStoredToken(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+
+  let stored: Partial<ProLicenseState> | null = null;
+  try {
+    const raw = localStorage.getItem(LICENSE_STORAGE_KEY);
+    if (!raw) return false;
+    stored = JSON.parse(raw) as Partial<ProLicenseState>;
+  } catch {
+    clearLicense();
+    return false;
+  }
+
+  if (!stored?.isPro) return false;
+
+  const hasValidTokenShape = hasTokenFormat(stored.token);
+  const hasValidKey = typeof stored.key === 'string' && stored.key.trim().length > 0;
+
+  if (!hasValidTokenShape && !hasValidKey) {
+    clearLicense();
+    return false;
+  }
+
+  if (!hasValidTokenShape) {
+    return true;
+  }
+
+  try {
+    const response = await fetch('/api/verify-license', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: stored.token, mode: 'verify-token' }),
+    });
+
+    if (response.status === 403) {
+      clearLicense();
+      return false;
+    }
+
+    if (response.status === 400 || !response.ok) {
+      return true;
+    }
+
+    const data = (await response.json()) as {
+      valid?: boolean;
+      plan?: ProLicensePlan;
+      email?: string;
+      tokenExpiresAt?: string;
+      verifiedAt?: string;
+    };
+
+    if (data.valid === false) {
+      clearLicense();
+      return false;
+    }
+
+    if (data.valid === true) {
+      tokenCheckedThisSession = true;
+      const synced: ProLicenseState = {
+        isPro: true,
+        source: 'license',
+        plan: data.plan === 'annual' ? 'annual' : stored.plan === 'annual' ? 'annual' : 'lifetime',
+        key: hasValidKey ? String(stored.key).trim() : '',
+        email: data.email || stored.email || '',
+        token: stored.token,
+        tokenExpiresAt: data.tokenExpiresAt || stored.tokenExpiresAt || '',
+        verifiedAt: stored.verifiedAt || data.verifiedAt || new Date().toISOString(),
+        expiresAt: '',
+        passesUsedToday: readStoredAdPass().passesUsed,
+        dailyLimit: AD_PASS_DAILY_LIMIT,
+      };
+      localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify(synced));
+      return true;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
+
 export async function revalidateStoredLicenseIfDue(): Promise<void> {
   if (typeof window === 'undefined') return;
   if (revalidateInFlight) return revalidateInFlight;
 
-  const status = getProStatus();
-  if (!status.isPro || status.source !== 'license' || !status.key.trim()) return;
+  let stored: Partial<ProLicenseState> | null = null;
+  try {
+    const raw = localStorage.getItem(LICENSE_STORAGE_KEY);
+    if (raw) {
+      stored = JSON.parse(raw) as Partial<ProLicenseState>;
+    }
+  } catch {
+    return;
+  }
 
-  const lastVerifiedMs = status.verifiedAt ? Date.parse(status.verifiedAt) : 0;
-  if (Number.isFinite(lastVerifiedMs) && Date.now() - lastVerifiedMs < LICENSE_REVALIDATE_INTERVAL_MS) {
+  if (!stored?.isPro) return;
+
+  const hasValidKey = typeof stored.key === 'string' && stored.key.trim().length > 0;
+  const hasValidTokenShape = hasTokenFormat(stored.token);
+  if (!hasValidKey && !hasValidTokenShape) {
+    clearLicense();
     return;
   }
 
   revalidateInFlight = (async () => {
     try {
+      if (hasValidTokenShape && !tokenCheckedThisSession) {
+        const tokenOk = await verifyStoredToken();
+        if (!tokenOk) {
+          return;
+        }
+      }
+
+      if (!hasValidKey) {
+        return;
+      }
+
+      const tokenExpired =
+        Boolean(stored.tokenExpiresAt) &&
+        Date.parse(String(stored.tokenExpiresAt)) <= Date.now();
+      const lastVerifiedMs = stored.verifiedAt ? Date.parse(stored.verifiedAt) : 0;
+      if (
+        !tokenExpired &&
+        Number.isFinite(lastVerifiedMs) &&
+        Date.now() - lastVerifiedMs < LICENSE_REVALIDATE_INTERVAL_MS
+      ) {
+        return;
+      }
+
       const response = await fetch('/api/verify-license', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ licenseKey: status.key, mode: 'revalidate' }),
+        body: JSON.stringify({
+          licenseKey: stored.key,
+          token: stored.token || '',
+          mode: 'revalidate',
+        }),
       });
 
       if (response.status === 403) {
@@ -243,7 +386,10 @@ export async function revalidateStoredLicenseIfDue(): Promise<void> {
 
       const data = (await response.json()) as {
         valid?: boolean;
+        plan?: ProLicensePlan;
         email?: string;
+        token?: string;
+        tokenExpiresAt?: string;
         verifiedAt?: string;
       };
 
@@ -253,10 +399,19 @@ export async function revalidateStoredLicenseIfDue(): Promise<void> {
       }
 
       if (data.valid === true) {
+        tokenCheckedThisSession = Boolean(data.token);
         const refreshed: ProLicenseState = {
-          ...status,
-          email: data.email || status.email,
+          isPro: true,
+          source: 'license',
+          plan: data.plan === 'annual' ? 'annual' : stored.plan === 'annual' ? 'annual' : 'lifetime',
+          key: String(stored.key).trim(),
+          email: data.email || stored.email || '',
+          token: data.token || stored.token || '',
+          tokenExpiresAt: data.tokenExpiresAt || stored.tokenExpiresAt || '',
           verifiedAt: data.verifiedAt || new Date().toISOString(),
+          expiresAt: '',
+          passesUsedToday: readStoredAdPass().passesUsed,
+          dailyLimit: AD_PASS_DAILY_LIMIT,
         };
         localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify(refreshed));
         window.dispatchEvent(new CustomEvent('pro-status-changed', { detail: refreshed }));

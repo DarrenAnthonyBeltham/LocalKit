@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import ReceiptWarrantyVaultWorkbench from '../../tools/receipt-warranty-vault/ReceiptWarrantyVaultWorkbench';
 
-const pageTitle = 'Receipt & Warranty Vault — Local OCR, Expiry Alerts & ZIP Pack | LocalKit';
+const pageTitle = 'Receipt & Warranty Vault — Local OCR & Alerts | LocalKit';
 const pageDescription =
-  'Store compressed receipt photos locally in IndexedDB with optional OCR auto-fill, warranty countdown badges, 7-day .ics alerts, CSV/ZIP export, and Expense Pack handoff.';
+  'Store compressed receipt photos locally with OCR auto-fill, warranty countdowns, 7-day .ics alerts, CSV/ZIP export, and Expense Pack handoff.';
 
 const softwareJsonLd = {
   '@context': 'https://schema.org',
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <ReceiptWarrantyVaultWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

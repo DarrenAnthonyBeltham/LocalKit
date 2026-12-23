@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import FlashcardsWorkbench from '../../tools/flashcards/FlashcardsWorkbench';
 
 const softwareSchema = {
@@ -51,7 +52,7 @@ const faqSchema = {
 
 <BaseLayout
   title="Offline SM-2 Spaced Repetition Flashcards Studio — LocalKit"
-  description="Study flashcards 100% offline in your browser with the SM-2 spaced repetition algorithm, IndexedDB persistence, keyboard shortcuts (Space, 1-4), bulk Front | Back editor, and Anki TSV/CSV import & export."
+  description="Study 100% offline with SM-2 spaced repetition, IndexedDB persistence, keyboard shortcuts, a bulk Front | Back editor, and Anki TSV/CSV import & export."
   fullWidth={true}
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
@@ -72,6 +73,8 @@ const faqSchema = {
   </div>
 
   <FlashcardsWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-10 grid gap-6 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

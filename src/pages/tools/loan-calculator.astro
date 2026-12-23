@@ -1,8 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import LoanCalculatorWorkbench from '../../tools/loan-calculator/LoanCalculatorWorkbench';
 
-const pageTitle = 'Loan, EMI & Installment Calculator — 3-Offer Comparison | LocalKit';
+const pageTitle = 'Loan & EMI Calculator — Compare 3 Offers | LocalKit';
 const pageDescription =
   'Compare up to 3 reducing-balance or flat-rate loan offers locally with extra payments, fixed BNPL fees, full amortization schedules, CSV, and .ics reminders.';
 
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <LoanCalculatorWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

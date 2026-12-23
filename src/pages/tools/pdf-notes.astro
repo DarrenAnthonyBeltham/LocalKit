@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import PdfNotesExtractor from '../../tools/pdf-notes/PdfNotesExtractor';
 
 const softwareSchema = {
@@ -50,7 +51,7 @@ const faqSchema = {
 ---
 
 <BaseLayout
-  title="Private PDF to Study Notes Extractor — Local Cheat Sheet & Outline Builder — LocalKit"
+  title="PDF to Study Notes — Outline & Cheat Sheet Maker | LocalKit"
   description="Turn lecture PDFs and research papers into structured 1-page study outlines with [p. X] citations 100% offline in your browser."
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(softwareSchema)} />
@@ -64,6 +65,8 @@ const faqSchema = {
   </div>
 
   <PdfNotesExtractor client:load />
+
+  <InContentAd />
 
   <section class="no-print mt-10 grid gap-6 border-t border-zinc-200/80 pt-8 md:grid-cols-2 dark:border-zinc-800/80">
     <div class="rounded-xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800/80 dark:bg-[#111113]">

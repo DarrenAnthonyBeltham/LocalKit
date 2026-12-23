@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import PercentCalculatorWorkbench from '../../tools/percent-calculator/PercentCalculatorWorkbench';
 
 const pageTitle = 'Percentage, Discount, Tip & Markup Calculator | LocalKit';
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <PercentCalculatorWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">

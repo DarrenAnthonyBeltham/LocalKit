@@ -907,9 +907,9 @@ export default function ContractChecklist() {
       <section className="hidden print:block print-only-container text-black">
         <div className="border-b border-zinc-300 pb-3">
           <div className="flex items-baseline justify-between gap-4">
-            <h1 className="text-xl font-bold tracking-tight">
+            <h2 className="text-xl font-bold tracking-tight">
               Contract &amp; NDA Redline Checklist
-            </h1>
+            </h2>
             <span className="font-mono text-xs text-zinc-600">
               LocalKit • 100% Local Analysis
             </span>

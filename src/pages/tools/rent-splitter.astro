@@ -1,8 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import InContentAd from '../../components/layout/InContentAd.astro';
 import RentSplitterWorkbench from '../../tools/rent-splitter/RentSplitterWorkbench';
 
-const pageTitle = 'Rent & Utilities Splitter — Prorated Roommate Calculator | LocalKit';
+const pageTitle = 'Rent & Utilities Splitter — Roommate Calculator | LocalKit';
 const pageDescription =
   'Split monthly rent and utilities equally, by room area, by income, by weight, or exact amounts with move-in/out day proration and .ics due-date reminders.';
 
@@ -59,6 +60,8 @@ const faqJsonLd = {
   </header>
 
   <RentSplitterWorkbench client:load />
+
+  <InContentAd />
 
   <section class="mt-8 grid gap-4 md:grid-cols-2">
     <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
