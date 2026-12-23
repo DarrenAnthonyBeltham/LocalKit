@@ -1,4 +1,4 @@
-import { verifyLicenseRequest, type LicenseEnv } from './_verify-license';
+import { verifyLicenseRequest, type LicenseEnv } from './_verify-license.js';
 
 function getNodeEnv(): LicenseEnv {
   const proc = (globalThis as { process?: { env?: LicenseEnv } }).process;
