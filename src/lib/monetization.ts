@@ -28,7 +28,7 @@ export function getMonetizationConfig(): MonetizationConfig {
       import.meta.env.PUBLIC_ADSENSE_FOOTER_SLOT ?? '6439263600'
     ).trim(),
     adsenseInContentSlot: (
-      import.meta.env.PUBLIC_ADSENSE_INCONTENT_SLOT ?? ''
+      import.meta.env.PUBLIC_ADSENSE_INCONTENT_SLOT ?? '3772604212'
     ).trim(),
     gptRewardedSlot: (import.meta.env.PUBLIC_GPT_REWARDED_SLOT ?? '').trim(),
     cmpScriptUrl: (import.meta.env.PUBLIC_CMP_SCRIPT_URL ?? '').trim(),
@@ -50,8 +50,8 @@ export function getMonetizationConfig(): MonetizationConfig {
       'https://coredigital.gumroad.com/l/localkit-pro-annual'
     ).trim(),
     proAnnualPriceLabel: (
-      import.meta.env.PUBLIC_PRO_ANNUAL_PRICE ?? '$19/yr'
-    ).trim() || '$19/yr',
+      import.meta.env.PUBLIC_PRO_ANNUAL_PRICE ?? '$5/yr'
+    ).trim() || '$5/yr',
     b2bCheckoutUrl: (import.meta.env.PUBLIC_B2B_CHECKOUT_URL ?? '').trim(),
     b2bPriceLabel: (import.meta.env.PUBLIC_B2B_PRICE ?? '$99/yr').trim() || '$99/yr',
     contactEmail: (

@@ -168,28 +168,55 @@ function isTokenFormatValid(token: string): boolean {
   return parts.length === 2 && parts[0].length > 0 && parts[1].length > 0;
 }
 
+function jsonNoStore(data: unknown, status = 200): Response {
+  return Response.json(data, {
+    status,
+    headers: { 'Cache-Control': 'no-store' },
+  });
+}
+
 export async function verifyLicenseRequest(request: Request, env: LicenseEnv): Promise<Response> {
   try {
-    const body = (await request.json()) as {
+    let body: {
       licenseKey?: string;
       token?: string;
       mode?: 'activate' | 'revalidate' | 'verify-token';
     };
+    try {
+      const parsed = (await request.json()) as unknown;
+      if (!parsed || typeof parsed !== 'object') {
+        return jsonNoStore({ valid: false, error: 'Invalid request body.' }, 400);
+      }
+      body = parsed as {
+        licenseKey?: string;
+        token?: string;
+        mode?: 'activate' | 'revalidate' | 'verify-token';
+      };
+    } catch {
+      return jsonNoStore({ valid: false, error: 'Invalid JSON body.' }, 400);
+    }
+
+    if (typeof body.token === 'string' && body.token.length > 2048) {
+      return jsonNoStore({ valid: false, error: 'Invalid license token.' }, 400);
+    }
+    if (typeof body.licenseKey === 'string' && body.licenseKey.length > 256) {
+      return jsonNoStore({ valid: false, error: 'Invalid license key.' }, 400);
+    }
 
     const secret = env.LICENSE_TOKEN_SECRET?.trim() || '';
 
     if (body.mode === 'verify-token') {
       if (!secret) {
-        return Response.json({ valid: false, error: 'Token verification unavailable.' }, { status: 400 });
+        return jsonNoStore({ valid: false, error: 'Token verification unavailable.' }, 400);
       }
       if (!body.token || !isTokenFormatValid(body.token)) {
-        return Response.json({ valid: false, error: 'Invalid or expired license token.' }, { status: 403 });
+        return jsonNoStore({ valid: false, error: 'Invalid or expired license token.' }, 403);
       }
       const verified = await verifyLicenseToken(body.token, secret);
       if (!verified) {
-        return Response.json({ valid: false, error: 'Invalid or expired license token.' }, { status: 403 });
+        return jsonNoStore({ valid: false, error: 'Invalid or expired license token.' }, 403);
       }
-      return Response.json({
+      return jsonNoStore({
         valid: true,
         plan: verified.plan,
         email: verified.email,
@@ -203,7 +230,7 @@ export async function verifyLicenseRequest(request: Request, env: LicenseEnv): P
     const isRevalidate = body.mode === 'revalidate';
 
     if (!licenseKey) {
-      return Response.json({ valid: false, error: 'License key is required.' }, { status: 400 });
+      return jsonNoStore({ valid: false, error: 'License key is required.' }, 400);
     }
 
     const candidates: ProductCandidate[] = [];
@@ -215,9 +242,9 @@ export async function verifyLicenseRequest(request: Request, env: LicenseEnv): P
     }
 
     if (candidates.length === 0) {
-      return Response.json(
+      return jsonNoStore(
         { valid: false, error: 'License product configuration is missing.' },
-        { status: 500 }
+        500
       );
     }
 
@@ -228,7 +255,7 @@ export async function verifyLicenseRequest(request: Request, env: LicenseEnv): P
     for (const candidate of candidates) {
       const check = await checkGumroadProduct(candidate.id, licenseKey, !isRevalidate);
       if (check.status >= 500) {
-        return Response.json({ valid: false, error: 'Upstream verification unavailable.' }, { status: 502 });
+        return jsonNoStore({ valid: false, error: 'Upstream verification unavailable.' }, 502);
       }
       if (check.data.success) {
         matchedPlan = candidate.plan;
@@ -241,12 +268,12 @@ export async function verifyLicenseRequest(request: Request, env: LicenseEnv): P
     }
 
     if (!matchedPlan || !matchedData) {
-      return Response.json({ valid: false, error: lastError }, { status: 403 });
+      return jsonNoStore({ valid: false, error: lastError }, 403);
     }
 
     const purchase = matchedData.purchase;
     if (purchase?.refunded || purchase?.chargebacked) {
-      return Response.json({ valid: false, error: 'This license was refunded or revoked.' }, { status: 403 });
+      return jsonNoStore({ valid: false, error: 'This license was refunded or revoked.' }, 403);
     }
 
     if (matchedPlan === 'annual') {
@@ -255,16 +282,16 @@ export async function verifyLicenseRequest(request: Request, env: LicenseEnv): P
         isTimestampReached(purchase?.subscription_cancelled_at) ||
         isTimestampReached(purchase?.subscription_failed_at)
       ) {
-        return Response.json(
+        return jsonNoStore(
           { valid: false, error: 'This annual subscription is no longer active.' },
-          { status: 403 }
+          403
         );
       }
     }
 
     const maxActivations = Number(env.MAX_ACTIVATIONS || '5');
     if (!isRevalidate && (matchedData.uses || 0) > maxActivations) {
-      return Response.json({ valid: false, error: 'Activation limit exceeded.' }, { status: 403 });
+      return jsonNoStore({ valid: false, error: 'Activation limit exceeded.' }, 403);
     }
 
     const nowMs = Date.now();
@@ -290,7 +317,7 @@ export async function verifyLicenseRequest(request: Request, env: LicenseEnv): P
       );
     }
 
-    return Response.json({
+    return jsonNoStore({
       valid: true,
       plan: matchedPlan,
       email,
@@ -299,6 +326,6 @@ export async function verifyLicenseRequest(request: Request, env: LicenseEnv): P
       verifiedAt: new Date(nowMs).toISOString(),
     });
   } catch {
-    return Response.json({ valid: false, error: 'Verification service error.' }, { status: 500 });
+    return jsonNoStore({ valid: false, error: 'Verification service error.' }, 500);
   }
 }
