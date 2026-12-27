@@ -24,7 +24,6 @@ import {
 import { InspectorSection, SliderField } from '../../components/ui/StudioControls';
 import { getProStatus, openProModal } from '../../lib/license';
 import BusinessCardStage, { type StageMode } from './BusinessCardStage';
-import { generateContactCardSheetPdfBlob } from './pdfSheet';
 import {
   generateQrPngBlob,
   generateQrSvgString,
@@ -97,9 +96,15 @@ export default function VCardQrWorkbench() {
     try {
       const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as { contact?: unknown };
-        if (parsed && parsed.contact) {
-          setContact(normalizeContact(parsed.contact));
+        const rawParsed: unknown = JSON.parse(raw);
+        if (
+          rawParsed &&
+          typeof rawParsed === 'object' &&
+          !Array.isArray(rawParsed) &&
+          'contact' in rawParsed &&
+          (rawParsed as { contact?: unknown }).contact
+        ) {
+          setContact(normalizeContact((rawParsed as { contact?: unknown }).contact));
         }
       }
     } catch {}
@@ -224,6 +229,7 @@ export default function VCardQrWorkbench() {
     setErrorMessage('');
     setBusyAction('pdf');
     try {
+      const { generateContactCardSheetPdfBlob } = await import('./pdfSheet');
       const blob = await generateContactCardSheetPdfBlob(contact, qrStyle, sheetConfig, isPro);
       const filename = `${slugifyContactFilename(contact)}-cards-${sheetConfig.paperSize}.pdf`;
       triggerBlobDownload(blob, filename);

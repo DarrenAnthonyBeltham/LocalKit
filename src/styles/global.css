@@ -46,10 +46,33 @@
   html {
     font-family: var(--font-sans);
     background-color: var(--surface-canvas);
+    scroll-padding-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     background-color: var(--surface-canvas);
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :where(a, code) {
+    overflow-wrap: anywhere;
+  }
+
+  img,
+  video {
+    max-inline-size: 100%;
+    block-size: auto;
   }
 
   :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
@@ -65,6 +88,28 @@
     overflow: hidden;
     overscroll-behavior: contain;
   }
+}
+
+.touch-target {
+  position: relative;
+}
+
+@media (pointer: coarse) {
+  .touch-target::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+.cv-auto-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 360px;
+}
+
+.table-scroll-region {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .tabular-readout {

@@ -24,7 +24,12 @@ export default function JobTableView({
 }: JobTableViewProps) {
   return (
     <div className="overflow-hidden rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113]">
-      <div className="overflow-x-auto">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Job applications table"
+        className="table-scroll-region overflow-x-auto"
+      >
         <table className="w-full min-w-[780px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/80 dark:bg-[#09090B]/70 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">

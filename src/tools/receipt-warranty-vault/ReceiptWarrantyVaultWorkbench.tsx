@@ -290,14 +290,14 @@ export default function ReceiptWarrantyVaultWorkbench() {
     downloadBlob(new Blob([new Uint8Array(bytes)], { type: 'text/csv;charset=utf-8' }), `localkit-receipts-${todayIso}.csv`);
   }
 
-  function handleExportZip() {
+  async function handleExportZip() {
     if (!isPro) {
       openProModal();
       return;
     }
     if (records.length === 0) return;
     try {
-      const zipBytes = buildReceiptImagesZip(records);
+      const zipBytes = await buildReceiptImagesZip(records);
       downloadBlob(new Blob([new Uint8Array(zipBytes)], { type: 'application/zip' }), `localkit-receipts-${todayIso}.zip`);
     } catch {
       setError('Failed to build receipt ZIP archive.');

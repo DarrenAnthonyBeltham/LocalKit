@@ -102,22 +102,25 @@ export default function TimesheetWorkbench() {
     try {
       const rawTimer = localStorage.getItem(TIMER_STORAGE_KEY);
       if (rawTimer) {
-        const parsed = JSON.parse(rawTimer) as Partial<TimerSession>;
-        setTimer((prev) => ({
-          ...prev,
-          isRunning: Boolean(parsed.isRunning),
-          startedAtMs: typeof parsed.startedAtMs === 'number' ? parsed.startedAtMs : null,
-          accumulatedSeconds: Number.isFinite(Number(parsed.accumulatedSeconds))
-            ? Math.max(0, Number(parsed.accumulatedSeconds))
-            : 0,
-          client: typeof parsed.client === 'string' ? parsed.client : prev.client,
-          project: typeof parsed.project === 'string' ? parsed.project : prev.project,
-          description: typeof parsed.description === 'string' ? parsed.description : prev.description,
-          hourlyRate: Number.isFinite(Number(parsed.hourlyRate))
-            ? Math.max(0, Number(parsed.hourlyRate))
-            : prev.hourlyRate,
-          billable: typeof parsed.billable === 'boolean' ? parsed.billable : true,
-        }));
+        const rawParsed: unknown = JSON.parse(rawTimer);
+        if (rawParsed && typeof rawParsed === 'object' && !Array.isArray(rawParsed)) {
+          const parsed = rawParsed as Partial<TimerSession>;
+          setTimer((prev) => ({
+            ...prev,
+            isRunning: Boolean(parsed.isRunning),
+            startedAtMs: typeof parsed.startedAtMs === 'number' ? parsed.startedAtMs : null,
+            accumulatedSeconds: Number.isFinite(Number(parsed.accumulatedSeconds))
+              ? Math.max(0, Number(parsed.accumulatedSeconds))
+              : 0,
+            client: typeof parsed.client === 'string' ? parsed.client : prev.client,
+            project: typeof parsed.project === 'string' ? parsed.project : prev.project,
+            description: typeof parsed.description === 'string' ? parsed.description : prev.description,
+            hourlyRate: Number.isFinite(Number(parsed.hourlyRate))
+              ? Math.max(0, Number(parsed.hourlyRate))
+              : prev.hourlyRate,
+            billable: typeof parsed.billable === 'boolean' ? parsed.billable : true,
+          }));
+        }
       }
     } catch {}
 
@@ -551,7 +554,7 @@ export default function TimesheetWorkbench() {
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <aside className="w-full shrink-0 overflow-hidden rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] lg:sticky lg:top-16 lg:max-h-[calc(100vh-5.5rem)] lg:w-[380px] lg:overflow-y-auto xl:w-[400px]">
+      <aside className="w-full shrink-0 overflow-hidden rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5.5rem)] lg:w-[380px] lg:overflow-y-auto xl:w-[400px]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/80 dark:bg-zinc-900/50 px-4 py-2.5">
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
@@ -1111,7 +1114,12 @@ export default function TimesheetWorkbench() {
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Logged time entries"
+              className="table-scroll-region overflow-x-auto"
+            >
               <table className="w-full min-w-[640px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-zinc-900/40 font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">

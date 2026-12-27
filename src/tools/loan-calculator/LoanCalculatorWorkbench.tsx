@@ -429,7 +429,12 @@ export default function LoanCalculatorWorkbench() {
           <h2 className="mb-3 text-sm font-semibold">
             Amortization Schedule — {activeScenario.label}
           </h2>
-          <div className="max-h-96 overflow-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Loan amortization schedule"
+            className="table-scroll-region max-h-96 overflow-auto"
+          >
             <table className="w-full min-w-[560px] text-left text-xs font-mono tabular-readout">
               <thead className="sticky top-0 bg-white dark:bg-[#111113] border-b border-zinc-200/80 dark:border-zinc-800/80 text-[10px] uppercase tracking-wider text-zinc-500">
                 <tr>

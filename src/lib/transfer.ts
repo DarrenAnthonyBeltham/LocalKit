@@ -118,6 +118,17 @@ function getTransferDb(): Promise<IDBPDatabase<TransferDB>> {
           store.createIndex('by-handoff', 'handoff');
         }
       },
+      blocking(_currentVersion, _blockedVersion, event) {
+        const target = event.target as IDBDatabase | null;
+        target?.close();
+        transferDbPromise = null;
+      },
+      terminated() {
+        transferDbPromise = null;
+      },
+    }).catch((error) => {
+      transferDbPromise = null;
+      throw error;
     });
   }
   return transferDbPromise;

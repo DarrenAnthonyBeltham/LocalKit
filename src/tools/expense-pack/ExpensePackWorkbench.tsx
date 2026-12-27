@@ -31,7 +31,6 @@ import { deleteRecord, listRecords, saveRecord, type SavedRecord } from '../../l
 import { consumeHandoffPayloads, stageHandoffPayload } from '../../lib/transfer';
 import { extractReceiptDate, parseReceiptText } from '../split-bills/receiptParser';
 import { generateExpensePackCsvBlob } from './expenseCsv';
-import { generateExpensePackPdfBlob } from './expensePdf';
 import {
   createSampleReceipts,
   inferMerchantFromFilename,
@@ -396,6 +395,7 @@ export default function ExpensePackWorkbench() {
     setIsExportingPdf(true);
     let url = '';
     try {
+      const { generateExpensePackPdfBlob } = await import('./expensePdf');
       const blob = await generateExpensePackPdfBlob(pack);
       url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
@@ -489,7 +489,7 @@ export default function ExpensePackWorkbench() {
         }}
       />
 
-      <aside className="w-full shrink-0 overflow-hidden rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] lg:sticky lg:top-16 lg:max-h-[calc(100vh-5.5rem)] lg:w-[370px] lg:overflow-y-auto xl:w-[390px]">
+      <aside className="w-full shrink-0 overflow-hidden rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5.5rem)] lg:w-[370px] lg:overflow-y-auto xl:w-[390px]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/80 dark:bg-zinc-900/50 px-4 py-2.5">
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">

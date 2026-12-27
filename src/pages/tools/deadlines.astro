@@ -35,7 +35,7 @@ const faqSchema = {
       name: 'How does the task-attached Pomodoro timer work?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Click Focus on any assignment to attach it to the docked Pomodoro timer (25m focus / 5m break by default). When a focus session completes, it automatically increments that task’s completed Pomodoro count in IndexedDB and plays a subtle Web Audio API chime.',
+        text: 'Click Focus on any assignment to attach it to the docked Pomodoro timer (25m focus / 5m break by default). When a focus session completes, it automatically increments that taskâ€™s completed Pomodoro count in IndexedDB and plays a subtle Web Audio API chime.',
       },
     },
     {
@@ -59,16 +59,16 @@ const faqSchema = {
   <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />
 
   <div class="mb-4 flex flex-col gap-1 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
-    <div class="flex items-baseline gap-2.5">
+    <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
       <h1 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
         Assignment Deadline Board
       </h1>
       <span class="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
-        List • Board • Pomodoro
+        List â€¢ Board â€¢ Pomodoro
       </span>
     </div>
     <p class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-      IndexedDB Persistence • Live Countdowns • .ics Calendar Export
+      IndexedDB Persistence â€¢ Live Countdowns â€¢ .ics Calendar Export
     </p>
   </div>
 
@@ -96,7 +96,7 @@ const faqSchema = {
             Can I customize Pomodoro work and break lengths?
           </dt>
           <dd class="mt-0.5 text-zinc-600 dark:text-zinc-400">
-            Yes. Adjust Work (1–90 min) and Break (1–30 min) directly in the docked Focus Timer inspector, and mute or unmute the Web Audio chime anytime.
+            Yes. Adjust Work (1â€“90 min) and Break (1â€“30 min) directly in the docked Focus Timer inspector, and mute or unmute the Web Audio chime anytime.
           </dd>
         </div>
         <div>

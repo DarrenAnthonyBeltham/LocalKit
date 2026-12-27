@@ -1,0 +1,98 @@
+---
+import { getGuideBySlug } from '../../lib/guides-data';
+import { getToolEditorialGuide } from '../../lib/tool-guides';
+import { getToolBySlug } from '../../lib/tools-registry';
+
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+const guide = getToolEditorialGuide(slug);
+const relatedTools = guide
+  ? guide.relatedToolSlugs
+      .map((itemSlug) => getToolBySlug(itemSlug))
+      .filter((tool): tool is NonNullable<typeof tool> => Boolean(tool))
+  : [];
+const relatedArticle = guide?.relatedGuideSlug ? getGuideBySlug(guide.relatedGuideSlug) : undefined;
+---
+
+{guide && (
+  <section
+    aria-labelledby="tool-editorial-heading"
+    class="cv-auto-section no-print mt-8 space-y-4 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-8"
+  >
+    <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 sm:p-6">
+      <p class="font-mono text-[10px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        User Guide &amp; Reference
+      </p>
+      <h2
+        id="tool-editorial-heading"
+        class="mt-1 text-base font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-lg"
+      >
+        {guide.heading}
+      </h2>
+      <div class="mt-3 space-y-2.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300 sm:text-sm">
+        {guide.overview.map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </div>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+      <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+        <h3 class="text-sm font-semibold text-zinc-950 dark:text-white">Step-by-Step Workflow</h3>
+        <ol class="mt-2.5 list-decimal space-y-2 pl-4 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+          {guide.steps.map((step) => (
+            <li>{step}</li>
+          ))}
+        </ol>
+      </div>
+
+      <div class="space-y-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+        <div>
+          <h3 class="text-sm font-semibold text-zinc-950 dark:text-white">{guide.exampleTitle}</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+            {guide.exampleBody}
+          </p>
+        </div>
+
+        <div class="border-t border-zinc-200/80 dark:border-zinc-800/80 pt-3.5">
+          <h3 class="text-sm font-semibold text-zinc-950 dark:text-white">Practical Tips &amp; Limitations</h3>
+          <ul class="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+            {guide.tips.map((tip) => (
+              <li>{tip}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    {(relatedTools.length > 0 || relatedArticle) && (
+      <div class="flex flex-col gap-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+            Related Tools:
+          </span>
+          {relatedTools.map((tool) => (
+            <a
+              href={tool.href}
+              class="inline-flex items-center rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-[#09090B] px-2.5 py-1 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:text-zinc-950 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:text-white"
+            >
+              {tool.name}
+            </a>
+          ))}
+        </div>
+
+        {relatedArticle && (
+          <a
+            href={`/guides/${relatedArticle.slug}`}
+            class="shrink-0 font-mono text-xs font-medium text-zinc-700 underline hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white"
+          >
+            Guide: {relatedArticle.shortTitle} →
+          </a>
+        )}
+      </div>
+    )}
+  </section>
+)}

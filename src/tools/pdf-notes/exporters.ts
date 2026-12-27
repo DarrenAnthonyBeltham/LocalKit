@@ -1,12 +1,4 @@
 import {
-  AlignmentType,
-  BorderStyle,
-  Document,
-  Packer,
-  Paragraph,
-  TextRun,
-} from 'docx';
-import {
   DENSITY_LABELS,
   type CompressionDensity,
   type ExtractedStudyDocument,
@@ -84,8 +76,9 @@ export async function exportStudySheetDocx(
   sections: readonly StudyOutlineSection[],
   density: CompressionDensity
 ): Promise<void> {
+  const { AlignmentType, BorderStyle, Document, Packer, Paragraph, TextRun } = await import('docx');
   const fontFamily = 'Calibri';
-  const children: Paragraph[] = [];
+  const children: InstanceType<typeof Paragraph>[] = [];
 
   children.push(
     new Paragraph({
@@ -183,7 +176,7 @@ export async function exportStudySheetDocx(
     for (const bullet of section.bullets) {
       const citation = bullet.pageNumber !== null ? ` [p. ${bullet.pageNumber}]` : ' [Custom]';
       const isDef = bullet.signals.includes('definition');
-      const runs: TextRun[] = [];
+      const runs: InstanceType<typeof TextRun>[] = [];
 
       if (bullet.kind === 'custom') {
         runs.push(

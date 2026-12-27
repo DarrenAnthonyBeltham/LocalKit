@@ -7,43 +7,71 @@ const { contactEmail } = getMonetizationConfig();
 
 <BaseLayout
   title="Contact & Support — LocalKit"
-  description="Reach the LocalKit team for bug reports, feature requests, Pro license assistance, or privacy questions."
+  description="Reach the Core Digital / LocalKit team for bug reports, feature requests, Pro license assistance, privacy inquiries, or advertising feedback."
   fullWidth={false}
   hideAds={true}
 >
-  <article class="mx-auto max-w-2xl space-y-6">
-    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
+  <article class="mx-auto max-w-3xl space-y-6">
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-5">
       <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-        Support
+        Support &amp; Inquiries
       </p>
-      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
         Contact LocalKit
       </h1>
-      <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-        Have a question about a tool, Pro license activation, or a bug report? Reach out directly below.
+      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        LocalKit is operated by <strong class="font-semibold text-zinc-900 dark:text-zinc-100">Core Digital</strong>. Whether you spotted a calculation edge case, need help activating a Gumroad Pro license key, have a privacy question, or want to suggest a new local-first tool, email us directly.
       </p>
     </header>
 
-    <section class="space-y-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
-      <div>
+    <section class="grid gap-4 md:grid-cols-2">
+      <div class="space-y-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
         <p class="font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-          Direct Email
+          Direct Support Email
         </p>
         <a
           href={`mailto:${contactEmail}`}
-          class="mt-1 inline-block font-mono text-sm font-medium text-zinc-950 underline dark:text-white"
+          class="inline-block font-mono text-sm font-semibold text-zinc-950 underline dark:text-white"
         >
           {contactEmail}
         </a>
+        <p class="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+          We review incoming support messages regularly and aim to reply within 1–3 business days. Please do not attach confidential documents (such as government IDs, bank statements, or signed contracts)—a description or redacted example is always enough.
+        </p>
       </div>
 
-      <div class="border-t border-zinc-200/80 dark:border-zinc-800/80 pt-4 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-        <p class="font-medium text-zinc-900 dark:text-zinc-100">When reporting a tool issue, please include:</p>
-        <ul class="mt-2 list-disc space-y-1 pl-4">
-          <li>The workspace URL (for example, <span class="font-mono">/tools/pdf-form-filler</span>)</li>
-          <li>Your browser name and operating system</li>
-          <li>What happened vs. what you expected (no private files required)</li>
+      <div class="space-y-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+          What We Can Help With
+        </p>
+        <ul class="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+          <li><strong class="font-medium text-zinc-900 dark:text-zinc-100">Tool Bug Reports:</strong> OCR parsing edge cases, PDF compatibility issues, or layout bugs on mobile/desktop.</li>
+          <li><strong class="font-medium text-zinc-900 dark:text-zinc-100">Pro License &amp; Billing:</strong> Activation slot resets, lost Gumroad license keys, or refund questions.</li>
+          <li><strong class="font-medium text-zinc-900 dark:text-zinc-100">Privacy &amp; Ad Quality:</strong> Questions about local storage, cookies, or reporting a disruptive advertisement.</li>
+          <li><strong class="font-medium text-zinc-900 dark:text-zinc-100">Feature Requests:</strong> Suggestions for new offline calculators, presets, or document utilities.</li>
         </ul>
+      </div>
+    </section>
+
+    <section class="space-y-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">Quick Checklist Before Emailing</h2>
+      <div class="grid gap-4 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400 sm:grid-cols-2">
+        <div>
+          <p class="font-medium text-zinc-900 dark:text-zinc-100">For bug reports, please include:</p>
+          <ul class="mt-2 list-disc space-y-1 pl-4">
+            <li>The exact workspace URL (for example, <span class="font-mono">/tools/split-bills</span>)</li>
+            <li>Your browser name, version, and operating system (Windows, macOS, iOS, Android)</li>
+            <li>Steps to reproduce and what you expected to see</li>
+          </ul>
+        </div>
+        <div>
+          <p class="font-medium text-zinc-900 dark:text-zinc-100">For Pro license help:</p>
+          <ul class="mt-2 list-disc space-y-1 pl-4">
+            <li>You can always retrieve your original license key from your Gumroad purchase receipt email or Gumroad Library</li>
+            <li>If switching computers or reinstalling a browser, include your purchase email so we can verify your license record</li>
+            <li>Before clearing browser data, export a JSON backup from the homepage <a href="/" class="underline">Local Vault</a></li>
+          </ul>
+        </div>
       </div>
     </section>
   </article>

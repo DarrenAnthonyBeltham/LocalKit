@@ -4,7 +4,6 @@ import { getProStatus, openProModal } from '../../lib/license';
 import { deleteRecord, listRecords, saveRecord } from '../../lib/storage';
 import BibliographyStage from './BibliographyStage';
 import { downloadBibtexFile } from './bibtex';
-import { exportCitationsDocx } from './exportDocx';
 import SourceFormPanel from './SourceFormPanel';
 import {
   createEmptyCitation,
@@ -205,6 +204,7 @@ export default function CitationsWorkbench() {
     }
     setIsExportingDocx(true);
     try {
+      const { exportCitationsDocx } = await import('./exportDocx');
       await exportCitationsDocx(list, style);
       flashStatus(`Exported formatted ${style.toUpperCase()} References (.docx).`);
     } catch {

@@ -48,8 +48,19 @@ export default function ProModal() {
   const devTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const win = window as Window & {
+      __lkProModalMounted?: boolean;
+      __lkPendingProModal?: boolean;
+      __lkClearShellBuffers?: (kind: 'palette' | 'pro') => void;
+    };
+    win.__lkProModalMounted = true;
     setStatus(getProStatus());
     void revalidateStoredLicenseIfDue();
+    win.__lkClearShellBuffers?.('pro');
+    if (win.__lkPendingProModal) {
+      win.__lkPendingProModal = false;
+      setOpen(true);
+    }
     const onOpen = () => {
       setError('');
       setAdNotice('');
@@ -58,16 +69,6 @@ export default function ProModal() {
       trackEvent('pro_modal_open');
     };
     const onStatus = () => setStatus(getProStatus());
-
-    const win = window as unknown as {
-      __lkPendingProModal?: boolean;
-      __lkClearShellBuffers?: (kind: 'palette' | 'pro') => void;
-    };
-    win.__lkClearShellBuffers?.('pro');
-    if (win.__lkPendingProModal) {
-      win.__lkPendingProModal = false;
-      onOpen();
-    }
 
     window.addEventListener('open-pro-modal', onOpen);
     window.addEventListener('pro-status-changed', onStatus);

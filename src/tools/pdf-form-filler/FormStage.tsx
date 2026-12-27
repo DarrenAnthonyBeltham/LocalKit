@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Check, ImagePlus, Loader2, PenTool, X } from 'lucide-react';
-import { renderPageToCanvas } from './formDetector';
 import { computeFittedTextLayout, measureSansWidthPx } from './textLayout';
 import {
   getFieldValueKey,
@@ -86,7 +85,10 @@ export default function FormStage({
     setRenderState('loading');
 
     const renderScale = zoom === '125' ? 2.1 : 1.75;
-    renderPageToCanvas(docKey, pdfBytes, pageIndex, renderScale, canvas, controller.signal)
+    import('./formDetector')
+      .then(({ renderPageToCanvas }) =>
+        renderPageToCanvas(docKey, pdfBytes, pageIndex, renderScale, canvas, controller.signal)
+      )
       .then((dims) => {
         if (!controller.signal.aborted && dims.widthPt > 0 && dims.heightPt > 0) {
           setPageAspect(dims.widthPt / dims.heightPt);

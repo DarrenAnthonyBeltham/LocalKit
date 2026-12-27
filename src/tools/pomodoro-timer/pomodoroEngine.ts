@@ -36,7 +36,11 @@ export function loadPomodoroSettings(): PomodoroSettings {
   try {
     const raw = localStorage.getItem(POMODORO_SETTINGS_KEY);
     if (!raw) return DEFAULT_POMODORO_SETTINGS;
-    const p = JSON.parse(raw) as Partial<PomodoroSettings>;
+    const rawParsed: unknown = JSON.parse(raw);
+    if (!rawParsed || typeof rawParsed !== 'object' || Array.isArray(rawParsed)) {
+      return DEFAULT_POMODORO_SETTINGS;
+    }
+    const p = rawParsed as Partial<PomodoroSettings>;
     return {
       focusMinutes: clampInt(p.focusMinutes, 1, 120, 25),
       shortBreakMinutes: clampInt(p.shortBreakMinutes, 1, 60, 5),

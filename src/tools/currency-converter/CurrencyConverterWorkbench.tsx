@@ -64,7 +64,11 @@ function loadStoredFx(): StoredFxState {
   try {
     const raw = localStorage.getItem(FX_STORAGE_KEY);
     if (!raw) return createEmptyState();
-    const parsed = JSON.parse(raw) as Partial<StoredFxState>;
+    const rawParsed: unknown = JSON.parse(raw);
+    if (!rawParsed || typeof rawParsed !== 'object' || Array.isArray(rawParsed)) {
+      return createEmptyState();
+    }
+    const parsed = rawParsed as Partial<StoredFxState>;
     const baseCurrency =
       typeof parsed.baseCurrency === 'string' && parsed.baseCurrency.length === 3
         ? parsed.baseCurrency
@@ -379,11 +383,16 @@ export default function CurrencyConverterWorkbench() {
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder="Filter currency..."
-              className="w-44 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#09090B] px-2.5 py-1 text-xs text-zinc-950 dark:text-zinc-100"
+              className="w-full sm:w-44 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#09090B] px-2.5 py-1 text-xs text-zinc-950 dark:text-zinc-100"
             />
           </div>
 
-          <div className="max-h-[520px] overflow-auto rounded-lg border border-zinc-200/80 dark:border-zinc-800/80">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Currency exchange rates table"
+            className="table-scroll-region max-h-[520px] overflow-auto rounded-lg border border-zinc-200/80 dark:border-zinc-800/80"
+          >
             <table className="w-full text-xs">
               <thead className="sticky top-0 bg-zinc-50 dark:bg-[#09090B] border-b border-zinc-200/80 dark:border-zinc-800/80">
                 <tr className="text-left font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">

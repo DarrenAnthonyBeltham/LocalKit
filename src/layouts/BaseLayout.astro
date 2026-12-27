@@ -3,6 +3,7 @@ import '../styles/global.css';
 import AdSlot from '../components/layout/AdSlot';
 import CommandPalette from '../components/layout/CommandPalette';
 import ProModal from '../components/layout/ProModal';
+import ToolEditorialGuide from '../components/layout/ToolEditorialGuide.astro';
 import { COMPARE_PAGES } from '../lib/compare-pages';
 import { getMonetizationConfig } from '../lib/monetization';
 import {
@@ -36,6 +37,7 @@ const normalizedPath = currentPath.replace(/\/+$/, '') || '/';
 const canonicalUrl = `${monetization.siteUrl}${normalizedPath === '/' ? '/' : normalizedPath}`;
 const useWideLayout = fullWidth ?? normalizedPath.startsWith('/tools/');
 const activeTool = getToolByPath(normalizedPath);
+const isGuidesPage = normalizedPath === '/guides' || normalizedPath.startsWith('/guides/');
 const compareSlugMatch = /^\/compare\/([^/]+)$/.exec(normalizedPath);
 const activeCompare = compareSlugMatch
   ? COMPARE_PAGES.find((page) => page.slug === compareSlugMatch[1])
@@ -51,7 +53,7 @@ const resolvedOgImage = ogImage ?? defaultOgImage;
 const absoluteOgImage = resolvedOgImage.startsWith('http')
   ? resolvedOgImage
   : `${monetization.siteUrl}${resolvedOgImage.startsWith('/') ? resolvedOgImage : `/${resolvedOgImage}`}`;
-const resolvedOgType = ogType ?? (compareSlugMatch ? 'article' : 'website');
+const resolvedOgType = ogType ?? (compareSlugMatch || isGuidesPage ? 'article' : 'website');
 const ogImageAlt = activeTool
   ? `${activeTool.name} — LocalKit`
   : activeCompare
@@ -75,6 +77,14 @@ if (!noindex) {
       { name: 'Home', url: `${monetization.siteUrl}/` },
       { name: 'Compare', url: canonicalUrl }
     );
+  } else if (isGuidesPage) {
+    breadcrumbItems.push(
+      { name: 'Home', url: `${monetization.siteUrl}/` },
+      { name: 'Guides', url: `${monetization.siteUrl}/guides` }
+    );
+    if (normalizedPath !== '/guides') {
+      breadcrumbItems.push({ name: title.replace(/\s*—\s*LocalKit$/, ''), url: canonicalUrl });
+    }
   }
 }
 const structuredData: Record<string, unknown>[] = [];
@@ -125,7 +135,7 @@ const serializedStructuredData =
 <html lang="en" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? (
@@ -239,10 +249,18 @@ const serializedStructuredData =
             });
           }
         }
+        window.dispatchEvent(new CustomEvent('theme-changed'));
       })();
     </script>
   </head>
-  <body class="min-h-screen bg-[#FAFAFA] text-zinc-950 dark:bg-[#09090B] dark:text-zinc-100 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950">
+  <body class="min-h-dvh bg-[#FAFAFA] text-zinc-950 dark:bg-[#09090B] dark:text-zinc-100 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950">
+    <a
+      href="#main-content"
+      class="no-print sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-zinc-950 focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-white dark:focus:bg-white dark:focus:text-zinc-950"
+    >
+      Skip to main content
+    </a>
+
     <header class="no-print sticky top-0 z-40 h-12 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-[#FAFAFA]/90 dark:bg-[#09090B]/90 backdrop-blur-md">
       <div class="mx-auto flex h-full w-full max-w-[1600px] items-center justify-between gap-2 px-3 sm:px-5">
         <div class="flex min-w-0 items-center gap-2.5">
@@ -355,6 +373,19 @@ const serializedStructuredData =
               );
             })}
           </nav>
+
+          <a
+            href="/guides"
+            aria-current={isGuidesPage ? 'page' : undefined}
+            class:list={[
+              'hidden lg:inline-flex h-7 items-center rounded-md px-2.5 text-xs font-medium transition-colors',
+              isGuidesPage
+                ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
+                : 'text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-zinc-100',
+            ]}
+          >
+            Guides
+          </a>
         </div>
 
         <div class="flex shrink-0 items-center gap-1.5">
@@ -432,13 +463,22 @@ const serializedStructuredData =
                 <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
                   Workspaces
                 </span>
-                <a
-                  href="/"
-                  aria-current={normalizedPath === '/' ? 'page' : undefined}
-                  class="rounded px-1.5 py-0.5 font-mono text-[11px] text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
-                >
-                  Launchpad
-                </a>
+                <div class="flex items-center gap-2">
+                  <a
+                    href="/guides"
+                    aria-current={isGuidesPage ? 'page' : undefined}
+                    class="rounded px-1.5 py-0.5 font-mono text-[11px] text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                  >
+                    Guides
+                  </a>
+                  <a
+                    href="/"
+                    aria-current={normalizedPath === '/' ? 'page' : undefined}
+                    class="rounded px-1.5 py-0.5 font-mono text-[11px] text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                  >
+                    Launchpad
+                  </a>
+                </div>
               </div>
 
               <div class="space-y-3">
@@ -492,12 +532,14 @@ const serializedStructuredData =
     </header>
 
     <main
+      id="main-content"
       class:list={[
         'mx-auto w-full',
         useWideLayout ? 'max-w-[1600px] px-3 py-4 sm:px-5 sm:py-5' : 'max-w-6xl px-4 py-8 sm:px-6 sm:py-10',
       ]}
     >
       <slot />
+      {activeTool && <ToolEditorialGuide slug={activeTool.slug} />}
     </main>
 
     {!hideAds && (
@@ -524,6 +566,7 @@ const serializedStructuredData =
           <span>100% client-side file processing. Your files never leave your browser.</span>
         </div>
         <nav aria-label="Site information" class="flex flex-wrap items-center gap-4 font-mono text-[11px]">
+          <a href="/guides" class="hover:text-zinc-950 dark:hover:text-white">Guides</a>
           <a href="/compare" class="hover:text-zinc-950 dark:hover:text-white">Compare</a>
           <a href="/teams" class="hover:text-zinc-950 dark:hover:text-white">Teams</a>
           <a href="/about" class="hover:text-zinc-950 dark:hover:text-white">About</a>
@@ -563,7 +606,17 @@ const serializedStructuredData =
           if (schemeMeta) schemeMeta.setAttribute('content', next);
           var themeMeta = document.querySelector('meta[name="theme-color"]');
           if (themeMeta) themeMeta.setAttribute('content', next === 'dark' ? '#09090b' : '#fafafa');
+          window.dispatchEvent(new CustomEvent('theme-changed'));
         }
+        window.addEventListener('storage', function (e) {
+          if (e.key !== 'localkit_theme') return;
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = e.newValue === 'dark' || (e.newValue !== 'light' && prefersDark);
+          document.documentElement.classList.toggle('dark', isDark);
+          var themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) themeMeta.setAttribute('content', isDark ? '#09090b' : '#fafafa');
+          window.dispatchEvent(new CustomEvent('theme-changed'));
+        });
         window.addEventListener('open-command-palette', queuePalette);
         window.addEventListener('open-pro-modal', queueProModal);
         window.addEventListener('toggle-theme', quickToggleTheme);
@@ -579,7 +632,6 @@ const serializedStructuredData =
           if (kind === 'palette') {
             window.__lkPaletteMounted = true;
             window.removeEventListener('open-command-palette', queuePalette);
-            window.removeEventListener('toggle-theme', quickToggleTheme);
           }
           if (kind === 'pro') {
             window.removeEventListener('open-pro-modal', queueProModal);

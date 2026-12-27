@@ -366,7 +366,12 @@ export default function PayBreakdownStage({
               </span>
             </div>
 
-            <div className="overflow-x-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Take-home pay breakdown"
+              className="table-scroll-region overflow-x-auto"
+            >
               <table className="w-full min-w-[600px] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-zinc-200/80 dark:border-zinc-800/80 text-[10px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
@@ -574,7 +579,12 @@ export default function PayBreakdownStage({
               </span>
             </div>
 
-            <div className="overflow-x-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Offer comparison table"
+              className="table-scroll-region overflow-x-auto"
+            >
               <table className="w-full min-w-[540px] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-zinc-200/80 dark:border-zinc-800/80 text-[10px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">

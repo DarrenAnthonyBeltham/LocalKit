@@ -26,8 +26,6 @@ import {
   exportStudySheetDocx,
 } from './exporters';
 import OutlineStage from './OutlineStage';
-import { extractPagesFromPdfBytes, extractPagesFromPdfFile } from './pdfExtractor';
-import { generateSampleLecturePdfBytes } from './sampleLecturePdf';
 import {
   buildStudyDocument,
   buildStudyOutlineSections,
@@ -172,6 +170,7 @@ export default function PdfNotesExtractor() {
     setIsProcessing(true);
 
     try {
+      const { extractPagesFromPdfFile } = await import('./pdfExtractor');
       const { pages } = await extractPagesFromPdfFile(file);
       const doc = buildStudyDocument(file.name, file.size, pages, false);
       if (doc.sentences.length === 0) {
@@ -201,6 +200,10 @@ export default function PdfNotesExtractor() {
     setIsProcessing(true);
 
     try {
+      const [{ generateSampleLecturePdfBytes }, { extractPagesFromPdfBytes }] = await Promise.all([
+        import('./sampleLecturePdf'),
+        import('./pdfExtractor'),
+      ]);
       const sample = await generateSampleLecturePdfBytes();
       const { pages } = await extractPagesFromPdfBytes(sample.bytes);
       const doc = buildStudyDocument(

@@ -26,7 +26,7 @@ export default function PreviewTargetView({
 
   if (target === 'modal') {
     return (
-      <div className="w-[272px] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4 shadow-lg">
+      <div className="w-[272px] max-w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4 shadow-lg">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 text-zinc-950 dark:text-white">
@@ -62,7 +62,7 @@ export default function PreviewTargetView({
 
   if (target === 'toast') {
     return (
-      <div className="flex w-[276px] items-center justify-between gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3.5 py-2.5 shadow-md">
+      <div className="flex w-[276px] max-w-full items-center justify-between gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-3.5 py-2.5 shadow-md">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950">
             <Check className="h-3.5 w-3.5" />
@@ -98,7 +98,7 @@ export default function PreviewTargetView({
   }
 
   return (
-    <div className="w-[272px] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4 shadow-sm">
+    <div className="w-[272px] max-w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4 shadow-sm">
       <div className="flex items-center gap-3">
         <div className="h-9 w-9 shrink-0 rounded-lg bg-zinc-200 dark:bg-zinc-800" />
         <div className="flex-1 space-y-2">

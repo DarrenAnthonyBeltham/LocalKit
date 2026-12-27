@@ -467,7 +467,7 @@ export default function DateCalculatorWorkbench() {
                 <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
                   {countdownInfo.past ? 'Elapsed Since' : 'Countdown To'} {targetTitle || 'Target Event'}
                 </p>
-                <div className="mt-3 grid grid-cols-4 gap-2 sm:gap-3">
+                <div className="mt-3 grid w-full max-w-md grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
                   {[
                     { label: 'Days', val: countdownInfo.days },
                     { label: 'Hours', val: countdownInfo.hours },

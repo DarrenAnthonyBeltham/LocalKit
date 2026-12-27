@@ -80,6 +80,44 @@ type OcrProgressCallback = (percent: number, stage: string) => void;
 let cachedWorkerPromise: Promise<Worker> | null = null;
 let cachedWorkerLang: string | null = null;
 let activeProgressListener: OcrProgressCallback | null = null;
+let ocrQueueTail: Promise<unknown> = Promise.resolve();
+let idleWorkerTimerId: number | null = null;
+let pageHideListenerRegistered = false;
+
+const OCR_WORKER_IDLE_MS = 2 * 60 * 1000;
+
+function clearIdleWorkerTimer(): void {
+  if (idleWorkerTimerId !== null && typeof window !== 'undefined') {
+    window.clearTimeout(idleWorkerTimerId);
+    idleWorkerTimerId = null;
+  }
+}
+
+function scheduleIdleWorkerRelease(): void {
+  clearIdleWorkerTimer();
+  if (typeof window === 'undefined') return;
+  idleWorkerTimerId = window.setTimeout(() => {
+    idleWorkerTimerId = null;
+    void releaseOcrWorker();
+  }, OCR_WORKER_IDLE_MS);
+}
+
+function registerPageHideCleanup(): void {
+  if (pageHideListenerRegistered || typeof window === 'undefined') return;
+  pageHideListenerRegistered = true;
+  window.addEventListener('pagehide', () => {
+    void releaseOcrWorker();
+  });
+}
+
+function enqueueOcrTask<T>(task: () => Promise<T>): Promise<T> {
+  const run = ocrQueueTail.then(task, task);
+  ocrQueueTail = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
+}
 
 function findLongestSpan(arr: Float32Array, thresh: number): [number, number] {
   let bestStart = 0;
@@ -770,12 +808,22 @@ export async function prepareOcrCanvases(
     alignedCanvas.width = 0;
     alignedCanvas.height = 0;
 
-    const ocrPreviewBlob = await new Promise<Blob>((resolve, reject) => {
-      flatCanvas.toBlob(
-        (res) => (res ? resolve(res) : reject(new Error('Failed to render OCR preview.'))),
-        'image/png'
-      );
-    });
+    let ocrPreviewBlob: Blob;
+    try {
+      ocrPreviewBlob = await new Promise<Blob>((resolve, reject) => {
+        flatCanvas.toBlob(
+          (res) => (res ? resolve(res) : reject(new Error('Failed to render OCR preview.'))),
+          'image/png'
+        );
+      });
+    } catch (error) {
+      URL.revokeObjectURL(previewUrl);
+      flatCanvas.width = 0;
+      flatCanvas.height = 0;
+      sauvolaCanvas.width = 0;
+      sauvolaCanvas.height = 0;
+      throw error;
+    }
     const ocrPreviewUrl = URL.createObjectURL(ocrPreviewBlob);
 
     return { previewUrl, ocrPreviewUrl, flatCanvas, sauvolaCanvas, deskewDeg, bounds };
@@ -785,27 +833,36 @@ export async function prepareOcrCanvases(
 }
 
 async function getSharedOcrWorker(langOverride?: string): Promise<Worker> {
+  clearIdleWorkerTimer();
+  registerPageHideCleanup();
   const targetLang = langOverride || getOcrLanguage();
   if (cachedWorkerPromise && cachedWorkerLang !== targetLang) {
     await releaseOcrWorker();
   }
   if (!cachedWorkerPromise) {
     cachedWorkerLang = targetLang;
-    cachedWorkerPromise = import('tesseract.js').then(({ createWorker }) =>
-      createWorker(targetLang, 1, {
-        logger: (msg) => {
-          if (activeProgressListener) {
-            const pct = Math.round((msg.progress || 0) * 100);
-            activeProgressListener(pct, msg.status || 'Reading text...');
-          }
-        },
-      })
-    );
+    cachedWorkerPromise = import('tesseract.js')
+      .then(({ createWorker }) =>
+        createWorker(targetLang, 1, {
+          logger: (msg) => {
+            if (activeProgressListener) {
+              const pct = Math.round((msg.progress || 0) * 100);
+              activeProgressListener(pct, msg.status || 'Reading text...');
+            }
+          },
+        })
+      )
+      .catch((error) => {
+        cachedWorkerPromise = null;
+        cachedWorkerLang = null;
+        throw error;
+      });
   }
   return cachedWorkerPromise;
 }
 
 export async function releaseOcrWorker(): Promise<void> {
+  clearIdleWorkerTimer();
   if (!cachedWorkerPromise) return;
   const workerPromise = cachedWorkerPromise;
   cachedWorkerPromise = null;
@@ -832,211 +889,220 @@ function scoreOcrCandidate(text: string, confidence: number): number {
   );
 }
 
-export async function runCanvasOcr(
+export function runCanvasOcr(
   canvas: HTMLCanvasElement,
   onProgress?: OcrProgressCallback
 ): Promise<{ text: string; confidence: number }> {
-  const { PSM } = await import('tesseract.js');
-  const worker = await getSharedOcrWorker();
-  activeProgressListener = onProgress
-    ? (pct, stage) => onProgress(Math.round(pct * 0.55), `Pass 1/2: ${stage}`)
-    : null;
-  try {
-    await worker.setParameters({
-      tessedit_pageseg_mode: PSM.AUTO,
-      preserve_interword_spaces: '1',
-      user_defined_dpi: '300',
-    });
-    const res1 = await worker.recognize(canvas, {}, { text: true, blocks: true });
-    const text1 = reconstructRowsFromPage(res1.data).trim() || res1.data.text || '';
-    const conf1 = Math.round(res1.data.confidence || 0);
-    const score1 = scoreOcrCandidate(text1, conf1);
-
-    if (conf1 >= 80 && text1.length >= 60) {
-      onProgress?.(100, 'OCR complete');
-      return { text: text1, confidence: conf1 };
-    }
-
+  return enqueueOcrTask(async () => {
+    const { PSM } = await import('tesseract.js');
+    const worker = await getSharedOcrWorker();
     activeProgressListener = onProgress
-      ? (pct, stage) => onProgress(55 + Math.round(pct * 0.45), `Pass 2/2: ${stage}`)
+      ? (pct, stage) => onProgress(Math.round(pct * 0.55), `Pass 1/2: ${stage}`)
       : null;
+    try {
+      await worker.setParameters({
+        tessedit_pageseg_mode: PSM.AUTO,
+        preserve_interword_spaces: '1',
+        user_defined_dpi: '300',
+      });
+      const res1 = await worker.recognize(canvas, {}, { text: true, blocks: true });
+      const text1 = reconstructRowsFromPage(res1.data).trim() || res1.data.text || '';
+      const conf1 = Math.round(res1.data.confidence || 0);
+      const score1 = scoreOcrCandidate(text1, conf1);
 
-    await worker.setParameters({
-      tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
-      preserve_interword_spaces: '1',
-      user_defined_dpi: '300',
-    });
-    const res2 = await worker.recognize(canvas, {}, { text: true, blocks: true });
-    const text2 = reconstructRowsFromPage(res2.data).trim() || res2.data.text || '';
-    const conf2 = Math.round(res2.data.confidence || 0);
-    const score2 = scoreOcrCandidate(text2, conf2);
+      if (conf1 >= 80 && text1.length >= 60) {
+        onProgress?.(100, 'OCR complete');
+        return { text: text1, confidence: conf1 };
+      }
 
-    onProgress?.(100, 'OCR complete');
-    if (score2 > score1) {
-      return { text: text2, confidence: conf2 };
+      activeProgressListener = onProgress
+        ? (pct, stage) => onProgress(55 + Math.round(pct * 0.45), `Pass 2/2: ${stage}`)
+        : null;
+
+      await worker.setParameters({
+        tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
+        preserve_interword_spaces: '1',
+        user_defined_dpi: '300',
+      });
+      const res2 = await worker.recognize(canvas, {}, { text: true, blocks: true });
+      const text2 = reconstructRowsFromPage(res2.data).trim() || res2.data.text || '';
+      const conf2 = Math.round(res2.data.confidence || 0);
+      const score2 = scoreOcrCandidate(text2, conf2);
+
+      onProgress?.(100, 'OCR complete');
+      if (score2 > score1) {
+        return { text: text2, confidence: conf2 };
+      }
+      return { text: text1, confidence: conf1 };
+    } finally {
+      activeProgressListener = null;
+      scheduleIdleWorkerRelease();
     }
-    return { text: text1, confidence: conf1 };
-  } finally {
-    activeProgressListener = null;
-  }
+  });
 }
 
-export async function runCanvasOcrTextBoxes(
+export function runCanvasOcrTextBoxes(
   canvas: HTMLCanvasElement,
   onProgress?: OcrProgressCallback
 ): Promise<{ boxes: OcrTextBox[]; confidence: number }> {
-  const { PSM } = await import('tesseract.js');
-  const worker = await getSharedOcrWorker();
-  activeProgressListener = onProgress ?? null;
-  const imgW = Math.max(1, canvas.width);
-  const imgH = Math.max(1, canvas.height);
+  return enqueueOcrTask(async () => {
+    const { PSM } = await import('tesseract.js');
+    const worker = await getSharedOcrWorker();
+    activeProgressListener = onProgress ?? null;
+    const imgW = Math.max(1, canvas.width);
+    const imgH = Math.max(1, canvas.height);
 
-  try {
-    await worker.setParameters({
-      tessedit_pageseg_mode: PSM.AUTO,
-      preserve_interword_spaces: '1',
-      user_defined_dpi: '300',
-    });
-    const res = await worker.recognize(canvas, {}, { text: true, blocks: true });
-    const boxes: OcrTextBox[] = [];
+    try {
+      await worker.setParameters({
+        tessedit_pageseg_mode: PSM.AUTO,
+        preserve_interword_spaces: '1',
+        user_defined_dpi: '300',
+      });
+      const res = await worker.recognize(canvas, {}, { text: true, blocks: true });
+      const boxes: OcrTextBox[] = [];
 
-    if (res.data.blocks) {
-      for (const block of res.data.blocks) {
-        for (const paragraph of block.paragraphs) {
-          for (const line of paragraph.lines) {
-            const words = line.words
-              .filter((w) => (w.text || '').trim().length > 0 && w.confidence >= 25)
-              .sort((a, b) => a.bbox.x0 - b.bbox.x0);
-            if (words.length === 0) continue;
+      if (res.data.blocks) {
+        for (const block of res.data.blocks) {
+          for (const paragraph of block.paragraphs) {
+            for (const line of paragraph.lines) {
+              const words = line.words
+                .filter((w) => (w.text || '').trim().length > 0 && w.confidence >= 25)
+                .sort((a, b) => a.bbox.x0 - b.bbox.x0);
+              if (words.length === 0) continue;
 
-            let phraseWords = [words[0]];
-            const flushPhrase = () => {
-              const text = phraseWords.map((w) => w.text.trim()).join(' ').trim();
-              if (!text) return;
-              const x0 = Math.min(...phraseWords.map((w) => w.bbox.x0));
-              const y0 = Math.min(...phraseWords.map((w) => w.bbox.y0));
-              const x1 = Math.max(...phraseWords.map((w) => w.bbox.x1));
-              const y1 = Math.max(...phraseWords.map((w) => w.bbox.y1));
-              const nx = Math.max(0, Math.min(1, x0 / imgW));
-              const ny = Math.max(0, Math.min(1, y0 / imgH));
-              const nw = Math.max(0.005, Math.min(1 - nx, (x1 - x0) / imgW));
-              const nh = Math.max(0.008, Math.min(0.12, (y1 - y0) / imgH));
-              boxes.push({
-                text,
-                x: nx,
-                y: ny,
-                w: nw,
-                h: nh,
-                midY: ny + nh / 2,
-              });
-            };
+              let phraseWords = [words[0]];
+              const flushPhrase = () => {
+                const text = phraseWords.map((w) => w.text.trim()).join(' ').trim();
+                if (!text) return;
+                const x0 = Math.min(...phraseWords.map((w) => w.bbox.x0));
+                const y0 = Math.min(...phraseWords.map((w) => w.bbox.y0));
+                const x1 = Math.max(...phraseWords.map((w) => w.bbox.x1));
+                const y1 = Math.max(...phraseWords.map((w) => w.bbox.y1));
+                const nx = Math.max(0, Math.min(1, x0 / imgW));
+                const ny = Math.max(0, Math.min(1, y0 / imgH));
+                const nw = Math.max(0.005, Math.min(1 - nx, (x1 - x0) / imgW));
+                const nh = Math.max(0.008, Math.min(0.12, (y1 - y0) / imgH));
+                boxes.push({
+                  text,
+                  x: nx,
+                  y: ny,
+                  w: nw,
+                  h: nh,
+                  midY: ny + nh / 2,
+                });
+              };
 
-            for (let i = 1; i < words.length; i += 1) {
-              const prev = words[i - 1];
-              const curr = words[i];
-              const avgH = Math.max(8, (prev.bbox.y1 - prev.bbox.y0 + (curr.bbox.y1 - curr.bbox.y0)) / 2);
-              const gap = curr.bbox.x0 - prev.bbox.x1;
-              if (gap > avgH * 1.8) {
-                flushPhrase();
-                phraseWords = [curr];
-              } else {
-                phraseWords.push(curr);
+              for (let i = 1; i < words.length; i += 1) {
+                const prev = words[i - 1];
+                const curr = words[i];
+                const avgH = Math.max(8, (prev.bbox.y1 - prev.bbox.y0 + (curr.bbox.y1 - curr.bbox.y0)) / 2);
+                const gap = curr.bbox.x0 - prev.bbox.x1;
+                if (gap > avgH * 1.8) {
+                  flushPhrase();
+                  phraseWords = [curr];
+                } else {
+                  phraseWords.push(curr);
+                }
               }
+              flushPhrase();
             }
-            flushPhrase();
           }
         }
       }
-    }
 
-    return {
-      boxes,
-      confidence: Math.round(res.data.confidence || 0),
-    };
-  } finally {
-    activeProgressListener = null;
-  }
+      return {
+        boxes,
+        confidence: Math.round(res.data.confidence || 0),
+      };
+    } finally {
+      activeProgressListener = null;
+      scheduleIdleWorkerRelease();
+    }
+  });
 }
 
-export async function runSmartDualPassOcr(
+export function runSmartDualPassOcr(
   flatCanvas: HTMLCanvasElement,
   sauvolaCanvas: HTMLCanvasElement,
   deskewDeg: number,
   onProgress?: OcrProgressCallback
 ): Promise<SmartOcrResult> {
-  const { PSM } = await import('tesseract.js');
-  const worker = await getSharedOcrWorker();
-  const isNarrow = flatCanvas.height / Math.max(1, flatCanvas.width) >= 1.5;
+  return enqueueOcrTask(async () => {
+    const { PSM } = await import('tesseract.js');
+    const worker = await getSharedOcrWorker();
+    const isNarrow = flatCanvas.height / Math.max(1, flatCanvas.width) >= 1.5;
 
-  const candidates: SmartOcrResult[] = [];
-  const scores: number[] = [];
+    const candidates: SmartOcrResult[] = [];
+    const scores: number[] = [];
 
-  const runPass = async (
-    canvas: HTMLCanvasElement,
-    psm: (typeof PSM)[keyof typeof PSM],
-    usedPass: SmartOcrResult['usedPass'],
-    startPct: number,
-    spanPct: number,
-    label: string
-  ) => {
-    activeProgressListener = onProgress
-      ? (pct, stage) => onProgress(startPct + Math.round((pct / 100) * spanPct), `${label}: ${stage}`)
-      : null;
-    await worker.setParameters({
-      tessedit_pageseg_mode: psm,
-      preserve_interword_spaces: '1',
-      user_defined_dpi: '300',
-    });
-    const res = await worker.recognize(canvas, {}, { text: true, blocks: true });
-    const text = reconstructRowsFromPage(res.data).trim() || res.data.text || '';
-    const confidence = Math.round(res.data.confidence || 0);
-    candidates.push({ text, confidence, usedPass, deskewDeg });
-    scores.push(scoreOcrCandidate(text, confidence));
-    return { text, confidence };
-  };
+    const runPass = async (
+      canvas: HTMLCanvasElement,
+      psm: (typeof PSM)[keyof typeof PSM],
+      usedPass: SmartOcrResult['usedPass'],
+      startPct: number,
+      spanPct: number,
+      label: string
+    ) => {
+      activeProgressListener = onProgress
+        ? (pct, stage) => onProgress(startPct + Math.round((pct / 100) * spanPct), `${label}: ${stage}`)
+        : null;
+      await worker.setParameters({
+        tessedit_pageseg_mode: psm,
+        preserve_interword_spaces: '1',
+        user_defined_dpi: '300',
+      });
+      const res = await worker.recognize(canvas, {}, { text: true, blocks: true });
+      const text = reconstructRowsFromPage(res.data).trim() || res.data.text || '';
+      const confidence = Math.round(res.data.confidence || 0);
+      candidates.push({ text, confidence, usedPass, deskewDeg });
+      scores.push(scoreOcrCandidate(text, confidence));
+      return { text, confidence };
+    };
 
-  try {
-    const p1 = await runPass(
-      flatCanvas,
-      isNarrow ? PSM.SINGLE_COLUMN : PSM.AUTO,
-      isNarrow ? 'enhanced-col' : 'enhanced-auto',
-      0,
-      40,
-      'Pass 1/3'
-    );
-    const p1Lines = p1.text.split(/\r?\n/).filter((l) => l.trim().length >= 3).length;
-    if (p1.confidence >= 80 && p1Lines >= 5) {
-      onProgress?.(100, 'OCR complete');
-      return candidates[0];
-    }
-
-    const p2 = await runPass(
-      flatCanvas,
-      PSM.SINGLE_BLOCK,
-      'enhanced-block',
-      40,
-      35,
-      'Pass 2/3'
-    );
-    if (p2.confidence >= 80) {
-      onProgress?.(100, 'OCR complete');
-      return scores[1] >= scores[0] ? candidates[1] : candidates[0];
-    }
-
-    const bestSoFarConf = Math.max(p1.confidence, p2.confidence);
-    if (bestSoFarConf < 74) {
-      await runPass(sauvolaCanvas, PSM.AUTO, 'sauvola', 75, 25, 'Pass 3/3');
-    }
-
-    let bestIdx = 0;
-    for (let i = 1; i < scores.length; i += 1) {
-      if (scores[i] > scores[bestIdx]) {
-        bestIdx = i;
+    try {
+      const p1 = await runPass(
+        flatCanvas,
+        isNarrow ? PSM.SINGLE_COLUMN : PSM.AUTO,
+        isNarrow ? 'enhanced-col' : 'enhanced-auto',
+        0,
+        40,
+        'Pass 1/3'
+      );
+      const p1Lines = p1.text.split(/\r?\n/).filter((l) => l.trim().length >= 3).length;
+      if (p1.confidence >= 80 && p1Lines >= 5) {
+        onProgress?.(100, 'OCR complete');
+        return candidates[0];
       }
+
+      const p2 = await runPass(
+        flatCanvas,
+        PSM.SINGLE_BLOCK,
+        'enhanced-block',
+        40,
+        35,
+        'Pass 2/3'
+      );
+      if (p2.confidence >= 80) {
+        onProgress?.(100, 'OCR complete');
+        return scores[1] >= scores[0] ? candidates[1] : candidates[0];
+      }
+
+      const bestSoFarConf = Math.max(p1.confidence, p2.confidence);
+      if (bestSoFarConf < 74) {
+        await runPass(sauvolaCanvas, PSM.AUTO, 'sauvola', 75, 25, 'Pass 3/3');
+      }
+
+      let bestIdx = 0;
+      for (let i = 1; i < scores.length; i += 1) {
+        if (scores[i] > scores[bestIdx]) {
+          bestIdx = i;
+        }
+      }
+      onProgress?.(100, 'OCR complete');
+      return candidates[bestIdx];
+    } finally {
+      activeProgressListener = null;
+      scheduleIdleWorkerRelease();
     }
-    onProgress?.(100, 'OCR complete');
-    return candidates[bestIdx];
-  } finally {
-    activeProgressListener = null;
-  }
+  });
 }

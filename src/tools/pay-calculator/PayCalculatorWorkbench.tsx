@@ -135,16 +135,19 @@ export default function PayCalculatorWorkbench() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as Partial<PersistedPayState>;
-        const nextA = normalizePayProfile(parsed.offerA, createDefaultOfferA());
-        const nextB = normalizePayProfile(parsed.offerB, createDefaultOfferB());
-        setOfferA(nextA);
-        setOfferB(nextB);
-        if (proNow && parsed.compareMode) {
-          setCompareMode(true);
-        }
-        if (parsed.activeOfferSlot === 'B' && proNow && parsed.compareMode) {
-          setActiveOfferSlot('B');
+        const rawParsed: unknown = JSON.parse(raw);
+        if (rawParsed && typeof rawParsed === 'object' && !Array.isArray(rawParsed)) {
+          const parsed = rawParsed as Partial<PersistedPayState>;
+          const nextA = normalizePayProfile(parsed.offerA, createDefaultOfferA());
+          const nextB = normalizePayProfile(parsed.offerB, createDefaultOfferB());
+          setOfferA(nextA);
+          setOfferB(nextB);
+          if (proNow && parsed.compareMode) {
+            setCompareMode(true);
+          }
+          if (parsed.activeOfferSlot === 'B' && proNow && parsed.compareMode) {
+            setActiveOfferSlot('B');
+          }
         }
       }
     } catch {}
@@ -352,7 +355,7 @@ export default function PayCalculatorWorkbench() {
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <aside className="w-full shrink-0 overflow-hidden rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] lg:sticky lg:top-16 lg:max-h-[calc(100vh-5.5rem)] lg:w-[380px] lg:overflow-y-auto xl:w-[400px]">
+      <aside className="w-full shrink-0 overflow-hidden rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5.5rem)] lg:w-[380px] lg:overflow-y-auto xl:w-[400px]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/80 dark:bg-zinc-900/50 px-4 py-2.5">
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">

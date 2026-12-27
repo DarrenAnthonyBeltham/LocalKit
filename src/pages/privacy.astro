@@ -7,11 +7,11 @@ const { contactEmail } = getMonetizationConfig();
 
 <BaseLayout
   title="Privacy Policy — LocalKit"
-  description="How LocalKit processes files locally in your browser, handles local storage, displays Google ads, and verifies optional Pro licenses."
+  description="How LocalKit by Core Digital processes files locally in your browser, handles IndexedDB and localStorage, serves Google AdSense ads, and verifies optional Pro licenses."
   fullWidth={false}
   hideAds={true}
 >
-  <article class="mx-auto max-w-3xl space-y-6">
+  <article class="mx-auto max-w-3xl space-y-5">
     <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
       <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
         Legal &amp; Privacy
@@ -20,31 +20,37 @@ const { contactEmail } = getMonetizationConfig();
         Privacy Policy
       </h1>
       <p class="mt-1 font-mono text-xs text-zinc-500 dark:text-zinc-400">
-        Effective Date: December 16, 2026
+        Effective Date: December 27, 2026 • Publisher: Core Digital
       </p>
     </header>
 
     <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">1. Local-Only File Processing</h2>
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">1. Local-Only File &amp; Data Processing</h2>
       <p>
-        Every utility on LocalKit—including image compression, PDF merging, PDF form filling, invoice generation, resume formatting, contract scanning, and study tools—processes your files exclusively inside your browser using JavaScript, Canvas, Web Workers, and IndexedDB. Your uploaded documents, photos, signatures, and form values are never transmitted to or stored on LocalKit servers.
+        Every utility on LocalKit—including image compression, ID photo cropping, PDF merging and form filling, receipt OCR scanning, bill splitting, invoicing, resume and cover letter editing, budget tracking, contract scanning, password generation, ZIP archiving, and study tools—processes your files and inputs exclusively inside your web browser using JavaScript, HTML5 Canvas, Web Workers, WebAssembly, and the Web Crypto API.
+      </p>
+      <p>
+        Your documents, images, signatures, passwords, financial figures, and personal notes are never uploaded to, viewed by, or stored on LocalKit or Core Digital servers.
       </p>
     </section>
 
     <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">2. Local Browser Storage</h2>
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">2. Local Browser Storage &amp; Portable Backups</h2>
       <p>
-        Workspace data such as saved invoices, resumes, client directories, flashcard decks, job trackers, theme preferences, and temporary Pro Pass counters are stored locally in your browser via IndexedDB and localStorage. You can inspect, export, or permanently erase all stored data at any time from the Local Vault section on the homepage.
+        To preserve your work between visits without requiring an online account, LocalKit stores saved records (such as invoices, resumes, client directories, budgets, ledgers, flashcard decks, citations, timetables, habits, and receipt vaults) and lightweight preferences (such as theme selection, OCR language, and manual currency rates) locally in your browser via IndexedDB and localStorage.
+      </p>
+      <p>
+        Generated passwords in the Password Generator are not persisted by default. You can inspect storage usage, export a standard or passphrase-encrypted (AES-GCM-256) JSON backup, or permanently delete all stored local data at any time from the Local Vault section on the homepage.
       </p>
     </section>
 
     <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">3. Google AdSense &amp; Rewarded Ads</h2>
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">3. Google AdSense, Cookies &amp; Advertising Choices</h2>
       <p>
-        To keep our utilities free to use, LocalKit may display advertisements served by Google (Google AdSense and Google Ad Manager / Publisher Tags). Third-party vendors, including Google, use cookies or local device identifiers to serve ads based on a user&apos;s prior visits to this website or other websites.
+        To keep LocalKit free to access, we display advertisements served by Google (Google AdSense and, where enabled, Google Publisher Tags for optional rewarded ad passes). Third-party vendors, including Google, use cookies, web beacons, or local device identifiers to serve ads based on your prior visits to this website or other websites on the Internet.
       </p>
       <p>
-        Google&apos;s use of advertising cookies enables it and its partners to serve ads to users based on their visit to this site and/or other sites on the Internet. You may opt out of personalized advertising by visiting{' '}
+        Google’s use of advertising cookies enables Google and its partners to serve personalized or non-personalized ads depending on your regional consent settings and browser controls. You can manage or opt out of personalized advertising at any time through{' '}
         <a
           href="https://adssettings.google.com/"
           target="_blank"
@@ -52,8 +58,8 @@ const { contactEmail } = getMonetizationConfig();
           class="font-medium text-zinc-950 underline dark:text-white"
         >
           Google Ad Settings
-        </a>{' '}
-        or{' '}
+        </a>
+        ,{' '}
         <a
           href="https://www.aboutads.info/choices/"
           target="_blank"
@@ -62,21 +68,56 @@ const { contactEmail } = getMonetizationConfig();
         >
           aboutads.info
         </a>
-        . Users with an active paid LocalKit Pro license receive an ad-free workspace.
+        , or (for visitors in the EEA and UK){' '}
+        <a
+          href="https://www.youronlinechoices.eu/"
+          target="_blank"
+          rel="noreferrer"
+          class="font-medium text-zinc-950 underline dark:text-white"
+        >
+          Your Online Choices
+        </a>
+        . You can also learn how Google uses data from partner sites at{' '}
+        <a
+          href="https://policies.google.com/technologies/partner-sites"
+          target="_blank"
+          rel="noreferrer"
+          class="font-medium text-zinc-950 underline dark:text-white"
+        >
+          Google Privacy &amp; Terms
+        </a>
+        . Users with an active paid LocalKit Pro license receive an ad-free experience.
       </p>
     </section>
 
     <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
       <h2 class="text-base font-semibold text-zinc-950 dark:text-white">4. Pro License Purchases &amp; Verification</h2>
       <p>
-        Optional one-time Pro license purchases are processed by our third-party payment provider (such as Gumroad). LocalKit never collects or stores your credit card or banking information. When you activate a Pro license key, only your license key is sent to our verification endpoint (<code class="font-mono text-xs">/api/verify-license</code>) to validate activation status.
+
+        Optional LocalKit Pro licenses are sold and billed through Gumroad as our third-party merchant/payment platform. Core Digital does not collect, process, or store your payment card or bank account details.
+      </p>
+      <p>
+        When you enter a Pro license key on LocalKit, only the license key is sent to our lightweight verification endpoint (<code class="font-mono text-xs">/api/verify-license</code>), which checks validity with Gumroad’s License API and stores your active status locally. Activated browsers perform a silent background revalidation check approximately once every 7 days (without consuming additional activation slots) solely to verify that the license has not been refunded or revoked.
       </p>
     </section>
 
     <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">5. Contact</h2>
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">5. Third-Party Resources, Hosting Logs &amp; Your Rights</h2>
       <p>
-        If you have questions about this Privacy Policy or data practices, contact us at{' '}
+        Standard web hosting infrastructure (such as Vercel or Cloudflare Pages) and Google Fonts may log basic HTTP request metadata (such as IP address, user agent, and requested URL path) as part of delivering static web pages and typography securely over HTTPS. LocalKit does not run behavioral session-replay trackers or sell personal user profiles.
+      </p>
+      <p>
+        Depending on your jurisdiction (including GDPR in the EEA/UK and CCPA/CPRA in California), you have rights to access, restrict, or delete personal data held by third-party ad networks or payment processors, and you retain direct control over all LocalKit workspace data right inside your browser settings and Local Vault.
+      </p>
+    </section>
+
+    <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">6. Children’s Privacy &amp; Policy Updates</h2>
+      <p>
+        LocalKit is a general-audience productivity utility suite and does not knowingly collect personal information from children under 13 (or the minimum digital consent age in your country). We may update this Privacy Policy as features evolve; the effective date at the top of this page reflects the most recent revision.
+      </p>
+      <p>
+        Questions about this Privacy Policy can be directed to Core Digital at{' '}
         <a href={`mailto:${contactEmail}`} class="font-mono text-xs text-zinc-950 underline dark:text-white">
           {contactEmail}
         </a>

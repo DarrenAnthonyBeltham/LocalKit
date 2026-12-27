@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { zipSync } from 'fflate';
 import {
   AlertCircle,
   Archive,
@@ -28,7 +27,6 @@ import { subscribeLaunchFiles } from '../../lib/launch-queue';
 import { consumeTransferFiles, stageTransferBlob } from '../../lib/transfer';
 import BeforeAfterSlider from './BeforeAfterSlider';
 import { CompressionEngine } from './compressionEngine';
-import { createFaviconPackZip } from './faviconPack';
 import IdPhotoStudio from './IdPhotoStudio';
 import MetadataCard from './MetadataCard';
 import { inspectImageMetadata } from './metadataInspector';
@@ -492,6 +490,7 @@ export default function ImageCompressor() {
         const key = createUniqueZipKey(resolved, usedKeys);
         zipEntries[key] = new Uint8Array(await item.compressedBlob.arrayBuffer());
       }
+      const { zipSync } = await import('fflate');
       const zipped = zipSync(zipEntries);
       const blob = new Blob([new Uint8Array(zipped)], { type: 'application/zip' });
       triggerBlobDownload(blob, 'compressed-images.zip');
@@ -507,6 +506,7 @@ export default function ImageCompressor() {
     setStatusNotice('');
     setPackingFavicons(true);
     try {
+      const { createFaviconPackZip } = await import('./faviconPack');
       const zipBlob = await createFaviconPackZip(targetItem.file);
       const stem =
         (targetItem.file.name.trim() || 'icon').replace(/\.[^.]+$/, '') || 'icon';

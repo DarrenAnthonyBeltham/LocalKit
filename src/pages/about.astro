@@ -1,57 +1,104 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { GUIDE_ARTICLES } from '../lib/guides-data';
 import { TOOL_CATEGORIES, TOOLS_REGISTRY, getToolsByCategory } from '../lib/tools-registry';
 ---
 
 <BaseLayout
   title="About LocalKit — Local-First Browser Utility Workbench"
-  description="Learn how LocalKit delivers 35 fast, privacy-first browser utilities for documents, work, study, and web development without uploading your files."
+
+  description={`Learn how LocalKit by Core Digital delivers ${TOOLS_REGISTRY.length} fast, privacy-first browser utilities for documents, work, study, dev, and daily life without uploading your files.`}
   fullWidth={false}
   hideAds={true}
 >
-  <article class="mx-auto max-w-3xl space-y-6">
-    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
+  <article class="mx-auto max-w-4xl space-y-6">
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-5">
       <p class="font-mono text-[11px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-        About
+        About LocalKit
       </p>
-      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-        Built for fast, private everyday file &amp; document work
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+        Built for fast, private everyday file, finance, and study work
       </h1>
-      <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-        LocalKit brings {TOOLS_REGISTRY.length} focused desktop-grade utilities into a single browser workbench. Instead of uploading sensitive PDFs, job applications, invoices, or photos to unknown servers, every operation runs directly on your device.
+      <p class="mt-2.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        LocalKit is an independent web utility workbench built and maintained by <strong class="font-semibold text-zinc-900 dark:text-zinc-100">Core Digital</strong>. It brings {TOOLS_REGISTRY.length} focused desktop-grade workspaces into a single clean interface—without requiring sign-ups, cloud accounts, or server file uploads.
       </p>
     </header>
 
-    <section class="grid gap-3 sm:grid-cols-2">
-      {TOOL_CATEGORIES.map((category) => {
-        const items = getToolsByCategory(category.id);
-        return (
-          <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-4">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">{category.label}</h2>
-              <span class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                {items.length} {items.length === 1 ? 'tool' : 'tools'}
-              </span>
-            </div>
-            <p class="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{category.description}</p>
-            <ul class="mt-3 space-y-1 text-xs">
-              {items.map((tool) => (
-                <li>
-                  <a href={tool.href} class="text-zinc-700 hover:text-zinc-950 hover:underline dark:text-zinc-300 dark:hover:text-white">
-                    {tool.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+    <section class="grid gap-4 md:grid-cols-3">
+      <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+        <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Zero-Upload Architecture</h2>
+        <p class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+          When you compress images, merge PDFs, scan receipts with OCR, fill out job applications, or generate passwords, every byte is processed locally inside your browser tab using Canvas, Web Workers, WebAssembly, and the Web Crypto API.
+        </p>
+      </div>
+
+      <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+        <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Local-First Persistence</h2>
+        <p class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+          Drafts, invoices, resumes, client lists, flashcard decks, budgets, and receipts stay stored in your own browser’s IndexedDB and localStorage. You can export full v2 JSON backups—optionally encrypted with AES-GCM-256—or wipe everything from the homepage Local Vault at any time.
+        </p>
+      </div>
+
+      <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+        <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">Deterministic &amp; Honest</h2>
+        <p class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+          Calculators use explicit, inspectable math (minor-unit rounding for money, reducing-balance vs. flat-rate loan schedules, SM-2 spaced repetition, and manual offline exchange rates) with clear scope disclaimers rather than hidden black-box assumptions.
+        </p>
+      </div>
     </section>
 
-    <section class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+    <section class="space-y-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <h2 class="text-base font-semibold text-zinc-950 dark:text-white">Why We Built LocalKit</h2>
+      <p>
+        Everyday digital tasks—shrinking a passport photo under 500 KB, merging signed PDF pages, splitting a group dinner receipt, formatting APA citations, or comparing two loan offers—are usually scattered across dozens of cluttered websites that demand account creation, add watermarks, or upload private documents to remote servers.
+      </p>
+      <p>
+        LocalKit consolidates those core workflows into one consistent keyboard-friendly workbench. Tools can even pass data directly to one another inside local IndexedDB—for example, sending logged Timesheet hours straight into the Invoice Generator, sending extracted PDF study notes into Flashcards, or handing scanned receipts into Expense Packs and Monthly Budgets—without any file ever touching a backend server.
+      </p>
+    </section>
+
+    <section class="space-y-3">
+      <div class="flex items-baseline justify-between gap-2">
+        <h2 class="text-base font-semibold text-zinc-950 dark:text-white">All {TOOLS_REGISTRY.length} Browser Workspaces</h2>
+        <a href="/guides" class="font-mono text-xs text-zinc-600 underline hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white">
+          Browse {GUIDE_ARTICLES.length} Practical Guides →
+        </a>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        {TOOL_CATEGORIES.map((category) => {
+          const items = getToolsByCategory(category.id);
+          return (
+            <div class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-zinc-950 dark:text-white">{category.label}</h3>
+                <span class="font-mono text-[11px] tabular-readout text-zinc-500 dark:text-zinc-400">
+                  {items.length} {items.length === 1 ? 'tool' : 'tools'}
+                </span>
+              </div>
+              <p class="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{category.description}</p>
+              <ul class="mt-3 grid gap-1 text-xs">
+                {items.map((tool) => (
+                  <li>
+                    <a href={tool.href} class="text-zinc-700 hover:text-zinc-950 hover:underline dark:text-zinc-300 dark:hover:text-white">
+                      {tool.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+
+    <section class="space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
       <h2 class="text-base font-semibold text-zinc-950 dark:text-white">How LocalKit Stays Sustainable</h2>
-      <p class="mt-2">
-        Core tools are free to use with optional non-intrusive advertising. Users who prefer an ad-free workbench with unlimited exports and batch workflows can support development with a paid Pro license or unlock temporary Pro sessions via rewarded ads.
+      <p>
+        Core calculations, document editing, and exports across every tool are free to use without paywalling basic utility. Ongoing hosting and development are supported through non-intrusive display advertising (Google AdSense) and optional paid LocalKit Pro licenses processed via Gumroad.
+      </p>
+      <p>
+        Pro removes ads and unlocks power-user features such as unlimited saved projects, shareable PNG summary cards, DOCX exports, and AES-GCM encrypted vault backups. Where rewarded ad inventory is available, users can also unlock temporary Pro passes without purchasing a subscription.
       </p>
     </section>
   </article>

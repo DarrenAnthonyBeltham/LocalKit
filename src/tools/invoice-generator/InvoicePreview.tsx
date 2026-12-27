@@ -306,14 +306,14 @@ export default function InvoicePreview({ data, isPro, qrDataUrl }: InvoicePrevie
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-4 border border-zinc-300 bg-zinc-50">
-            <div className="border-r border-zinc-300 px-3 py-2">
+          <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 border border-zinc-300 bg-zinc-50">
+            <div className="border-b border-r border-zinc-300 px-3 py-2 sm:border-b-0 print:border-b-0">
               <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-500">
                 Invoice #
               </p>
               <p className="mt-0.5 font-mono font-bold tabular-nums">{data.invoiceNumber}</p>
             </div>
-            <div className="border-r border-zinc-300 px-3 py-2">
+            <div className="border-b border-zinc-300 px-3 py-2 sm:border-b-0 sm:border-r print:border-b-0 print:border-r">
               <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-500">
                 Issue Date
               </p>

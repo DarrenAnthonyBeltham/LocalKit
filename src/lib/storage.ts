@@ -106,6 +106,17 @@ function getDb() {
         const store = db.createObjectStore('records', { keyPath: 'id' });
         store.createIndex('by-category', 'category');
       },
+      blocking(_currentVersion, _blockedVersion, event) {
+        const target = event.target as IDBDatabase | null;
+        target?.close();
+        dbPromise = null;
+      },
+      terminated() {
+        dbPromise = null;
+      },
+    }).catch((error) => {
+      dbPromise = null;
+      throw error;
     });
   }
   return dbPromise;
@@ -120,6 +131,17 @@ function getClientsDb() {
           store.createIndex('by-name', 'name');
         }
       },
+      blocking(_currentVersion, _blockedVersion, event) {
+        const target = event.target as IDBDatabase | null;
+        target?.close();
+        clientsDbPromise = null;
+      },
+      terminated() {
+        clientsDbPromise = null;
+      },
+    }).catch((error) => {
+      clientsDbPromise = null;
+      throw error;
     });
   }
   return clientsDbPromise;

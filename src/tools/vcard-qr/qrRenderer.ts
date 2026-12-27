@@ -92,6 +92,8 @@ export async function processUploadedLogoFile(file: File): Promise<string> {
     ctx.drawImage(img, drawX, drawY, drawW, drawH);
     return canvas.toDataURL('image/png');
   } finally {
+    canvas.width = 0;
+    canvas.height = 0;
     if (bitmap) {
       bitmap.close();
     }
@@ -187,12 +189,17 @@ export async function generateQrPngBytes(
   const canvas = document.createElement('canvas');
   canvas.width = sizePx;
   canvas.height = sizePx;
-  await renderQrToCanvas(canvas, payload, style, sizePx, isPro);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) {
-    throw new Error('Failed to encode QR PNG image.');
+  try {
+    await renderQrToCanvas(canvas, payload, style, sizePx, isPro);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) {
+      throw new Error('Failed to encode QR PNG image.');
+    }
+    return new Uint8Array(await blob.arrayBuffer());
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
   }
-  return new Uint8Array(await blob.arrayBuffer());
 }
 
 export async function generateQrPngBlob(

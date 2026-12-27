@@ -25,17 +25,7 @@ import {
   SegmentedControl,
   SliderField,
 } from '../../components/ui/StudioControls';
-import {
-  analyzePdfForm,
-  releaseDetectorDocuments,
-  rescanFlatFieldsForPdf,
-} from './formDetector';
-import { buildFilledFormPdf, downloadFilledPdf } from './formExporter';
 import FormStage from './FormStage';
-import {
-  createSampleFlatJobFormPdf,
-  createSampleJobApplicationPdf,
-} from './sampleJobForm';
 import {
   getFieldValueKey,
   type AutoFillProfile,
@@ -86,7 +76,11 @@ function loadSavedProfile(): AutoFillProfile {
   try {
     const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
     if (!raw) return DEFAULT_PROFILE;
-    const parsed = JSON.parse(raw) as Partial<AutoFillProfile>;
+    const rawParsed: unknown = JSON.parse(raw);
+    if (!rawParsed || typeof rawParsed !== 'object' || Array.isArray(rawParsed)) {
+      return DEFAULT_PROFILE;
+    }
+    const parsed = rawParsed as Partial<AutoFillProfile>;
     return {
       fullName: typeof parsed.fullName === 'string' ? parsed.fullName : DEFAULT_PROFILE.fullName,
       email: typeof parsed.email === 'string' ? parsed.email : DEFAULT_PROFILE.email,
@@ -305,7 +299,7 @@ export default function FormFillerWorkbench() {
   useEffect(() => {
     setProfile(loadSavedProfile());
     return () => {
-      void releaseDetectorDocuments();
+      void import('./formDetector').then((m) => m.releaseDetectorDocuments());
       for (const url of createdUrlsRef.current) {
         URL.revokeObjectURL(url);
       }
@@ -332,6 +326,7 @@ export default function FormFillerWorkbench() {
     setLoading(true);
     const nextKey = crypto.randomUUID();
     try {
+      const { analyzePdfForm, releaseDetectorDocuments } = await import('./formDetector');
       await releaseDetectorDocuments();
       const analysis = await analyzePdfForm(nextKey, bytes);
       setDocKey(nextKey);
@@ -381,11 +376,13 @@ export default function FormFillerWorkbench() {
   }
 
   async function handleLoadSampleAcroForm() {
+    const { createSampleJobApplicationPdf } = await import('./sampleJobForm');
     const bytes = await createSampleJobApplicationPdf();
     await loadPdfBytes(bytes, 'sample-job-application.pdf');
   }
 
   async function handleLoadSampleFlatForm() {
+    const { createSampleFlatJobFormPdf } = await import('./sampleJobForm');
     const bytes = await createSampleFlatJobFormPdf();
     await loadPdfBytes(bytes, 'sample-flat-intake-form.pdf');
   }
@@ -395,6 +392,7 @@ export default function FormFillerWorkbench() {
     setErrorBanner('');
     setLoading(true);
     try {
+      const { rescanFlatFieldsForPdf } = await import('./formDetector');
       const discovered = await rescanFlatFieldsForPdf(docKey, pdfBytes, fields);
       if (discovered.length === 0) {
         flashStatus('No additional flat fields or cells found.');
@@ -781,6 +779,7 @@ export default function FormFillerWorkbench() {
     setErrorBanner('');
     setExporting(true);
     try {
+      const { buildFilledFormPdf, downloadFilledPdf } = await import('./formExporter');
       const outBytes = await buildFilledFormPdf(pdfBytes, fields, values, imageAssets, {
         flatten: flattenOnExport,
       });

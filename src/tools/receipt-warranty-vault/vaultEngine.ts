@@ -1,4 +1,3 @@
-import { zipSync } from 'fflate';
 import type { IcsEvent } from '../../lib/ics';
 
 export type ReceiptVaultCategory =
@@ -171,7 +170,9 @@ function dataUrlToUint8Array(dataUrl: string): Uint8Array | null {
   }
 }
 
-export function buildReceiptImagesZip(records: readonly VaultReceiptRecord[]): Uint8Array {
+export async function buildReceiptImagesZip(
+  records: readonly VaultReceiptRecord[]
+): Promise<Uint8Array> {
   const files: Record<string, Uint8Array> = {};
   const used = new Set<string>();
   for (const r of records) {
@@ -193,6 +194,7 @@ export function buildReceiptImagesZip(records: readonly VaultReceiptRecord[]): U
   }
   const enc = new TextEncoder();
   files['receipts-index.csv'] = enc.encode(buildReceiptsCsv(records));
+  const { zipSync } = await import('fflate');
   return zipSync(files, { level: 6 });
 }
 

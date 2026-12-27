@@ -511,7 +511,12 @@ export default function RentSplitterWorkbench() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Roommate rent and utilities split"
+              className="table-scroll-region overflow-x-auto"
+            >
               <table className="w-full min-w-[620px] text-left text-xs">
                 <thead className="border-b border-zinc-200/80 dark:border-zinc-800/80 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
                   <tr>

@@ -16,7 +16,10 @@ import {
 interface PendingJob {
   resolve: (value: CompressionResponse) => void;
   reject: (reason: Error) => void;
+  timerId: number;
 }
+
+const WORKER_JOB_TIMEOUT_MS = 30000;
 
 export interface CompressOptions {
   mode: CompressionMode;
@@ -118,6 +121,7 @@ async function compressOnMainThread(
   options: CompressOptions
 ): Promise<CompressionResult> {
   const bitmap = await createImageBitmap(file);
+  let canvas: HTMLCanvasElement | null = null;
   try {
     const originalWidth = bitmap.width;
     const originalHeight = bitmap.height;
@@ -128,7 +132,7 @@ async function compressOnMainThread(
       options.maxWidth
     );
 
-    const canvas = document.createElement('canvas');
+    canvas = document.createElement('canvas');
     canvas.width = geom.dw;
     canvas.height = geom.dh;
     const ctx = canvas.getContext('2d');
@@ -229,6 +233,10 @@ async function compressOnMainThread(
       engine: 'main-thread',
     };
   } finally {
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
     bitmap.close();
   }
 }
@@ -254,6 +262,7 @@ export class CompressionEngine {
         const res = event.data as CompressionResponse;
         const job = this.pending.get(res.id);
         if (!job) return;
+        window.clearTimeout(job.timerId);
         this.pending.delete(res.id);
         job.resolve(res);
       };
@@ -278,6 +287,7 @@ export class CompressionEngine {
       this.worker = null;
     }
     for (const job of this.pending.values()) {
+      window.clearTimeout(job.timerId);
       job.reject(error);
     }
     this.pending.clear();
@@ -292,7 +302,11 @@ export class CompressionEngine {
         const pngColors = options.format === 'image/png' ? qualityToPngColors(options.quality) : 0;
 
         const response = await new Promise<CompressionResponse>((resolve, reject) => {
-          this.pending.set(id, { resolve, reject });
+          const timerId = window.setTimeout(() => {
+            this.pending.delete(id);
+            reject(new Error('Image compression worker timed out.'));
+          }, WORKER_JOB_TIMEOUT_MS);
+          this.pending.set(id, { resolve, reject, timerId });
           const request: CompressionRequest = {
             id,
             buffer,
@@ -339,6 +353,11 @@ export class CompressionEngine {
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;
+    }
+    const disposedError = new Error('Compression engine disposed.');
+    for (const job of this.pending.values()) {
+      window.clearTimeout(job.timerId);
+      job.reject(disposedError);
     }
     this.pending.clear();
   }

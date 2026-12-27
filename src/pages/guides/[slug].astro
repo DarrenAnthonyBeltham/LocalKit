@@ -1,0 +1,172 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { GUIDE_ARTICLES, type GuideArticle } from '../../lib/guides-data';
+import { getToolBySlug } from '../../lib/tools-registry';
+
+export function getStaticPaths() {
+  return GUIDE_ARTICLES.map((article) => ({
+    params: { slug: article.slug },
+    props: { article },
+  }));
+}
+
+interface Props {
+  article: GuideArticle;
+}
+
+const { article } = Astro.props;
+const baseUrl = (Astro.site?.toString() || 'https://localkit-seven.vercel.app').replace(/\/+$/, '');
+const pageUrl = `${baseUrl}/guides/${article.slug}`;
+
+const relatedTools = article.relatedToolSlugs
+  .map((slug) => getToolBySlug(slug))
+  .filter((tool): tool is NonNullable<typeof tool> => Boolean(tool));
+
+const otherGuides = GUIDE_ARTICLES.filter((item) => item.slug !== article.slug).slice(0, 3);
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: article.title,
+  description: article.description,
+  datePublished: article.publishedAt,
+  dateModified: article.updatedAt,
+  author: {
+    '@type': 'Organization',
+    name: 'Core Digital (LocalKit)',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'LocalKit',
+  },
+  mainEntityOfPage: pageUrl,
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'LocalKit', item: `${baseUrl}/` },
+    { '@type': 'ListItem', position: 2, name: 'Guides', item: `${baseUrl}/guides` },
+    { '@type': 'ListItem', position: 3, name: article.shortTitle, item: pageUrl },
+  ],
+};
+---
+
+<BaseLayout
+  title={`${article.title} — LocalKit Guides`}
+  description={article.description}
+  fullWidth={false}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(articleSchema)} />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
+
+  <article class="mx-auto max-w-3xl space-y-6">
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+      <a href="/" class="hover:text-zinc-950 hover:underline dark:hover:text-white">LocalKit</a>
+      <span aria-hidden="true">/</span>
+      <a href="/guides" class="hover:text-zinc-950 hover:underline dark:hover:text-white">Guides</a>
+      <span aria-hidden="true">/</span>
+      <span class="text-zinc-800 dark:text-zinc-200">{article.shortTitle}</span>
+    </nav>
+
+    <header class="border-b border-zinc-200/80 dark:border-zinc-800/80 pb-5">
+      <div class="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+        <span>{article.category}</span>
+        <span aria-hidden="true">•</span>
+        <span>{article.readingMinutes} min read</span>
+        <span aria-hidden="true">•</span>
+        <span>Updated {article.updatedAt}</span>
+      </div>
+      <h1 class="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">
+        {article.title}
+      </h1>
+      <p class="mt-2.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+        {article.description}
+      </p>
+    </header>
+
+    <section class="rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/80 dark:bg-[#111113] p-5">
+      <h2 class="font-mono text-[11px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+        Key Takeaways
+      </h2>
+      <ul class="mt-2.5 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+        {article.keyTakeaways.map((point) => (
+          <li>{point}</li>
+        ))}
+      </ul>
+    </section>
+
+    <div class="space-y-6">
+      {article.sections.map((section) => (
+        <section class="space-y-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5 sm:p-6">
+          <h2 class="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">
+            {section.heading}
+          </h2>
+          {section.paragraphs.map((paragraph) => (
+            <p class="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+              {paragraph}
+            </p>
+          ))}
+          {section.bullets && section.bullets.length > 0 && (
+            <ul class="list-disc space-y-1.5 pl-5 pt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+              {section.bullets.map((bullet) => (
+                <li>{bullet}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+
+    {relatedTools.length > 0 && (
+      <section class="space-y-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-5">
+        <h2 class="text-base font-semibold text-zinc-950 dark:text-white">
+          Try These LocalKit Tools Directly in Your Browser
+        </h2>
+        <div class="grid gap-3 sm:grid-cols-2">
+          {relatedTools.map((tool) => (
+            <a
+              href={tool.href}
+              class="group rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-[#09090B] p-3.5 transition-colors hover:border-zinc-400 dark:hover:border-zinc-600"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-semibold text-zinc-950 group-hover:underline dark:text-white">
+                  {tool.name}
+                </span>
+                <span class="font-mono text-[11px] text-zinc-500">Open →</span>
+              </div>
+              <p class="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                {tool.description}
+              </p>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="space-y-3 border-t border-zinc-200/80 dark:border-zinc-800/80 pt-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-zinc-950 dark:text-white">More Practical Guides</h2>
+        <a href="/guides" class="font-mono text-xs text-zinc-600 underline hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white">
+          All guides →
+        </a>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-3">
+        {otherGuides.map((item) => (
+          <a
+            href={`/guides/${item.slug}`}
+            class="rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-3.5 transition-colors hover:border-zinc-400 dark:hover:border-zinc-600"
+          >
+            <p class="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              {item.category}
+            </p>
+            <p class="mt-1 text-xs font-semibold leading-snug text-zinc-950 dark:text-white">
+              {item.shortTitle}
+            </p>
+          </a>
+        ))}
+      </div>
+    </section>
+  </article>
+</BaseLayout>

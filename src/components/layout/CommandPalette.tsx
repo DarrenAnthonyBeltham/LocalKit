@@ -92,22 +92,6 @@ interface PaletteItem {
   onSelect?: () => void;
 }
 
-function applyThemeToDocument(override: 'light' | 'dark' | null) {
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const isDark = override === 'dark' || (!override && prefersDark);
-  document.documentElement.classList.toggle('dark', isDark);
-
-  const schemeMeta = document.querySelector('meta[name="color-scheme"]');
-  if (schemeMeta) {
-    schemeMeta.setAttribute('content', override ?? 'light dark');
-  }
-  const themeMeta = document.querySelector('meta[name="theme-color"]');
-  if (themeMeta) {
-    themeMeta.setAttribute('content', isDark ? '#09090b' : '#fafafa');
-  }
-  return isDark;
-}
-
 export default function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -120,31 +104,22 @@ export default function CommandPalette() {
   const pressedOutsideRef = useRef(false);
 
   useEffect(() => {
-    setIsDark(document.documentElement.classList.contains('dark'));
-
-    const toggleTheme = () => {
-      const currentlyDark = document.documentElement.classList.contains('dark');
-      const target: 'light' | 'dark' = currentlyDark ? 'light' : 'dark';
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const systemTheme: 'light' | 'dark' = prefersDark ? 'dark' : 'light';
-      const nextOverride: 'light' | 'dark' | null = target === systemTheme ? null : target;
-
-      try {
-        if (nextOverride === null) {
-          localStorage.removeItem('localkit_theme');
-        } else {
-          localStorage.setItem('localkit_theme', nextOverride);
-        }
-      } catch {}
-
-      const appliedDark = applyThemeToDocument(nextOverride);
-      setIsDark(appliedDark);
+    const win = window as Window & {
+      __lkPaletteMounted?: boolean;
+      __lkPendingPalette?: boolean;
+      __lkClearShellBuffers?: (kind: 'palette' | 'pro') => void;
     };
+    win.__lkPaletteMounted = true;
+    setIsDark(document.documentElement.classList.contains('dark'));
+    win.__lkClearShellBuffers?.('palette');
 
-    const onStorage = (e: StorageEvent) => {
-      if (e.key !== 'localkit_theme') return;
-      const stored = e.newValue === 'dark' || e.newValue === 'light' ? e.newValue : null;
-      setIsDark(applyThemeToDocument(stored));
+    if (win.__lkPendingPalette) {
+      win.__lkPendingPalette = false;
+      setOpen(true);
+    }
+
+    const onThemeChanged = () => {
+      setIsDark(document.documentElement.classList.contains('dark'));
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -156,25 +131,13 @@ export default function CommandPalette() {
 
     const onOpen = () => setOpen(true);
 
-    const win = window as unknown as {
-      __lkPendingPalette?: boolean;
-      __lkClearShellBuffers?: (kind: 'palette' | 'pro') => void;
-    };
-    win.__lkClearShellBuffers?.('palette');
-    if (win.__lkPendingPalette) {
-      win.__lkPendingPalette = false;
-      setOpen(true);
-    }
-
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('open-command-palette', onOpen);
-    window.addEventListener('toggle-theme', toggleTheme);
-    window.addEventListener('storage', onStorage);
+    window.addEventListener('theme-changed', onThemeChanged);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('open-command-palette', onOpen);
-      window.removeEventListener('toggle-theme', toggleTheme);
-      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('theme-changed', onThemeChanged);
     };
   }, []);
 

@@ -335,7 +335,12 @@ export default function ZipToolsWorkbench() {
               Select a local .zip archive to inspect and extract safely in memory.
             </div>
           ) : (
-            <div className="overflow-auto rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 max-h-[460px]">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="ZIP archive contents"
+              className="table-scroll-region overflow-auto rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 max-h-[460px]"
+            >
               <table className="w-full text-xs">
                 <thead className="sticky top-0 bg-zinc-50 dark:bg-[#09090B] border-b border-zinc-200/80 dark:border-zinc-800/80 text-left font-mono text-[10px] uppercase tracking-wider text-zinc-500">
                   <tr>

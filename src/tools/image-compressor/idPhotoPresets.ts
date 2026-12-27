@@ -539,8 +539,10 @@ export async function renderIdPhotoExportBlob(
   backdropSensitivity: number
 ): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
+  let prepared: HTMLCanvasElement | null = null;
+  let outCanvas: HTMLCanvasElement | null = null;
   try {
-    const prepared = buildPreparedSourceCanvas(
+    prepared = buildPreparedSourceCanvas(
       bitmap,
       crop.rotationDeg,
       backdropKeyEnabled ? 1600 : null,
@@ -548,7 +550,7 @@ export async function renderIdPhotoExportBlob(
       backdropSensitivity
     );
     const bgHex = getBackgroundById(backgroundId).hex;
-    const outCanvas = document.createElement('canvas');
+    outCanvas = document.createElement('canvas');
     drawIdPhotoToCanvas(
       prepared,
       outCanvas,
@@ -562,6 +564,14 @@ export async function renderIdPhotoExportBlob(
     );
     return await canvasToExportBlob(outCanvas, format, 0.95);
   } finally {
+    if (prepared) {
+      prepared.width = 0;
+      prepared.height = 0;
+    }
+    if (outCanvas) {
+      outCanvas.width = 0;
+      outCanvas.height = 0;
+    }
     bitmap.close();
   }
 }
@@ -622,8 +632,11 @@ export async function renderPrintSheet(
   backdropSensitivity: number
 ): Promise<PrintSheetResult> {
   const bitmap = await createImageBitmap(file);
+  let prepared: HTMLCanvasElement | null = null;
+  let tileCanvas: HTMLCanvasElement | null = null;
+  let sheetCanvas: HTMLCanvasElement | null = null;
   try {
-    const prepared = buildPreparedSourceCanvas(
+    prepared = buildPreparedSourceCanvas(
       bitmap,
       crop.rotationDeg,
       backdropKeyEnabled ? 1600 : null,
@@ -632,7 +645,7 @@ export async function renderPrintSheet(
     );
     const bgHex = getBackgroundById(backgroundId).hex;
 
-    const tileCanvas = document.createElement('canvas');
+    tileCanvas = document.createElement('canvas');
     drawIdPhotoToCanvas(
       prepared,
       tileCanvas,
@@ -650,7 +663,7 @@ export async function renderPrintSheet(
       preset.printTileHeightPx
     );
 
-    const sheetCanvas = document.createElement('canvas');
+    sheetCanvas = document.createElement('canvas');
     sheetCanvas.width = layout.sheetWidth;
     sheetCanvas.height = layout.sheetHeight;
     const ctx = sheetCanvas.getContext('2d');
@@ -780,6 +793,18 @@ export async function renderPrintSheet(
     const previewUrl = URL.createObjectURL(blob);
     return { blob, previewUrl, layout, format };
   } finally {
+    if (prepared) {
+      prepared.width = 0;
+      prepared.height = 0;
+    }
+    if (tileCanvas) {
+      tileCanvas.width = 0;
+      tileCanvas.height = 0;
+    }
+    if (sheetCanvas) {
+      sheetCanvas.width = 0;
+      sheetCanvas.height = 0;
+    }
     bitmap.close();
   }
 }

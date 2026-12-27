@@ -904,49 +904,54 @@ export default function InvoiceGenerator() {
             </button>
           }
         >
-          <div className="space-y-2">
-            <div className="grid grid-cols-12 gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+          <div className="space-y-2.5 sm:space-y-2">
+            <div className="hidden grid-cols-12 gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 sm:grid">
               <span className="col-span-6">Description</span>
               <span className="col-span-2 text-right">Qty</span>
               <span className="col-span-3 text-right">Rate</span>
               <span className="col-span-1" />
             </div>
             {data.items.map((item) => (
-              <div key={item.id} className="grid grid-cols-12 items-center gap-1.5">
+              <div
+                key={item.id}
+                className="grid grid-cols-12 items-center gap-1.5 rounded-lg border border-zinc-200/70 p-2 sm:rounded-none sm:border-0 sm:p-0 dark:border-zinc-800/70"
+              >
                 <input
                   value={item.description}
                   placeholder="Service or item"
                   onChange={(e) => updateItem(item.id, 'description', e.target.value)}
-                  className={`${inputBaseClass} col-span-6`}
+                  className={`${inputBaseClass} col-span-12 sm:col-span-6`}
                 />
                 <input
                   type="number"
                   min="0"
                   step="any"
                   aria-label="Quantity"
+                  placeholder="Qty"
                   value={item.qty}
                   onChange={(e) =>
                     updateItem(item.id, 'qty', Math.max(0, Number(e.target.value) || 0))
                   }
-                  className={`${inputBaseClass} col-span-2 px-1.5 text-right font-mono tabular-nums`}
+                  className={`${inputBaseClass} col-span-4 sm:col-span-2 px-1.5 text-right font-mono tabular-nums`}
                 />
                 <input
                   type="number"
                   min="0"
                   step="any"
                   aria-label="Rate"
+                  placeholder="Rate"
                   value={item.rate}
                   onChange={(e) =>
                     updateItem(item.id, 'rate', Math.max(0, Number(e.target.value) || 0))
                   }
-                  className={`${inputBaseClass} col-span-3 px-1.5 text-right font-mono tabular-nums`}
+                  className={`${inputBaseClass} col-span-6 sm:col-span-3 px-1.5 text-right font-mono tabular-nums`}
                 />
                 <button
                   type="button"
                   onClick={() => removeItem(item.id)}
                   disabled={data.items.length <= 1}
                   aria-label="Remove line item"
-                  className="col-span-1 flex h-7 items-center justify-center rounded text-zinc-400 hover:bg-red-500/10 hover:text-red-600 disabled:opacity-30 dark:hover:text-red-400"
+                  className="col-span-2 sm:col-span-1 flex h-8 sm:h-7 items-center justify-center rounded text-zinc-400 hover:bg-red-500/10 hover:text-red-600 disabled:opacity-30 dark:hover:text-red-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -961,7 +966,7 @@ export default function InvoiceGenerator() {
           defaultOpen
         >
           <div className="space-y-3">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <div>
                 <label className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                   Tax %
