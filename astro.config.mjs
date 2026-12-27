@@ -16,7 +16,7 @@ export default defineConfig({
   },
   integrations: [react()],
   build: {
-    inlineStylesheets: 'auto',
+    inlineStylesheets: 'always',
   },
   vite: {
     plugins: [tailwindcss()],

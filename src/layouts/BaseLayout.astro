@@ -1,8 +1,6 @@
 ---
 import '../styles/global.css';
-import AdSlot from '../components/layout/AdSlot';
-import CommandPalette from '../components/layout/CommandPalette';
-import ProModal from '../components/layout/ProModal';
+import AdSlot from '../components/layout/AdSlot.astro';
 import ToolEditorialGuide from '../components/layout/ToolEditorialGuide.astro';
 import { COMPARE_PAGES } from '../lib/compare-pages';
 import { getMonetizationConfig } from '../lib/monetization';
@@ -212,11 +210,6 @@ const serializedStructuredData =
         <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
         <link rel="dns-prefetch" href="https://googleads.g.doubleclick.net" />
         <meta name="google-adsense-account" content={monetization.adsenseClient} />
-        <script
-          async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(monetization.adsenseClient)}`}
-          crossorigin="anonymous"
-        ></script>
       </>
     )}
     {monetization.gptRewardedSlot && (
@@ -253,7 +246,11 @@ const serializedStructuredData =
       })();
     </script>
   </head>
-  <body class="min-h-dvh bg-[#FAFAFA] text-zinc-950 dark:bg-[#09090B] dark:text-zinc-100 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950">
+  <body
+    data-adsense-client={monetization.adsenseClient}
+    class="bg-[#FAFAFA] text-zinc-950 dark:bg-[#09090B] dark:text-zinc-100 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950"
+  >
+    <div id="app-shell" class="flex min-h-dvh flex-col">
     <a
       href="#main-content"
       class="no-print sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-zinc-950 focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-white dark:focus:bg-white dark:focus:text-zinc-950"
@@ -324,7 +321,7 @@ const serializedStructuredData =
                       <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
                         {category.label}
                       </span>
-                      <span class="font-mono text-[10px] tabular-readout text-zinc-400 dark:text-zinc-500">
+                      <span class="font-mono text-[10px] tabular-readout text-zinc-600 dark:text-zinc-400">
                         {tools.length} {tools.length === 1 ? 'tool' : 'tools'}
                       </span>
                     </div>
@@ -534,7 +531,7 @@ const serializedStructuredData =
     <main
       id="main-content"
       class:list={[
-        'mx-auto w-full',
+        'mx-auto w-full flex-1',
         useWideLayout ? 'max-w-[1600px] px-3 py-4 sm:px-5 sm:py-5' : 'max-w-6xl px-4 py-8 sm:px-6 sm:py-10',
       ]}
     >
@@ -549,14 +546,14 @@ const serializedStructuredData =
           useWideLayout ? 'max-w-[1600px] px-3 sm:px-5' : 'max-w-6xl px-4 sm:px-6',
         ]}
       >
-        <AdSlot client:visible />
+        <AdSlot />
       </div>
     )}
 
     <footer class="no-print defer-render-footer mt-8 border-t border-zinc-200/80 dark:border-zinc-800/80 bg-[#FAFAFA] dark:bg-[#09090B]">
       <div
         class:list={[
-          'mx-auto flex w-full flex-col gap-3 py-5 text-xs text-zinc-500 dark:text-zinc-400 sm:flex-row sm:items-center sm:justify-between',
+          'mx-auto flex w-full flex-col gap-3 py-5 text-xs text-zinc-600 dark:text-zinc-400 sm:flex-row sm:items-center sm:justify-between',
           useWideLayout ? 'max-w-[1600px] px-3 sm:px-5' : 'max-w-6xl px-4 sm:px-6',
         ]}
       >
@@ -583,9 +580,9 @@ const serializedStructuredData =
         </nav>
       </div>
     </footer>
+    </div>
 
-    <CommandPalette client:idle />
-    <ProModal client:idle />
+    <div id="lk-shell-modals"></div>
 
     <script is:inline>
       (function () {
@@ -677,10 +674,56 @@ const serializedStructuredData =
             label.textContent = 'Pro';
             dot.classList.add('hidden');
           }
+          var adContainers = document.querySelectorAll('[data-lk-ad-container]');
+          for (var i = 0; i < adContainers.length; i += 1) {
+            adContainers[i].classList.toggle('hidden', hasPaid);
+          }
+          return hasPaid;
         }
-        syncProButton();
+        var isPaidPro = syncProButton();
         window.addEventListener('pro-status-changed', syncProButton);
         window.setInterval(syncProButton, 30000);
+
+        var adsClient = document.body.getAttribute('data-adsense-client') || '';
+        if (adsClient && !isPaidPro) {
+          var adsLoaded = false;
+          function bootAdSense() {
+            if (adsLoaded) return;
+            if (syncProButton()) return;
+            adsLoaded = true;
+            var existing = document.querySelector('script[data-lk-adsense]');
+            if (!existing) {
+              var s = document.createElement('script');
+              s.async = true;
+              s.crossOrigin = 'anonymous';
+              s.setAttribute('data-lk-adsense', '1');
+              s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(adsClient);
+              document.head.appendChild(s);
+            }
+            var slots = document.querySelectorAll('ins[data-lk-ad-ins]');
+            for (var j = 0; j < slots.length; j += 1) {
+              if (!slots[j].getAttribute('data-lk-ad-pushed')) {
+                slots[j].setAttribute('data-lk-ad-pushed', '1');
+                try {
+                  (window.adsbygoogle = window.adsbygoogle || []).push({});
+                } catch {}
+              }
+            }
+          }
+          var interactionEvents = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+          function onFirstInteraction() {
+            for (var k = 0; k < interactionEvents.length; k += 1) {
+              window.removeEventListener(interactionEvents[k], onFirstInteraction);
+            }
+            bootAdSense();
+          }
+          for (var m = 0; m < interactionEvents.length; m += 1) {
+            window.addEventListener(interactionEvents[m], onFirstInteraction, { passive: true, once: true });
+          }
+          window.addEventListener('load', function () {
+            window.setTimeout(bootAdSense, 4500);
+          });
+        }
 
         var privacyBtn = document.getElementById('privacy-settings-btn');
         function showPrivacyBtnIfCmpPresent() {
@@ -709,8 +752,10 @@ const serializedStructuredData =
 
     <script>
       import { initLaunchQueue } from '../lib/launch-queue';
+      import { initShellModals } from '../lib/shell-modals';
 
       initLaunchQueue();
+      initShellModals();
 
       const supportsAnchorArea =
         typeof CSS !== 'undefined' &&

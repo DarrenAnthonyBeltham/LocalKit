@@ -133,10 +133,10 @@ const organizationSchema = {
         </p>
       </div>
       <div class="flex items-center gap-3 font-mono text-[11px]">
-        <a href="/compare" class="text-zinc-500 underline hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white">
+        <a href="/compare" class="text-zinc-600 underline hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white">
           Compare alternatives
         </a>
-        <a href="/teams" class="text-zinc-500 underline hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white">
+        <a href="/teams" class="text-zinc-600 underline hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white">
           For teams
         </a>
       </div>
@@ -149,7 +149,7 @@ const organizationSchema = {
           class="group flex flex-col justify-between rounded-xl border border-zinc-950/15 dark:border-white/15 bg-white dark:bg-[#111113] p-4 transition-colors hover:border-zinc-950 dark:hover:border-white"
         >
           <div>
-            <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+            <span class="font-mono text-[10px] uppercase tracking-widest text-zinc-600 dark:text-zinc-400">
               0{index + 1} • Flagship
             </span>
             <h3 class="mt-1.5 text-sm font-semibold tracking-tight text-zinc-950 dark:text-white">
@@ -272,7 +272,7 @@ const organizationSchema = {
     </div>
   </section>
 
-  <section class="defer-render mt-6 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-4 sm:px-5">
+  <section id="local-vault-section" class="defer-render mt-6 rounded-xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] p-4 sm:px-5">
     <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <div class="space-y-1">
         <div class="flex flex-wrap items-center gap-2">
@@ -520,21 +520,14 @@ const organizationSchema = {
   </dialog>
 
   <script>
-    import { isEncryptedBackupText, type ImportMode } from '../lib/backup';
-    import { getProStatus, openProModal } from '../lib/license';
-    import {
-      exportVaultBackup,
-      getStorageStats,
-      importVaultBackup,
-      wipeAllLocalData,
-    } from '../lib/storage';
-    import { TOOL_CATEGORIES, TOOLS_REGISTRY, matchToolForFile } from '../lib/tools-registry';
-    import { stageTransferFiles, type TransferTarget } from '../lib/transfer';
+    import type { ImportMode } from '../lib/backup';
+    import type { TransferTarget } from '../lib/transfer';
 
     const dropzone = document.getElementById('universal-dropzone');
     const browseBtn = document.getElementById('universal-browse-btn');
     const fileInput = document.getElementById('universal-file-input') as HTMLInputElement | null;
     const dropzoneStatus = document.getElementById('dropzone-status');
+    const vaultSection = document.getElementById('local-vault-section');
     const exportBtn = document.getElementById('export-backup-btn');
     const exportEncryptedBtn = document.getElementById('export-encrypted-btn');
     const exportEncryptedLabel = document.getElementById('export-encrypted-label');
@@ -561,6 +554,31 @@ const organizationSchema = {
 
     let pendingEncryptedJson = '';
     let pendingImportMode: ImportMode = 'merge';
+
+    function hasActivePro(): boolean {
+      try {
+        const raw = localStorage.getItem('localkit_pro_license');
+        if (raw) {
+          const parsed = JSON.parse(raw) as {
+            isPro?: boolean;
+            key?: string;
+            token?: string;
+            tokenExpiresAt?: string;
+          };
+          const hasKey = typeof parsed.key === 'string' && parsed.key.trim().length > 0;
+          const tokenParts = typeof parsed.token === 'string' ? parsed.token.split('.') : [];
+          const hasToken = tokenParts.length === 2 && tokenParts[0].length > 0 && tokenParts[1].length > 0;
+          const expired = parsed.tokenExpiresAt ? Date.parse(parsed.tokenExpiresAt) <= Date.now() : false;
+          if (parsed.isPro && (hasKey || hasToken) && !expired) return true;
+        }
+        const passRaw = localStorage.getItem('localkit_ad_pass');
+        if (passRaw) {
+          const pass = JSON.parse(passRaw) as { expiresAt?: string };
+          if (pass.expiresAt && Date.parse(pass.expiresAt) > Date.now()) return true;
+        }
+      } catch {}
+      return false;
+    }
 
     const categoryTabButtons = Array.from(
       document.querySelectorAll<HTMLButtonElement>('[data-category-tab]')
@@ -608,14 +626,12 @@ const organizationSchema = {
       if (emptyCategoryCard) {
         emptyCategoryCard.classList.toggle('hidden', visibleCount > 0);
         if (visibleCount === 0) {
-          const meta = TOOL_CATEGORIES.find((c) => c.id === categoryId);
           if (emptyCategoryTitle) {
-            emptyCategoryTitle.textContent = meta ? `${meta.label} tools coming soon` : 'Coming soon';
+            emptyCategoryTitle.textContent = 'Coming soon';
           }
           if (emptyCategoryDesc) {
-            emptyCategoryDesc.textContent = meta
-              ? meta.description
-              : 'Workspaces for this category are queued in the LocalKit roadmap.';
+            emptyCategoryDesc.textContent =
+              'Workspaces for this category are queued in the LocalKit roadmap.';
           }
         }
       }
@@ -679,6 +695,7 @@ const organizationSchema = {
 
     async function refreshVaultTelemetry() {
       try {
+        const { getStorageStats } = await import('../lib/storage');
         const stats = await getStorageStats();
         if (recordsCountEl) {
           recordsCountEl.textContent = `${stats.recordCount} ${stats.recordCount === 1 ? 'record' : 'records'}`;
@@ -702,7 +719,7 @@ const organizationSchema = {
 
     function syncEncryptedExportButton() {
       if (!exportEncryptedLabel) return;
-      exportEncryptedLabel.textContent = getProStatus().isPro
+      exportEncryptedLabel.textContent = hasActivePro()
         ? 'Export Encrypted'
         : 'Export Encrypted (Pro)';
     }
@@ -714,6 +731,11 @@ const organizationSchema = {
     async function routeDroppedFiles(files: File[]) {
       if (files.length === 0) return;
       showDropzoneError('');
+
+      const [{ TOOLS_REGISTRY, matchToolForFile }, { stageTransferFiles }] = await Promise.all([
+        import('../lib/tools-registry'),
+        import('../lib/transfer'),
+      ]);
 
       const targetSlugs = new Set<string>();
       for (const file of files) {
@@ -820,6 +842,7 @@ const organizationSchema = {
 
     exportBtn?.addEventListener('click', async () => {
       try {
+        const { exportVaultBackup } = await import('../lib/storage');
         const result = await exportVaultBackup();
         triggerJsonDownload(result.json, '');
         showBackupStatus('Backup v2 exported locally (records, clients, drafts).');
@@ -829,8 +852,8 @@ const organizationSchema = {
     });
 
     exportEncryptedBtn?.addEventListener('click', () => {
-      if (!getProStatus().isPro) {
-        openProModal();
+      if (!hasActivePro()) {
+        window.dispatchEvent(new CustomEvent('open-pro-modal'));
         return;
       }
       if (encryptError) {
@@ -851,6 +874,7 @@ const organizationSchema = {
       e.preventDefault();
       const passphrase = encryptInput?.value ?? '';
       try {
+        const { exportVaultBackup } = await import('../lib/storage');
         const result = await exportVaultBackup({ passphrase });
         triggerJsonDownload(result.json, '-encrypted');
         encryptDialog?.close('done');
@@ -868,6 +892,10 @@ const organizationSchema = {
       if (!file) return;
       const mode: ImportMode = importModeSelect?.value === 'replace' ? 'replace' : 'merge';
       try {
+        const [{ isEncryptedBackupText }, { importVaultBackup }] = await Promise.all([
+          import('../lib/backup'),
+          import('../lib/storage'),
+        ]);
         const text = await file.text();
         if (isEncryptedBackupText(text)) {
           pendingEncryptedJson = text;
@@ -901,6 +929,7 @@ const organizationSchema = {
       e.preventDefault();
       const passphrase = decryptInput?.value ?? '';
       try {
+        const { importVaultBackup } = await import('../lib/storage');
         const summary = await importVaultBackup(pendingEncryptedJson, {
           mode: pendingImportMode,
           passphrase,
@@ -928,6 +957,7 @@ const organizationSchema = {
     });
 
     wipeConfirmBtn?.addEventListener('click', async () => {
+      const { wipeAllLocalData } = await import('../lib/storage');
       await wipeAllLocalData();
       wipeDialog?.close('confirm');
       await refreshVaultTelemetry();
@@ -951,9 +981,11 @@ const organizationSchema = {
     }
 
     const shortcutMap: Record<string, string> = {};
-    for (const tool of TOOLS_REGISTRY) {
-      if (tool.shortcut) {
-        shortcutMap[tool.shortcut] = tool.href;
+    for (const card of toolCards) {
+      const key = card.dataset.toolKey;
+      const href = card.getAttribute('href');
+      if (key && href) {
+        shortcutMap[key] = href;
       }
     }
 
@@ -979,6 +1011,19 @@ const organizationSchema = {
 
     syncEncryptedExportButton();
     window.addEventListener('pro-status-changed', syncEncryptedExportButton);
-    void refreshVaultTelemetry();
+    if (vaultSection && 'IntersectionObserver' in window) {
+      const vaultObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            vaultObserver.disconnect();
+            void refreshVaultTelemetry();
+          }
+        },
+        { rootMargin: '200px' }
+      );
+      vaultObserver.observe(vaultSection);
+    } else {
+      void refreshVaultTelemetry();
+    }
   </script>
 </BaseLayout>
