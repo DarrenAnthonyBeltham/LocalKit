@@ -135,6 +135,7 @@ export default function ReceiptWarrantyVaultWorkbench() {
 
       if (runOcr) {
         setOcrBusy(true);
+        let colorCanvas: HTMLCanvasElement | null = null;
         let flatCanvas: HTMLCanvasElement | null = null;
         let sauvolaCanvas: HTMLCanvasElement | null = null;
         let previewUrl = '';
@@ -144,6 +145,7 @@ export default function ReceiptWarrantyVaultWorkbench() {
             autoCrop: true,
             autoDeskew: true,
           });
+          colorCanvas = prepared.colorCanvas;
           flatCanvas = prepared.flatCanvas;
           sauvolaCanvas = prepared.sauvolaCanvas;
           previewUrl = prepared.previewUrl;
@@ -152,7 +154,10 @@ export default function ReceiptWarrantyVaultWorkbench() {
           const ocrResult = await runSmartDualPassOcr(
             prepared.flatCanvas,
             prepared.sauvolaCanvas,
-            prepared.deskewDeg
+            prepared.deskewDeg,
+            undefined,
+            prepared.colorCanvas,
+            'receipt'
           );
           const parsed = parseReceiptText(ocrResult.text);
           const detectedDate = extractReceiptDate(ocrResult.text);
@@ -177,6 +182,10 @@ export default function ReceiptWarrantyVaultWorkbench() {
         } catch {
           setNotice('Photo attached. Local OCR could not parse text; fill fields manually.');
         } finally {
+          if (colorCanvas) {
+            colorCanvas.width = 0;
+            colorCanvas.height = 0;
+          }
           if (flatCanvas) {
             flatCanvas.width = 0;
             flatCanvas.height = 0;

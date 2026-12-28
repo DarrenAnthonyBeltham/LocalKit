@@ -11,7 +11,7 @@ export default function OcrLanguageSelect({
   className = '',
   compact = false,
 }: OcrLanguageSelectProps) {
-  const [lang, setLang] = useState('eng');
+  const [lang, setLang] = useState('eng+deu+fra+spa');
 
   useEffect(() => {
     setLang(getOcrLanguage());
@@ -25,7 +25,7 @@ export default function OcrLanguageSelect({
 
   return (
     <label
-      title="OCR recognition language (downloads locally on demand)"
+      title="PaddleOCR language pack (downloads locally once & caches offline)"
       className={`inline-flex items-center gap-1.5 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#09090B] text-zinc-700 dark:text-zinc-300 ${
         compact ? 'h-7 px-1.5 text-[11px]' : 'h-8 px-2 text-xs'
       } ${className}`}

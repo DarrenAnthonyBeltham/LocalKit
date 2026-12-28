@@ -743,8 +743,22 @@ const serializedStructuredData =
           showPrivacyBtnIfCmpPresent();
         }
         if ('serviceWorker' in navigator) {
+          var isLocalHost =
+            window.location.hostname === 'localhost' ||
+            window.location.hostname === '127.0.0.1';
           window.addEventListener('load', function () {
-            navigator.serviceWorker.register('/sw.js').catch(function () {});
+            if (isLocalHost) {
+              navigator.serviceWorker
+                .getRegistrations()
+                .then(function (regs) {
+                  regs.forEach(function (reg) {
+                    reg.unregister();
+                  });
+                })
+                .catch(function () {});
+            } else {
+              navigator.serviceWorker.register('/sw.js').catch(function () {});
+            }
           });
         }
       })();

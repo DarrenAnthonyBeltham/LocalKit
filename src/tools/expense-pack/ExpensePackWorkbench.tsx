@@ -274,6 +274,7 @@ export default function ExpensePackWorkbench() {
     setErrorMessage('');
     setScanningReceiptId(receipt.id);
 
+    let colorCanvas: HTMLCanvasElement | null = null;
     let flatCanvas: HTMLCanvasElement | null = null;
     let sauvolaCanvas: HTMLCanvasElement | null = null;
     let previewUrl = '';
@@ -289,6 +290,7 @@ export default function ExpensePackWorkbench() {
         autoCrop: true,
         autoDeskew: true,
       });
+      colorCanvas = prepared.colorCanvas;
       flatCanvas = prepared.flatCanvas;
       sauvolaCanvas = prepared.sauvolaCanvas;
       previewUrl = prepared.previewUrl;
@@ -297,7 +299,10 @@ export default function ExpensePackWorkbench() {
       const ocrResult = await runSmartDualPassOcr(
         prepared.flatCanvas,
         prepared.sauvolaCanvas,
-        prepared.deskewDeg
+        prepared.deskewDeg,
+        undefined,
+        prepared.colorCanvas,
+        'receipt'
       );
       const parsed = parseReceiptText(ocrResult.text);
       const extractedDate = extractReceiptDate(ocrResult.text);
@@ -328,6 +333,10 @@ export default function ExpensePackWorkbench() {
     } catch {
       setErrorMessage('Failed to run local OCR on this receipt image.');
     } finally {
+      if (colorCanvas) {
+        colorCanvas.width = 0;
+        colorCanvas.height = 0;
+      }
       if (flatCanvas) {
         flatCanvas.width = 0;
         flatCanvas.height = 0;

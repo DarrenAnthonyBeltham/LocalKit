@@ -471,13 +471,21 @@ export default function PdfScanPanel({
     onError('');
     setCopiedOcr(false);
     setOcrBusy(true);
+    let colorCanvas: HTMLCanvasElement | null = null;
     let enhancedCanvas: HTMLCanvasElement | null = null;
     let sauvolaCanvas: HTMLCanvasElement | null = null;
     try {
       const decoded = await decodeFileToCanvas(activeItem.file, 2000);
+      colorCanvas = document.createElement('canvas');
       enhancedCanvas = document.createElement('canvas');
       sauvolaCanvas = document.createElement('canvas');
       try {
+        renderFilteredScan(
+          decoded.canvas,
+          { ...activeItem, filterMode: 'original', adaptive: false },
+          colorCanvas,
+          false
+        );
         renderFilteredScan(
           decoded.canvas,
           { ...activeItem, filterMode: 'grayscale', adaptive: true },
@@ -497,7 +505,9 @@ export default function PdfScanPanel({
       const result = await runSmartDualPassOcr(
         enhancedCanvas,
         sauvolaCanvas,
-        activeItem.deskewDeg
+        activeItem.deskewDeg,
+        undefined,
+        colorCanvas
       );
       setOcrText(result.text);
       setOcrConfidence(result.confidence);
@@ -509,6 +519,10 @@ export default function PdfScanPanel({
     } catch {
       onError('Failed to run local OCR text extraction on this scan.');
     } finally {
+      if (colorCanvas) {
+        colorCanvas.width = 0;
+        colorCanvas.height = 0;
+      }
       if (enhancedCanvas) {
         enhancedCanvas.width = 0;
         enhancedCanvas.height = 0;

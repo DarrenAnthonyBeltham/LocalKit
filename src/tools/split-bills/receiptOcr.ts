@@ -10,6 +10,7 @@ export { releaseOcrWorker };
 export interface PreprocessedReceipt {
   previewUrl: string;
   ocrPreviewUrl: string;
+  colorCanvas: HTMLCanvasElement;
   flatCanvas: HTMLCanvasElement;
   sauvolaCanvas: HTMLCanvasElement;
   deskewDeg: number;
@@ -29,6 +30,7 @@ export async function preprocessReceiptForOcr(
   return {
     previewUrl: prepared.previewUrl,
     ocrPreviewUrl: prepared.ocrPreviewUrl,
+    colorCanvas: prepared.colorCanvas,
     flatCanvas: prepared.flatCanvas,
     sauvolaCanvas: prepared.sauvolaCanvas,
     deskewDeg: prepared.deskewDeg,
@@ -39,9 +41,10 @@ export async function scanReceiptSmart(
   flatCanvas: HTMLCanvasElement,
   sauvolaCanvas: HTMLCanvasElement,
   deskewDeg: number,
-  onProgress: (percent: number, stage: string) => void
+  onProgress: (percent: number, stage: string) => void,
+  colorCanvas?: HTMLCanvasElement
 ): Promise<SmartOcrResult> {
-  return runSmartDualPassOcr(flatCanvas, sauvolaCanvas, deskewDeg, onProgress);
+  return runSmartDualPassOcr(flatCanvas, sauvolaCanvas, deskewDeg, onProgress, colorCanvas, 'receipt');
 }
 
 export async function generateSampleReceiptPngFile(): Promise<File> {

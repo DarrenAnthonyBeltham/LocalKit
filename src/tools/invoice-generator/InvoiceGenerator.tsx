@@ -30,7 +30,10 @@ import {
 } from '../../lib/ocr-engine';
 import { deleteRecord, listRecords, saveRecord, type SavedRecord } from '../../lib/storage';
 import { consumeHandoffPayloads, consumeTransferFiles } from '../../lib/transfer';
-import { extractReceiptDate, parseReceiptText } from '../split-bills/receiptParser';
+import {
+  extractInvoiceMetadata,
+  parseReceiptText,
+} from '../split-bills/receiptParser';
 import { deleteClient, listClients, saveClient } from './clientDb';
 import ClientDirectory from './ClientDirectory';
 import InvoicePreview from './InvoicePreview';
@@ -460,6 +463,7 @@ export default function InvoiceGenerator() {
     if (!file || isScanningOcr) return;
     setErrorMessage('');
     setIsScanningOcr(true);
+    let colorCanvas: HTMLCanvasElement | null = null;
     let flatCanvas: HTMLCanvasElement | null = null;
     let sauvolaCanvas: HTMLCanvasElement | null = null;
     let previewUrl = '';
@@ -470,6 +474,7 @@ export default function InvoiceGenerator() {
         autoCrop: true,
         autoDeskew: true,
       });
+      colorCanvas = prepared.colorCanvas;
       flatCanvas = prepared.flatCanvas;
       sauvolaCanvas = prepared.sauvolaCanvas;
       previewUrl = prepared.previewUrl;
@@ -478,10 +483,14 @@ export default function InvoiceGenerator() {
       const ocrResult = await runSmartDualPassOcr(
         prepared.flatCanvas,
         prepared.sauvolaCanvas,
-        prepared.deskewDeg
+        prepared.deskewDeg,
+        undefined,
+        prepared.colorCanvas,
+        'receipt'
       );
       const parsed = parseReceiptText(ocrResult.text);
-      const extractedDate = extractReceiptDate(ocrResult.text);
+      const invoiceMeta = extractInvoiceMetadata(ocrResult.text);
+      const extractedDate = invoiceMeta.issueDate;
 
       if (parsed.items.length === 0 && parsed.total === null) {
         setErrorMessage(
@@ -513,10 +522,12 @@ export default function InvoiceGenerator() {
 
       setData((prev) => ({
         ...prev,
+        invoiceNumber: invoiceMeta.invoiceNumber || prev.invoiceNumber,
         toName:
           parsed.title && parsed.title !== 'Scanned Receipt' ? parsed.title : prev.toName,
         currency: parsed.currency in CURRENCIES ? parsed.currency : prev.currency,
         date: extractedDate || prev.date,
+        dueDate: invoiceMeta.dueDate || prev.dueDate,
         items: mappedItems.length > 0 ? mappedItems : prev.items,
         taxPercent: computedTaxPercent !== null ? computedTaxPercent : prev.taxPercent,
         discountPercent:
@@ -538,6 +549,10 @@ export default function InvoiceGenerator() {
         err instanceof Error ? err.message : 'Failed to extract invoice fields with local OCR.'
       );
     } finally {
+      if (colorCanvas) {
+        colorCanvas.width = 0;
+        colorCanvas.height = 0;
+      }
       if (flatCanvas) {
         flatCanvas.width = 0;
         flatCanvas.height = 0;

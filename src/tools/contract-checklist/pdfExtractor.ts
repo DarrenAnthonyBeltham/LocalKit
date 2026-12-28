@@ -1,10 +1,5 @@
 import type { TextItem } from 'pdfjs-dist/types/src/display/api';
-import {
-  applyAdaptiveEnhance,
-  isPageMostlyUniformWhite,
-  releaseOcrWorker,
-  runCanvasOcr,
-} from '../../lib/ocr-engine';
+import { releaseOcrWorker, runCanvasOcr } from '../../lib/ocr-engine';
 
 type PdfJsModule = typeof import('pdfjs-dist');
 
@@ -170,16 +165,6 @@ export async function extractTextFromPdfFile(file: File): Promise<PdfExtractionR
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            if (!isPageMostlyUniformWhite(imageData.data, canvas.width, canvas.height)) {
-              applyAdaptiveEnhance(imageData.data, canvas.width, canvas.height, {
-                strokeHeal: 0.15,
-                whiteClip: 0.96,
-                blackFloor: 0.54,
-                gamma: 1.9,
-              });
-              ctx.putImageData(imageData, 0, 0);
-            }
             const ocrResult = await runCanvasOcr(canvas);
             const cleaned = ocrResult.text.trim();
             if (cleaned.length > 0) {

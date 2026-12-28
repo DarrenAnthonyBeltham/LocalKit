@@ -1,4 +1,5 @@
-const CACHE_NAME = 'localkit-v3';
+const CACHE_NAME = 'localkit-v5';
+const PERSISTENT_CACHES = new Set(['localkit-ocr-models-v1']);
 const PRECACHE_URLS = [
   '/',
   '/favicon.svg',
@@ -26,7 +27,11 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME && !PERSISTENT_CACHES.has(key))
+            .map((key) => caches.delete(key))
+        )
       )
       .then(() => self.clients.claim())
   );

@@ -189,10 +189,12 @@ export default function SplitBillsWorkbench() {
       setReceiptFile(file);
       setRotationDeg(rot);
 
+      let colorCanvas: HTMLCanvasElement | null = null;
       let flatCanvas: HTMLCanvasElement | null = null;
       let sauvolaCanvas: HTMLCanvasElement | null = null;
       try {
         const prepped = await preprocessReceiptForOcr(file, rot, cropPaper);
+        colorCanvas = prepped.colorCanvas;
         flatCanvas = prepped.flatCanvas;
         sauvolaCanvas = prepped.sauvolaCanvas;
         replacePreviewUrls(prepped.previewUrl, prepped.ocrPreviewUrl);
@@ -204,7 +206,8 @@ export default function SplitBillsWorkbench() {
           (pct, stage) => {
             setScanProgress(pct);
             setScanStage(stage);
-          }
+          },
+          colorCanvas
         );
 
         setOcrMeta({
@@ -230,6 +233,10 @@ export default function SplitBillsWorkbench() {
             : 'Receipt OCR could not complete. Check your connection for language data or add items manually.'
         );
       } finally {
+        if (colorCanvas) {
+          colorCanvas.width = 0;
+          colorCanvas.height = 0;
+        }
         if (flatCanvas) {
           flatCanvas.width = 0;
           flatCanvas.height = 0;
@@ -1185,10 +1192,17 @@ export default function SplitBillsWorkbench() {
                 </div>
               ) : (
                 <div className="space-y-2">
+                  <div className="hidden sm:flex items-center gap-2 px-3 font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                    <span className="flex-1">Item</span>
+                    <span className="w-14 text-center">Qty</span>
+                    <span className="w-28 text-right">Line Total</span>
+                    <span className="w-7" aria-hidden="true" />
+                  </div>
                   {session.items.map((item) => {
                     const allIds = session.participants.map((p) => p.id);
                     const isAll = allIds.length > 0 && allIds.every((id) => item.assignedIds.includes(id));
                     const isUnassigned = item.assignedIds.length === 0;
+                    const unitPrice = item.quantity > 1 && item.price > 0 ? item.price / item.quantity : null;
 
                     return (
                       <div
@@ -1217,6 +1231,7 @@ export default function SplitBillsWorkbench() {
                                   quantity: Math.max(1, Number(e.target.value) || 1),
                                 })
                               }
+                              title="Quantity"
                               aria-label="Item quantity"
                               className="w-14 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] px-2 py-1.5 text-center font-mono text-xs tabular-readout outline-none"
                             />
@@ -1230,7 +1245,8 @@ export default function SplitBillsWorkbench() {
                                   price: Math.max(0, Number(e.target.value) || 0),
                                 })
                               }
-                              aria-label="Item price"
+                              title="Line total"
+                              aria-label="Item line total"
                               className="w-28 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] px-2.5 py-1.5 text-right font-mono text-xs tabular-readout outline-none"
                             />
                             <button
@@ -1277,6 +1293,12 @@ export default function SplitBillsWorkbench() {
                               </button>
                             );
                           })}
+
+                          {unitPrice !== null && (
+                            <span className="ml-auto font-mono text-[11px] tabular-readout text-zinc-500 dark:text-zinc-400">
+                              {item.quantity} × {formatCurrency(unitPrice, session.currency)}
+                            </span>
+                          )}
                         </div>
                       </div>
                     );

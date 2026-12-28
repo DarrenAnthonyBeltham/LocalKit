@@ -12,12 +12,7 @@ import type {
   PDFPageProxy,
   RenderTask,
 } from 'pdfjs-dist';
-import {
-  applyAdaptiveEnhance,
-  isPageMostlyUniformWhite,
-  releaseOcrWorker,
-  runCanvasOcrTextBoxes,
-} from '../../lib/ocr-engine';
+import { releaseOcrWorker, runCanvasOcrTextBoxes } from '../../lib/ocr-engine';
 import type { DetectedFormField, FieldValueMap } from './types';
 
 type PdfJsModule = typeof import('pdfjs-dist');
@@ -1000,16 +995,6 @@ export async function detectFlatFieldsOnPage(
           ocrCtx.fillStyle = '#FFFFFF';
           ocrCtx.fillRect(0, 0, ocrCanvas.width, ocrCanvas.height);
           await page.render({ canvas: ocrCanvas, viewport: ocrViewport }).promise;
-          const ocrData = ocrCtx.getImageData(0, 0, ocrCanvas.width, ocrCanvas.height);
-          if (!isPageMostlyUniformWhite(ocrData.data, ocrCanvas.width, ocrCanvas.height)) {
-            applyAdaptiveEnhance(ocrData.data, ocrCanvas.width, ocrCanvas.height, {
-              strokeHeal: 0.2,
-              whiteClip: 0.96,
-              blackFloor: 0.54,
-              gamma: 1.9,
-            });
-            ocrCtx.putImageData(ocrData, 0, 0);
-          }
           const ocrResult = await runCanvasOcrTextBoxes(ocrCanvas);
           if (ocrResult.boxes.length > textBoxes.length) {
             textBoxes.length = 0;
