@@ -16,15 +16,56 @@ export interface PreprocessedReceipt {
   deskewDeg: number;
 }
 
+async function rasterizePdfFirstPageToImageFile(file: File): Promise<File> {
+  const pdfjs = await import('pdfjs-dist');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+    'pdfjs-dist/build/pdf.worker.min.mjs',
+    import.meta.url
+  ).toString();
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const loadingTask = pdfjs.getDocument({ data: bytes.slice() });
+  try {
+    const doc = await loadingTask.promise;
+    const page = await doc.getPage(1);
+    const canvas = document.createElement('canvas');
+    try {
+      const viewport = page.getViewport({ scale: 2.2 });
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas unavailable for PDF receipt.');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (res) => (res ? resolve(res) : reject(new Error('Failed to render PDF receipt page.'))),
+          'image/png'
+        );
+      });
+      return new File([blob], file.name.replace(/\.pdf$/i, '.png'), { type: 'image/png' });
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+    }
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
 export async function preprocessReceiptForOcr(
   file: File,
   rotationDeg: 0 | 90 | 180 | 270,
   autoCrop = true
 ): Promise<PreprocessedReceipt> {
-  const prepared = await prepareOcrCanvases(file, {
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  const imageFile = isPdf ? await rasterizePdfFirstPageToImageFile(file) : file;
+  const prepared = await prepareOcrCanvases(imageFile, {
     rotationDeg,
-    autoCrop,
-    autoDeskew: true,
+    autoCrop: isPdf ? false : autoCrop,
+    autoDeskew: !isPdf,
   });
 
   return {

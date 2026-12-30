@@ -25,6 +25,7 @@ import {
   SegmentedControl,
   SliderField,
 } from '../../components/ui/StudioControls';
+import { classifyFormFieldSemantic } from '../../lib/document-classifier';
 import FormStage from './FormStage';
 import {
   getFieldValueKey,
@@ -221,41 +222,34 @@ async function decodeImageFileToAsset(
 }
 
 function resolveAutoFillMatch(fieldLabel: string, profile: AutoFillProfile): string | null {
-  const q = fieldLabel.toLowerCase();
-  if (q.includes('email') || q.includes('e-mail')) return profile.email;
-  if (q.includes('phone') || q.includes('mobile') || q.includes('tel')) return profile.phone;
-  if (
-    q.includes('portfolio') ||
-    q.includes('linkedin') ||
-    q.includes('website') ||
-    q.includes('github') ||
-    q.includes('url')
-  ) {
-    return profile.portfolio;
+  const semantic = classifyFormFieldSemantic(fieldLabel);
+  const nameParts = profile.fullName.trim().split(/\s+/).filter(Boolean);
+  switch (semantic) {
+    case 'email':
+      return profile.email;
+    case 'phone':
+      return profile.phone;
+    case 'website':
+      return profile.portfolio;
+    case 'address':
+    case 'city':
+    case 'country':
+      return profile.location;
+    case 'job_title':
+      return profile.currentRole;
+    case 'date':
+      return getTodayDateString();
+    case 'first_name':
+      return nameParts[0] || profile.fullName;
+    case 'last_name':
+      return nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+    case 'full_name':
+      return profile.fullName;
+    case 'dob':
+      return null;
+    default:
+      return null;
   }
-  if (
-    q.includes('location') ||
-    q.includes('city') ||
-    q.includes('address') ||
-    q.includes('country')
-  ) {
-    return profile.location;
-  }
-  if (
-    q.includes('position') ||
-    q.includes('role') ||
-    q.includes('job title') ||
-    q.includes('applying')
-  ) {
-    return profile.currentRole;
-  }
-  if (q.includes('date') || q.includes('signed')) {
-    return getTodayDateString();
-  }
-  if (q.includes('full name') || q === 'name' || q.includes('applicant name')) {
-    return profile.fullName;
-  }
-  return null;
 }
 
 export default function FormFillerWorkbench() {

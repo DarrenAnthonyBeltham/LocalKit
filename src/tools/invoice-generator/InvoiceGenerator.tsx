@@ -23,17 +23,13 @@ import OcrLanguageSelect from '../../components/ui/OcrLanguageSelect';
 import { InspectorSection, SegmentedControl } from '../../components/ui/StudioControls';
 import { downloadIcs } from '../../lib/ics';
 import { getProStatus, openProModal } from '../../lib/license';
+import { parseStructuredInvoice } from '../../lib/document-classifier';
 import {
-  prepareOcrCanvases,
+  extractDocumentTextFromFile,
   releaseOcrWorker,
-  runSmartDualPassOcr,
 } from '../../lib/ocr-engine';
 import { deleteRecord, listRecords, saveRecord, type SavedRecord } from '../../lib/storage';
 import { consumeHandoffPayloads, consumeTransferFiles } from '../../lib/transfer';
-import {
-  extractInvoiceMetadata,
-  parseReceiptText,
-} from '../split-bills/receiptParser';
 import { deleteClient, listClients, saveClient } from './clientDb';
 import ClientDirectory from './ClientDirectory';
 import InvoicePreview from './InvoicePreview';
@@ -463,106 +459,95 @@ export default function InvoiceGenerator() {
     if (!file || isScanningOcr) return;
     setErrorMessage('');
     setIsScanningOcr(true);
-    let colorCanvas: HTMLCanvasElement | null = null;
-    let flatCanvas: HTMLCanvasElement | null = null;
-    let sauvolaCanvas: HTMLCanvasElement | null = null;
-    let previewUrl = '';
-    let ocrPreviewUrl = '';
 
     try {
-      const prepared = await prepareOcrCanvases(file, {
-        autoCrop: true,
-        autoDeskew: true,
+      const ocrResult = await extractDocumentTextFromFile(file, {
+        preferredMode: 'document',
+        maxPdfPages: 4,
       });
-      colorCanvas = prepared.colorCanvas;
-      flatCanvas = prepared.flatCanvas;
-      sauvolaCanvas = prepared.sauvolaCanvas;
-      previewUrl = prepared.previewUrl;
-      ocrPreviewUrl = prepared.ocrPreviewUrl;
+      const structured = parseStructuredInvoice(ocrResult.text);
+      const parsed = structured.parsedReceipt;
 
-      const ocrResult = await runSmartDualPassOcr(
-        prepared.flatCanvas,
-        prepared.sauvolaCanvas,
-        prepared.deskewDeg,
-        undefined,
-        prepared.colorCanvas,
-        'receipt'
-      );
-      const parsed = parseReceiptText(ocrResult.text);
-      const invoiceMeta = extractInvoiceMetadata(ocrResult.text);
-      const extractedDate = invoiceMeta.issueDate;
-
-      if (parsed.items.length === 0 && parsed.total === null) {
+      if (
+        structured.items.length === 0 &&
+        structured.total === null &&
+        !structured.from.name &&
+        !structured.to.name &&
+        !structured.invoiceNumber
+      ) {
         setErrorMessage(
-          `OCR completed (${ocrResult.confidence}% confidence) but no bill items or total were detected.`
+          `OCR completed (${ocrResult.confidence}% confidence) but no invoice fields, items, or total were detected.`
         );
         return;
       }
 
-      const mappedItems: LineItem[] = parsed.items.map((item) => {
-        const qty = Math.max(1, item.quantity || 1);
-        const rate = Math.round((item.price / qty) * 100) / 100;
-        return {
-          id: crypto.randomUUID(),
-          description: item.name,
-          qty,
-          rate,
-        };
-      });
+      const mappedItems: LineItem[] = structured.items.map((item) => ({
+        id: crypto.randomUUID(),
+        description: item.description,
+        qty: item.qty,
+        rate: item.rate,
+      }));
 
-      const itemsSubtotal = mappedItems.reduce((sum, item) => sum + item.qty * item.rate, 0);
-      const computedTaxPercent =
-        parsed.taxAmount > 0 && itemsSubtotal > 0
-          ? Math.round((parsed.taxAmount / itemsSubtotal) * 1000) / 10
-          : null;
-      const computedDiscountPercent =
-        parsed.discountAmount > 0 && itemsSubtotal > 0
-          ? Math.round((parsed.discountAmount / itemsSubtotal) * 1000) / 10
-          : null;
+      if (mappedItems.length === 0 && structured.total !== null && structured.total > 0) {
+        mappedItems.push({
+          id: crypto.randomUUID(),
+          description:
+            parsed.title && parsed.title !== 'Scanned Receipt'
+              ? `${parsed.title} — Imported Total`
+              : 'Imported Invoice Total',
+          qty: 1,
+          rate: structured.total,
+        });
+      }
+
+      const resolvedCurrency =
+        structured.currency in CURRENCIES ? structured.currency : data.currency;
+
+      const fromDetailsStr = [structured.from.email, structured.from.address]
+        .filter(Boolean)
+        .join('\n');
+      const toDetailsStr = [structured.to.email, structured.to.address]
+        .filter(Boolean)
+        .join('\n');
 
       setData((prev) => ({
         ...prev,
-        invoiceNumber: invoiceMeta.invoiceNumber || prev.invoiceNumber,
-        toName:
-          parsed.title && parsed.title !== 'Scanned Receipt' ? parsed.title : prev.toName,
-        currency: parsed.currency in CURRENCIES ? parsed.currency : prev.currency,
-        date: extractedDate || prev.date,
-        dueDate: invoiceMeta.dueDate || prev.dueDate,
+        invoiceNumber: structured.invoiceNumber || prev.invoiceNumber,
+        fromName: structured.from.name || prev.fromName,
+        fromDetails: fromDetailsStr || prev.fromDetails,
+        toName: structured.to.name || prev.toName,
+        toDetails: toDetailsStr || prev.toDetails,
+        currency: resolvedCurrency,
+        date: structured.issueDate || prev.date,
+        dueDate: structured.dueDate || prev.dueDate,
         items: mappedItems.length > 0 ? mappedItems : prev.items,
-        taxPercent: computedTaxPercent !== null ? computedTaxPercent : prev.taxPercent,
+        taxPercent: structured.taxPercent !== null ? structured.taxPercent : prev.taxPercent,
         discountPercent:
-          computedDiscountPercent !== null ? computedDiscountPercent : prev.discountPercent,
-        notes:
-          parsed.serviceAmount > 0
-            ? `${prev.notes ? `${prev.notes}\n` : ''}Service charge from scan: ${formatCurrency(
-                parsed.serviceAmount,
-                parsed.currency in CURRENCIES ? parsed.currency : prev.currency
-              )}`
-            : prev.notes,
+          structured.discountPercent !== null ? structured.discountPercent : prev.discountPercent,
+        notes: structured.notes
+          ? prev.notes
+            ? `${prev.notes}\n${structured.notes}`
+            : structured.notes
+          : prev.notes,
       }));
 
+      const sourceLabel =
+        ocrResult.source === 'pdf-text'
+          ? 'PDF text'
+          : ocrResult.source === 'pdf-hybrid'
+            ? 'PDF text + OCR'
+            : ocrResult.source === 'pdf-ocr'
+              ? 'PDF OCR'
+              : ocrResult.usedPass;
+
       flashStatus(
-        `OCR imported ${mappedItems.length} item${mappedItems.length === 1 ? '' : 's'} (${ocrResult.confidence}% conf • ${ocrResult.usedPass}).`
+        `Imported ${mappedItems.length} item${mappedItems.length === 1 ? '' : 's'} as ${structured.documentKind} (${ocrResult.confidence}% conf • ${sourceLabel}).`
       );
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Failed to extract invoice fields with local OCR.'
       );
     } finally {
-      if (colorCanvas) {
-        colorCanvas.width = 0;
-        colorCanvas.height = 0;
-      }
-      if (flatCanvas) {
-        flatCanvas.width = 0;
-        flatCanvas.height = 0;
-      }
-      if (sauvolaCanvas) {
-        sauvolaCanvas.width = 0;
-        sauvolaCanvas.height = 0;
-      }
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      if (ocrPreviewUrl) URL.revokeObjectURL(ocrPreviewUrl);
       setIsScanningOcr(false);
     }
   }
@@ -681,7 +666,7 @@ export default function InvoiceGenerator() {
             <input
               ref={ocrInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,.pdf,application/pdf"
               className="hidden"
               onChange={(e) => {
                 void handleImportBillOcr(e.target.files?.[0]);
@@ -693,7 +678,7 @@ export default function InvoiceGenerator() {
               type="button"
               disabled={isScanningOcr}
               onClick={() => ocrInputRef.current?.click()}
-              title="Scan a bill or receipt photo locally with OCR to fill line items"
+              title="Scan an invoice PDF, bill, or receipt photo locally with OCR to fill sender, client, dates, tax, and line items"
               className="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111113] px-2 text-[11px] font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 disabled:opacity-45 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:text-white"
             >
               {isScanningOcr ? (

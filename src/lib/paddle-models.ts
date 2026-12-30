@@ -1,4 +1,4 @@
-export const OCR_MODEL_CACHE_NAME = 'localkit-ocr-models-v1';
+export const OCR_MODEL_CACHE_NAME = 'localkit-ocr-models-v2';
 export const DEFAULT_OCR_MODEL_BASE_URL =
   'https://huggingface.co/monkt/paddleocr-onnx/resolve/main';
 export const DEFAULT_ORT_WASM_BASE_URL =
@@ -13,8 +13,11 @@ export type PaddleScriptPack =
   | 'eslav'
   | 'arabic';
 
+export type PaddleModelVariant = 'default' | 'fp16' | 'int8';
+
 export interface PaddleModelSpec {
   pack: PaddleScriptPack;
+  variant: PaddleModelVariant;
   detPath: string;
   recPath: string;
   dictPath: string;
@@ -43,20 +46,38 @@ const PACK_BY_LANG: Record<string, PaddleScriptPack> = {
   ara: 'arabic',
 };
 
-export function resolvePaddleModelSpec(langCode: string): PaddleModelSpec {
+export function resolvePaddleModelSpec(
+  langCode: string,
+  variant: PaddleModelVariant = 'default'
+): PaddleModelSpec {
   const pack = PACK_BY_LANG[langCode] ?? 'english';
-  const detPath = pack === 'arabic' ? 'detection/v3/det.onnx' : 'detection/v5/det.onnx';
+  const detBase = pack === 'arabic' ? 'detection/v3/det.onnx' : 'detection/v5/det.onnx';
+  const recBase = `languages/${pack}/rec.onnx`;
+  const suffix = variant === 'fp16' ? '.fp16.onnx' : variant === 'int8' ? '.int8.onnx' : '';
+  const detPath = suffix ? detBase.replace(/\.onnx$/, suffix) : detBase;
+  const recPath = suffix ? recBase.replace(/\.onnx$/, suffix) : recBase;
   return {
     pack,
+    variant,
     detPath,
-    recPath: `languages/${pack}/rec.onnx`,
+    recPath,
     dictPath: `languages/${pack}/dict.txt`,
     recHeight: 48,
   };
 }
 
+function isSafeModelBaseUrl(baseUrl: string): boolean {
+  try {
+    const parsed = new URL(baseUrl);
+    return parsed.protocol === 'https:';
+  } catch {
+    return baseUrl.startsWith('/') && !baseUrl.startsWith('//');
+  }
+}
+
 export function buildModelUrl(baseUrl: string, relativePath: string): string {
-  const cleanBase = (baseUrl || DEFAULT_OCR_MODEL_BASE_URL).replace(/\/+$/, '');
+  const candidate = (baseUrl || DEFAULT_OCR_MODEL_BASE_URL).trim();
+  const cleanBase = (isSafeModelBaseUrl(candidate) ? candidate : DEFAULT_OCR_MODEL_BASE_URL).replace(/\/+$/, '');
   const cleanPath = relativePath.replace(/^\/+/, '');
   return `${cleanBase}/${cleanPath}`;
 }

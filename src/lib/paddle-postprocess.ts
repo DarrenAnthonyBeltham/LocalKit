@@ -674,10 +674,29 @@ function clusterRows(items: readonly RecognizedLine[]): RecognizedLine[][] {
   return rows;
 }
 
+function joinRowSegments(row: readonly RecognizedLine[], preserveColumnGaps: boolean): string {
+  const clean = row.filter((seg) => seg.text.trim().length > 0);
+  if (clean.length === 0) return '';
+  if (!preserveColumnGaps || clean.length === 1) {
+    return clean.map((seg) => seg.text.trim()).join(' ');
+  }
+
+  let out = clean[0].text.trim();
+  for (let i = 1; i < clean.length; i += 1) {
+    const prev = clean[i - 1];
+    const curr = clean[i];
+    const avgH = Math.max(8, (prev.y1 - prev.y0 + (curr.y1 - curr.y0)) / 2);
+    const gap = curr.x0 - prev.x1;
+    out += gap > avgH * 2.4 ? '   ' : ' ';
+    out += curr.text.trim();
+  }
+  return out;
+}
+
 export function reconstructReceiptRows(items: readonly RecognizedLine[]): string {
   const rows = clusterRows(items);
   return rows
-    .map((row) => row.map((segment) => segment.text.trim()).filter(Boolean).join(' '))
+    .map((row) => joinRowSegments(row, false))
     .filter(Boolean)
     .join('\n');
 }
@@ -771,7 +790,7 @@ export function reconstructDocumentLines(items: readonly RecognizedLine[], imgW:
     if (prevBottom !== null && top - prevBottom > medianH * 1.45 && outLines.length > 0) {
       outLines.push('');
     }
-    const lineText = row.map((segment) => segment.text.trim()).filter(Boolean).join(' ');
+    const lineText = joinRowSegments(row, true);
     if (lineText) {
       outLines.push(lineText);
       prevBottom = bottom;

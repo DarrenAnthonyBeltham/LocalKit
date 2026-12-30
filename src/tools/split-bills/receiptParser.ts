@@ -38,10 +38,18 @@ const SUMMARY_ROUNDING_PATTERN =
   /\b(?:rounding|round(?:ed)?|pembulatan|rundung|arrondi|avrundning)\b/i;
 
 const ITEM_COUNT_BOUNDARY_PATTERN =
-  /^(?:(?:total\s+)?(?:qty|items?|number\s+of\s+items|no\.?\s+of\s+items|jumlah\s*(?:item|barang)|total\s*barang)\s*[:=]?\s*\d+|\d+\s*[x×]?\s*(?:items?(?:\s+sold)?|pcs?\.?|produk|barang|menu|articles?|artikel|artikeln|unités|unidades|pezzi|品|点|개|件|รายการ))\b/i;
+  /^[#*•\s]*(?:(?:total\s+)?(?:qty|items?(?:\s+sold)?|number\s+of\s+items|no\.?\s+of\s+items|units?\s+sold|jumlah\s*(?:item|barang)|total\s*barang)\s*[:=#]?\s*\d+|\d+\s*[x×]?\s*(?:items?(?:\s+sold)?|pcs?\.?|produk|barang|menu|articles?|artikel|artikeln|unités|unidades|pezzi|品|点|개|件|รายการ))\b/i;
 
 const PAYMENT_TENDER_PATTERN =
-  /(?:\b(?:qris(?:\s+\w+)?|gopay|ovo|dana|shopeepay|linkaja|bca|mandiri|bni|bri|edc|flazz|tunai|cash|debit|credit(?:\s*card)?|visa|mastercard|maestro|amex|jcb|sepa(?:[-\s]*fast)?|contactless|eftpos|paynow|nets|grabpay|touch\s*'?n\s*go|duitnow|promptpay|gcash|maya|upi|paytm|phonepe|pix|swish|vipps|mobilepay|octopus|twint|ec-?karte|barzahlung|carte\s*bancaire|esp[eè]ces|contanti|efectivo|dinheiro|nakit|gotówka|suica|pasmo|paypay|kakaopay|naverpay|wechat(?:\s*pay)?|alipay|apple\s*pay|google\s*pay|payment(?:\s*method|\s*approved)?|tender(?:ed)?(?:\s*total)?|verified\s+by\s+device|merchant\s+receipt|paid|change|kembalian|kembali|r[uü]ckgeld|rendu|vuelto|troco|resto|wisselgeld|balance|bayar)\b|お釣り|お預かり|お預り|現金計|現金|クレジット|거스름돈|현금|카드|找零|实收|微信支付|支付宝|เงินทอน|tiền\s*thừa)/i;
+  /(?:\b(?:qris(?:\s+\w+)?|gopay|ovo|dana|shopeepay|linkaja|bca|mandiri|bni|bri|edc|flazz|tunai|cash(?:\s+tend(?:er(?:ed)?)?)?|debit(?:\s+tend(?:er(?:ed)?)?)?|credit(?:\s*card|\s+tend(?:er(?:ed)?)?)?|ebt(?:\s+tend(?:er(?:ed)?)?)?|visa|mastercard|maestro|amex|jcb|sepa(?:[-\s]*fast)?|contactless|eftpos|eft\s+debit|chip\s+read|pin\s+verified|paynow|nets|grabpay|touch\s*'?n\s*go|duitnow|promptpay|gcash|maya|upi|paytm|phonepe|pix|swish|vipps|mobilepay|octopus|twint|ec-?karte|barzahlung|carte\s*bancaire|esp[eè]ces|contanti|efectivo|dinheiro|nakit|gotówka|suica|pasmo|paypay|kakaopay|naverpay|wechat(?:\s*pay)?|alipay|apple\s*pay|google\s*pay|payment(?:\s*method|\s*approved)?|tender(?:ed)?(?:\s*total)?|amount\s+tendered|verified\s+by\s+device|merchant\s+receipt|paid|change(?:\s+due)?|kembalian|kembali|r[uü]ckgeld|rendu|vuelto|troco|resto|wisselgeld|balance|bayar)\b|お釣り|お預かり|お預り|現金計|現金|クレジット|거스름돈|현금|카드|找零|实收|微信支付|支付宝|เงินทอน|tiền\s*thừa)/i;
+
+const RETAIL_META_LINE_PATTERN =
+  /(?:^(?:st|op|te|tr|tc)\s*#|(?:\b(?:st|op|te|tr|tc|reg|seq|chk|trans|term|till|pos|store|lane|mgr|clerk|cashier|auth|appr|approval|ref|acct|account|terminal|trace|batch|receipt|member|loyalty|rewards|points|card|mid|tid)\s*#)|\b(?:aid|tvr|tsi|arc|iad|atc|cvm|emv|pan)\s*[:=#]\s*[0-9a-f]{4,}|\*{3,}\s*(?:\*{3,}|\d{3,4}|customer\s+copy|merchant\s+copy)|^\d{4}(?:\s+\d{4}){2,}$|\b(?:get\s+free\b|holiday\s+savings|thank\s+you\s+for\s+shopping|customer\s+copy|merchant\s+copy|come\s+again|visit\s+us\s+at|keep\s+your\s+receipt|return\s+policy|survey\s+code|tell\s+us\s+how\s+we\s+did)\b)/i;
+
+const PHONE_LINE_PATTERN =
+  /(?:^|[\s:(])(?:\+?\d{1,3}[\s.-]?)?\(?\d{3}\)?[\s.-]+\d{3}[\s.-]+\d{4}\b/;
+
+const STANDALONE_BARCODE_LINE_PATTERN = /^#?\d{6,14}(?:\s+[A-Z])?$/;
 
 const GENERIC_HEADER_STAMP_PATTERN =
   /^(?:tax\s+invoice|invoice|commercial\s+invoice|proforma\s+invoice|receipt|official\s+receipt|sales\s+receipt|electronic\s+receipt|merchant\s+receipt|customer\s+copy|merchant\s+copy|transaction\s+information|struk|nota|bon|kwitansi|faktur|rechnung|quittung|beleg|facture|ticket\s+de\s+caisse|recibo|factura|cupom\s+fiscal|scontrino|kassabon|paragon\s+fiskalny|kvitto|領収書|領収証|レシート|영수증|发票|統一發票|小票|ใบเสร็จ|hóa\s+đơn)$/i;
@@ -50,7 +58,10 @@ const TABLE_HEADER_PATTERN =
   /(?:(?:article\s*(?:id|name)|item(?:\s*name|\s*des\w*)?|name|description|nama\s*barang|bezeichnung|d[eé]signation|descripci[oó]n|product|menu|품명|品名|商品名|รายการ|tên\s*hàng).*(?:qty|quantity|price|rate|total|amount|harga|menge|preis|montant|importe|단가|금액|数量|金額|ราคา|đơn\s*giá)|(?:qty|quantity|수량|数量|จำนวน).*(?:price|rate|total|amount|금액|金額|ราคา))/i;
 
 const ADDRESS_LINE_PATTERN =
-  /(?:\b(?:jl\.?|jalan|street|st\.|avenue|ave\.|road|rd\.|blvd\.?|boulevard|suite|ste\.?|floor|fl\.?|lt\.?|lantai|blok|block|no\.\s*\d+|kav\.?|kec\.?|kel\.?|kota|jakarta|bandung|surabaya|bali|singapore|kuala\s+lumpur|bangkok|seoul|tokyo|sydney|melbourne|toronto|london|new\s+york|dubai|rue|calle|via|rua|postcode|zip)\b|(?:straße|strasse|str\.|gasse|allee|platz|straat|plein)\b|^\d{4,5}\s+\p{L}|\b\d{5}(?:-\d{4})?\b|[都道府県].*[市区町村])/iu;
+  /(?:\b(?:jl\.?|jalan|street|st\.|avenue|ave\.?|road|rd\.?|blvd\.?|boulevard|suite|ste\.?|floor|fl\.?|lt\.?|lantai|blok|block|no\.\s*\d+|kav\.?|kec\.?|kel\.?|kota|jakarta|bandung|surabaya|bali|singapore|kuala\s+lumpur|bangkok|seoul|tokyo|sydney|melbourne|toronto|london|new\s+york|dubai|rue|calle|via|rua|postcode|zip)\b|^\d{1,6}\s+[\p{L}0-9\s.'-]+\b(?:st|ave|rd|blvd|dr|drive|ln|lane|ct|court|pl|place|pkwy|parkway|hwy|highway|way|cir|trl)\b|,\s*(?:AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)\s+\d{5}(?:-\d{4})?\b|\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b|\b[A-Z]\d[A-Z]\s*\d[A-Z]\d\b|(?:straße|strasse|str\.|gasse|allee|platz|straat|plein)\b|^\d{4,5}\s+\p{L}|\b\d{5}(?:-\d{4})?\b|[都道府県].*[市区町村])/iu;
+
+const US_STATE_ZIP_PATTERN =
+  /,\s*(?:AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)\s+\d{5}(?:-\d{4})?\b/;
 
 const FORBIDDEN_ITEM_NAME_PATTERN =
   /^(?:grand(?:\s*total)?|total|subtotal|sub\s*total|net|netto|tax|vat|gst|cgst|sgst|igst|sst|pb\s*1|ppn|service|tip|discount|rounding|pembulatan|cash|tunai|change|kembalian|qris|maestro|visa|mastercard|payment|paid|balance|due|amount|qty|item|items|store|workstation|operator|transaction|summe|gesamt|montant|totale|totaal|bayar|jumlah|toplam|razem|合計|小計|합계|소계|合计|总计|รวมทั้งสิ้น|tổng\s*cộng)$/i;
@@ -138,15 +149,24 @@ export function parseMoneyToken(raw: string, allowOcrRepair = false): number | n
       const fracPart = unsigned.slice(lastDot + 1);
       numeric = fracPart.length <= 2 ? Number(`${intPart}.${fracPart}`) : Number(unsigned.replace(/[.,]/g, ''));
     }
+  } else if (hasComma) {
+    const commaParts = unsigned.split(',');
+    if (commaParts.length === 2 && commaParts[1].length <= 2) {
+      numeric = Number(`${commaParts[0].replace(/\./g, '')}.${commaParts[1]}`);
+    } else if (/^\d{1,3}(?:,\d{3})+$/.test(unsigned)) {
+      numeric = Number(unsigned.replace(/,/g, ''));
+    } else {
+      numeric = Number(unsigned.replace(/,/g, ''));
+    }
   } else {
-    const decimalMatch = unsigned.match(/^([\d.,]+)[.,](\d{1,2})$/);
-    const thousandsOnly = /^\d{1,3}(?:[.,]\d{3})+$/.test(unsigned);
+    const decimalMatch = unsigned.match(/^([\d.]+)\.(\d{1,2})$/);
+    const thousandsOnly = /^\d{1,3}(?:\.\d{3})+$/.test(unsigned);
     if (decimalMatch && !thousandsOnly) {
-      const intPart = decimalMatch[1].replace(/[.,]/g, '');
+      const intPart = decimalMatch[1].replace(/\./g, '');
       const fracPart = decimalMatch[2];
       numeric = Number(`${intPart}.${fracPart}`);
     } else {
-      numeric = Number(unsigned.replace(/[.,]/g, ''));
+      numeric = Number(unsigned.replace(/\./g, ''));
     }
   }
 
@@ -155,16 +175,26 @@ export function parseMoneyToken(raw: string, allowOcrRepair = false): number | n
 }
 
 function stripTrailingTaxCode(line: string): string {
-  return line.replace(
-    /(\d(?:[.,]\d{2,3}))\s+(?:[0-9O]|[ABCTNFEX*]|TX)\s*$/i,
-    '$1'
-  );
+  return line
+    .replace(
+      /(\d[.,]\d{2})\s+(?:[0-9O]|[A-Z*]|TX|NT|TF|AX|NX|FX|EX)[.,]?\s*$/i,
+      '$1'
+    )
+    .replace(
+      /(\d[.,]\d{2})(?:[ABCEFHKMNORTXZ*]|TX|NT|TF)[.,]?\s*$/i,
+      '$1'
+    )
+    .replace(
+      /(\d[.,]\d{3})\s+(?:[0-9O]|[ABCTNFEX*]|TX)\s*$/i,
+      '$1'
+    );
 }
 
 function normalizeReceiptLine(line: string): string {
   return stripTrailingTaxCode(
     line
       .replace(/[|_=~-]{4,}/g, ' ')
+      .replace(/\s+\|\s+/g, ' ')
       .replace(/[°*]+(?=\s*[x×X@])/g, '')
       .replace(/[°.,:;|\s]+$/, '')
       .replace(/^[-*•|£¥§"'“”‘’\s]+/, '')
@@ -172,6 +202,7 @@ function normalizeReceiptLine(line: string): string {
       .replace(/\b(\d{1,3})\s*[xX×]\s*(?=[RBKNH]?[pP]|idr|chf|eur|usd|gbp|sgd|aud|cad|s\$|a\$|ca\$|[$€£¥@]|\d)/g, '$1 X ')
       .replace(/\s+/g, ' ')
       .replace(/(\d)\s*[.,]\s+(\d{2,3}\b)/g, '$1.$2')
+      .replace(/(\d)\s+[.,](\d{2}\b)/g, '$1.$2')
       .replace(/((?:[RBKNH]?[pP]|idr|s\$|[$€£¥])\s*\d{1,3})\s+(\d{3})\b/gi, '$1.$2')
       .replace(
         /((?:chf|eur|usd|gbp|sgd|aud|cad|s\$|a\$|ca\$|[$€£¥]|total|summe|gesamt|montant|totale|subtotal)[:\s]+\d{1,5})\s+(\d{2})(?=\s*(?:chf|eur|usd|gbp|sgd|aud|cad|[$€£¥]|$))/gi,
@@ -185,7 +216,8 @@ function normalizeReceiptLine(line: string): string {
 function detectCurrency(
   lines: string[],
   rawText: string,
-  detectedAmounts: number[]
+  detectedAmounts: number[],
+  detectedPriceTokens: string[]
 ): CurrencyCode {
   const scores: Record<string, number> = {
     USD: 0,
@@ -219,7 +251,14 @@ function detectCurrency(
     TRY: 0,
   };
 
-  const hasEuroMark = /€|\beur\b/i.test(rawText);
+  const hasEuroMark =
+    /€|\beur\b|\bgmbh\b|\bust(?:-?id)?\b|\bkassenbon\b|\bec-?karte\b|\bbarzahlung\b|straße/i.test(
+      rawText
+    );
+  const hasSwissMark =
+    /\b(?:chf|sfr|twint|schweiz|suisse|svizzera|z[uü]rich|basel|bern|gen[eè]ve|che-\d)\b/i.test(
+      rawText
+    );
 
   for (const line of lines) {
     if (CONVERSION_LINE_PATTERN.test(line)) continue;
@@ -229,7 +268,11 @@ function detectCurrency(
     if (/\b(?:rp|idr|pb\s*1|ppn|qris|gopay|ovo|dana|tunai|kembalian)\b|rp\s*\d/i.test(line)) {
       scores.IDR += weight;
     }
-    if (/\b(?:chf|sfr|twint)\b/i.test(line) || (!hasEuroMark && /\bmwst\b/i.test(line))) {
+    if (
+      /\b(?:chf|sfr|twint)\b/i.test(line) ||
+      (!hasEuroMark && hasSwissMark && /\bmwst\b/i.test(line)) ||
+      (!hasEuroMark && /\bmwst\b/i.test(line))
+    ) {
       scores.CHF += weight;
     }
     if (/\bs\$|\bsgd\b|\bpaynow\b|\bnets\b|\bpte\.?\s*ltd\b|\bs\d{6}\b/i.test(line)) {
@@ -266,9 +309,15 @@ function detectCurrency(
       scores.NZD += weight;
     }
     if (/\ba\$|\baud\b|\babn\b|\beftpos\b/i.test(line)) scores.AUD += weight;
-    if (/\bca\$|\bcad\b|\bhst\b|\bqst\b/i.test(line)) scores.CAD += weight;
-    if (/€|\beur\b|\btva\b|\biva\b|\bbtw\b/i.test(line)) scores.EUR += weight;
-    if (/£|\bgbp\b/i.test(line)) scores.GBP += weight;
+    if (/\bca\$|\bcad\b|\bhst\b|\bqst\b|\b[A-Z]\d[A-Z]\s*\d[A-Z]\d\b/i.test(line)) {
+      scores.CAD += weight;
+    }
+    if (/€|\beur\b|\btva\b|\biva\b|\bbtw\b|\bgmbh\b|\bust-?id\b|\bkassenbon\b/i.test(line)) {
+      scores.EUR += weight;
+    }
+    if (/£|\bgbp\b|\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i.test(line)) {
+      scores.GBP += weight;
+    }
     if (
       /[¥￥円]|\bjpy\b|合計|消費税|お釣り|お預り|お預かり|現金計|領収証|領収書|[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(
         line
@@ -287,10 +336,18 @@ function detectCurrency(
     if (/\bzar\b/i.test(line)) scores.ZAR += weight;
     if (/₺|\btry\b|\bkdv\b|\bgenel\s+toplam\b|\btoplam\b/i.test(line)) scores.TRY += weight;
     if (
-      /(?<![a-zA-Z])\$(?!\s*0?\.00\b)|\busd\b|\bsales\s*tax\b/i.test(line) &&
+      /(?<![a-zA-Z])\$(?!\s*0?\.00\b)|\busd\b|\bsales\s*tax\b|\bstate\s*tax\b/i.test(line) &&
       !/\b(?:s|a|ca|hk|nt|nz|r|mx)\$/i.test(line)
     ) {
       scores.USD += weight;
+    }
+    if (
+      US_STATE_ZIP_PATTERN.test(line) ||
+      /\b(?:credit|debit|cash|ebt)\s+tend(?:er(?:ed)?)?\b|\bchange\s+due\b|\bst#\s*\d+.*\bop#\s*\d+|\b(?:wal-?mart|wall-?mart|target|costco|kroger|safeway|publix|walgreens|trader\s+joe|whole\s+foods|home\s+depot|best\s+buy)\b/i.test(
+        line
+      )
+    ) {
+      scores.USD += 2;
     }
   }
 
@@ -304,10 +361,36 @@ function detectCurrency(
   }
   if (bestCode) return bestCode;
 
-  if (/\b(?:mwst|chf)\b/i.test(rawText)) return 'CHF';
-  const hasDotThousands = /\b\d{1,3}\.\d{3}(?:\.\d{3})*\b/.test(rawText);
+  if (/\b(?:mwst|chf)\b/i.test(rawText)) return hasEuroMark && !hasSwissMark ? 'EUR' : 'CHF';
+
+  let decimalCentCount = 0;
+  let dotThousandsIntCount = 0;
+  for (const tok of detectedPriceTokens) {
+    const cleanedTok = tok.trim();
+    if (/[.,]\d{2}(?:\s*[^\d.,\s]{1,3})?$/.test(cleanedTok)) {
+      decimalCentCount += 1;
+    }
+    if (/^\D*\d{1,3}(?:\.\d{3})+(?!\d|[.,]\d)/.test(cleanedTok)) {
+      dotThousandsIntCount += 1;
+    }
+  }
+
+  const hasFractionalValue = detectedAmounts.some(
+    (val) => Math.abs(val - Math.round(val)) >= 0.005
+  );
+  const hasDecimalCentPrices =
+    hasFractionalValue ||
+    decimalCentCount >= 2 ||
+    (detectedPriceTokens.length > 0 && decimalCentCount / detectedPriceTokens.length >= 0.4);
+
+  if (hasDecimalCentPrices) {
+    return 'USD';
+  }
+
   const maxVal = detectedAmounts.length > 0 ? Math.max(...detectedAmounts) : 0;
-  if (maxVal >= 10000 || (hasDotThousands && maxVal >= 10000)) return 'IDR';
+  if (maxVal >= 10000 || (dotThousandsIntCount >= 1 && maxVal >= 5000)) {
+    return 'IDR';
+  }
   return 'USD';
 }
 
@@ -337,6 +420,37 @@ function parseQtyPriceTotalLine(
     .replace(/^[-*•#(\\/\[\s]+/, '')
     .replace(/^[C(]+(?=\d+\s*[x×*])/i, '')
     .trim();
+
+  const weightedMatch = cleaned.match(
+    /^(\d+(?:[.,]\d{1,3})?)\s*(?:lbs?|kg|oz|g)\s*@\s*(?:[$€£¥￥]|usd|eur|gbp|cad|aud)?\s*(\d[\d.,]*)(?:\s*\/\s*(?:lbs?|kg|oz|g))?\s+(?:[$€£¥￥]|usd|eur|gbp|cad|aud)?\s*(\d[\d.,]*)$/i
+  );
+  if (weightedMatch) {
+    const unitPrice = parseMoneyToken(weightedMatch[2], true);
+    const totalPrice = parseMoneyToken(weightedMatch[3], true);
+    if (totalPrice !== null && totalPrice > 0) {
+      return { quantity: 1, unitPrice, totalPrice };
+    }
+  }
+
+  const retailAtMatch = cleaned.match(
+    /^(\d{1,3})\s+(?:at|@)\s+(?:1\s+for\s+)?((?:[$€£¥￥]|usd|eur|gbp|cad|aud|sgd|chf)?\s*\d[\d.,]*)\s+((?:[$€£¥￥]|usd|eur|gbp|cad|aud|sgd|chf)?\s*\d[\d.,]*)$/i
+  );
+  if (retailAtMatch) {
+    const qty = Number(retailAtMatch[1]);
+    const unitPrice = parseMoneyToken(retailAtMatch[2], true);
+    const totalPrice = parseMoneyToken(retailAtMatch[3], true);
+    if (
+      Number.isFinite(qty) &&
+      qty >= 1 &&
+      qty <= 99 &&
+      unitPrice !== null &&
+      unitPrice > 0 &&
+      totalPrice !== null &&
+      totalPrice > 0
+    ) {
+      return { quantity: qty, unitPrice, totalPrice };
+    }
+  }
 
   const atUnitFirstMatch = cleaned.match(
     /^@\s*((?:[RBKNH]?[pP]|idr|chf|eur|usd|gbp|sgd|aud|cad|jpy|myr|rm|thb|krw|vnd|php|inr|cny|[$€£¥￥₩₫₱₹฿₺])?\s*\d[\d.,'’]*)\s*(?:[x×*]\s*)?(\d{1,2}(?:[.,]0{1,2})?)\s*(?:点|個|皿|枚|本|杯|pcs?)?\s+((?:[RBKNH]?[pP]|idr|chf|eur|usd|gbp|sgd|aud|cad|jpy|myr|rm|thb|krw|vnd|php|inr|cny|[$€£¥￥₩₫₱₹฿₺])?\s*\d[\d.,'’]*)\s*(?:円|원|元)?$/i
@@ -484,6 +598,7 @@ function parseLeadingQtyTwoPriceRow(
 
   if (!Number.isFinite(qty) || qty < 1 || qty > 99) return null;
   if (unitPrice === null || unitPrice <= 0 || totalPrice === null || totalPrice <= 0) return null;
+  if (/^(?:at|for|@|ea|each|lb|lbs|kg|oz)\b/i.test(rawName)) return null;
   if (isHeaderOrNoiseLine(rawName) || SUMMARY_TOTAL_PATTERN.test(rawName)) return null;
 
   const expected = qty * unitPrice;
@@ -589,7 +704,9 @@ function isHeaderOrNoiseLine(line: string): boolean {
   if (/^\[[*xX ]\]/.test(line)) return true;
   if (/^\d{4,}$/.test(line.replace(/[\s/-]/g, ''))) return true;
   if (/^x{4,}\d{2,}/i.test(line.replace(/\s+/g, ''))) return true;
-  if (/^\*{4,}\d{2,}/.test(line.replace(/\s+/g, ''))) return true;
+  if (/^\*{3,}\d{2,}/.test(line.replace(/\s+/g, ''))) return true;
+  if (RETAIL_META_LINE_PATTERN.test(line)) return true;
+  if (PHONE_LINE_PATTERN.test(line)) return true;
   if (/^page\s+\d+\s+of\s+\d+$/i.test(lower)) return true;
   if (/\b\d{1,2}:\d{2}(?::\d{2})?\b/.test(lower)) return true;
   if (/\d{1,2}時\d{1,2}分/.test(line)) return true;
@@ -630,8 +747,29 @@ function isHeaderOrNoiseLine(line: string): boolean {
   return false;
 }
 
+function isSummaryKeywordLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (GENERIC_HEADER_STAMP_PATTERN.test(trimmed)) return false;
+  if (RETAIL_META_LINE_PATTERN.test(trimmed)) return false;
+  if (
+    /\b(?:tax\s+invoice|vat\s+(?:no|number|reg|id|code)|gst\s*(?:no|reg|id)|gstin|mwst\.?\s*nr|steuer|subtotal\s*items)\b/i.test(
+      trimmed
+    )
+  ) {
+    return false;
+  }
+  return (
+    SUMMARY_SUBTOTAL_PATTERN.test(trimmed) ||
+    SUMMARY_TOTAL_PATTERN.test(trimmed) ||
+    SUMMARY_TAX_PATTERN.test(trimmed) ||
+    SUMMARY_SERVICE_PATTERN.test(trimmed) ||
+    SUMMARY_TIP_PATTERN.test(trimmed) ||
+    SUMMARY_DISCOUNT_PATTERN.test(trimmed)
+  );
+}
+
 function isReceiptMetadataBoundary(line: string): boolean {
-  return /^(?:tel\.?|phone|cashier|kasir|manager|server|waiter|store|workstation|operator(?:\s*id)?|transaction(?:\s*number|\s*information)?|date|datum|time(?:\s*in)?|table|meja|purpose|invoice\s*(?:no|#)|city\s*index)\b/i.test(
+  return /^(?:tel\.?|phone|cashier|kasir|manager|server|waiter|store(?:\s*#)?|st\s*#|op\s*#|te\s*#|tr\s*#|reg(?:ister)?\s*#|lane\s*#|till\s*#|clerk\s*#|trans(?:action)?\s*#|workstation|operator(?:\s*id)?|transaction(?:\s*number|\s*information)?|date|datum|time(?:\s*in)?|table|meja|purpose|invoice\s*(?:no|#)|city\s*index)\b/i.test(
     line.trim()
   );
 }
@@ -743,9 +881,18 @@ function repairOcrWordChars(text: string): string {
     .join('');
 }
 
+function stripInlineBarcodes(raw: string): string {
+  return raw
+    .replace(/^(?:[A-Z]\s+)?#?\d{5,14}\s+(?=\p{L})/u, '')
+    .replace(/\s+\d{5,6}\s+\d{5,6}(?:\s+[A-Z])?\s*$/u, '')
+    .replace(/\s+#?\(?0?\d{6,14}\)?(?:\s+[A-Z])?\s*$/u, '')
+    .replace(/\s+#?\d{8,14}(?=\s)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function cleanDishName(raw: string): string {
-  let cleaned = raw
-    .replace(/^\d{5,14}\s+(?=\p{L})/u, '')
+  let cleaned = stripInlineBarcodes(raw)
     .replace(
       /^(?:0\d{2,3}|\d{3,4}(?=\s+[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]))\s+/u,
       ''
@@ -1011,6 +1158,7 @@ export function parseReceiptText(rawText: string): ParsedReceiptData {
 
   const items: Array<{ name: string; quantity: number; price: number }> = [];
   const allAmounts: number[] = [];
+  const allPriceTokens: string[] = [];
   let subtotal: number | null = null;
   let taxAmount = 0;
   let serviceAmount = 0;
@@ -1033,12 +1181,15 @@ export function parseReceiptText(rawText: string): ParsedReceiptData {
       seenTableHeader = true;
       items.length = 0;
       allAmounts.length = 0;
+      allPriceTokens.length = 0;
       pendingNameParts = [];
       continue;
     }
 
     if (!inFooterSection && !seenTableHeader && items.length <= 2 && isReceiptMetadataBoundary(line)) {
       items.length = 0;
+      allAmounts.length = 0;
+      allPriceTokens.length = 0;
       pendingNameParts = [];
       continue;
     }
@@ -1085,6 +1236,7 @@ export function parseReceiptText(rawText: string): ParsedReceiptData {
       const standaloneMoney = parseMoneyToken(line, true);
       if (standaloneMoney !== null && standaloneMoney > 0) {
         allAmounts.push(standaloneMoney);
+        allPriceTokens.push(line);
         if (pendingFooterKind === 'subtotal') subtotal = standaloneMoney;
         if (pendingFooterKind === 'service') serviceAmount += standaloneMoney;
         if (pendingFooterKind === 'tax') taxAmount += standaloneMoney;
@@ -1094,51 +1246,17 @@ export function parseReceiptText(rawText: string): ParsedReceiptData {
       }
     }
 
+    if (!inFooterSection && pendingNameParts.length > 0 && STANDALONE_BARCODE_LINE_PATTERN.test(line)) {
+      continue;
+    }
+
+    if (!isSummaryKeywordLine(line) && isHeaderOrNoiseLine(line)) {
+      pendingFooterKind = null;
+      pendingNameParts = [];
+      continue;
+    }
+
     if (!inFooterSection) {
-      const leadingQtyRow = parseLeadingQtyTwoPriceRow(line);
-      if (leadingQtyRow) {
-        allAmounts.push(leadingQtyRow.totalPrice);
-        pendingNameParts = [];
-        items.push({
-          name: leadingQtyRow.name,
-          quantity: leadingQtyRow.quantity,
-          price: leadingQtyRow.totalPrice,
-        });
-        continue;
-      }
-
-      const fourColRow = parseFourColumnInvoiceRow(line);
-      if (fourColRow) {
-        allAmounts.push(fourColRow.totalPrice);
-        pendingNameParts = [];
-        items.push({
-          name: fourColRow.name,
-          quantity: fourColRow.quantity,
-          price: fourColRow.totalPrice,
-        });
-        continue;
-      }
-
-      const nameTwoPriceRow = parseNameTwoPriceRow(line);
-      if (nameTwoPriceRow) {
-        allAmounts.push(nameTwoPriceRow.totalPrice);
-        pendingNameParts = [];
-        items.push({
-          name: nameTwoPriceRow.name,
-          quantity: nameTwoPriceRow.quantity,
-          price: nameTwoPriceRow.totalPrice,
-        });
-        continue;
-      }
-
-      const threeColRow = parseThreeColumnQtyPriceRow(line);
-      if (threeColRow) {
-        allAmounts.push(threeColRow.price);
-        pendingNameParts = [];
-        items.push(threeColRow);
-        continue;
-      }
-
       const qtyPriceRow = parseQtyPriceTotalLine(line);
       if (qtyPriceRow) {
         if (qtyPriceRow.totalPrice <= 0) {
@@ -1146,6 +1264,7 @@ export function parseReceiptText(rawText: string): ParsedReceiptData {
           continue;
         }
         allAmounts.push(qtyPriceRow.totalPrice);
+        allPriceTokens.push(line);
         const rawName = pendingNameParts.join(' ').trim();
         const candidateName = cleanDishName(rawName);
         const itemName = isValidDishName(candidateName)
@@ -1158,6 +1277,77 @@ export function parseReceiptText(rawText: string): ParsedReceiptData {
           price: qtyPriceRow.totalPrice,
         });
         continue;
+      }
+
+      const leadingQtyRow = parseLeadingQtyTwoPriceRow(line);
+      if (leadingQtyRow) {
+        allAmounts.push(leadingQtyRow.totalPrice);
+        allPriceTokens.push(line);
+        pendingNameParts = [];
+        items.push({
+          name: leadingQtyRow.name,
+          quantity: leadingQtyRow.quantity,
+          price: leadingQtyRow.totalPrice,
+        });
+        continue;
+      }
+
+      const fourColRow = parseFourColumnInvoiceRow(line);
+      if (fourColRow) {
+        allAmounts.push(fourColRow.totalPrice);
+        allPriceTokens.push(line);
+        pendingNameParts = [];
+        items.push({
+          name: fourColRow.name,
+          quantity: fourColRow.quantity,
+          price: fourColRow.totalPrice,
+        });
+        continue;
+      }
+
+      const nameTwoPriceRow = parseNameTwoPriceRow(line);
+      if (nameTwoPriceRow) {
+        allAmounts.push(nameTwoPriceRow.totalPrice);
+        allPriceTokens.push(line);
+        pendingNameParts = [];
+        items.push({
+          name: nameTwoPriceRow.name,
+          quantity: nameTwoPriceRow.quantity,
+          price: nameTwoPriceRow.totalPrice,
+        });
+        continue;
+      }
+
+      const threeColRow = parseThreeColumnQtyPriceRow(line);
+      if (threeColRow) {
+        allAmounts.push(threeColRow.price);
+        allPriceTokens.push(line);
+        pendingNameParts = [];
+        items.push(threeColRow);
+        continue;
+      }
+
+      if (pendingNameParts.length > 0) {
+        const hasStandalonePriceFormat =
+          CURRENCY_TOKEN_PATTERN.test(line) || /[.,]\d{2,3}\s*$/.test(line);
+        CURRENCY_TOKEN_PATTERN.lastIndex = 0;
+        if (hasStandalonePriceFormat && !/\p{L}{4,}/u.test(line)) {
+          const standalonePrice = parseMoneyToken(line, true);
+          if (standalonePrice !== null && standalonePrice > 0) {
+            const candidateName = cleanDishName(pendingNameParts.join(' ').trim());
+            pendingNameParts = [];
+            if (isValidDishName(candidateName)) {
+              allAmounts.push(standalonePrice);
+              allPriceTokens.push(line);
+              items.push({
+                name: candidateName,
+                quantity: 1,
+                price: standalonePrice,
+              });
+              continue;
+            }
+          }
+        }
       }
     }
 
@@ -1208,7 +1398,7 @@ export function parseReceiptText(rawText: string): ParsedReceiptData {
     }
 
     pendingFooterKind = null;
-    const { label, amount } = extracted;
+    const { label, amount, rawAmount } = extracted;
 
     if (PAYMENT_TENDER_PATTERN.test(label) || SUMMARY_ROUNDING_PATTERN.test(label)) {
       if (items.length > 0) inFooterSection = true;
@@ -1232,13 +1422,14 @@ export function parseReceiptText(rawText: string): ParsedReceiptData {
       continue;
     }
 
-    if (isHeaderOrNoiseLine(label)) {
+    if (!isSummaryKeywordLine(label) && isHeaderOrNoiseLine(label)) {
       pendingNameParts = [];
       continue;
     }
 
     if (amount > 0) {
       allAmounts.push(Math.abs(amount));
+      allPriceTokens.push(rawAmount);
     }
 
     if (SUMMARY_SUBTOTAL_PATTERN.test(label)) {
@@ -1352,11 +1543,15 @@ export function parseReceiptText(rawText: string): ParsedReceiptData {
     }
   }
 
-  const currency = detectCurrency(lines, rawText, allAmounts);
+  const currency = detectCurrency(lines, rawText, allAmounts, allPriceTokens);
+  const hasHighMagnitudeValues =
+    items.some((item) => item.price >= 1000) ||
+    (total !== null && total >= 1000) ||
+    (subtotal !== null && subtotal >= 1000);
   let filteredItems =
-    currency === 'IDR' || currency === 'KRW'
+    (currency === 'IDR' || currency === 'KRW') && hasHighMagnitudeValues
       ? items.filter((item) => item.price >= 100)
-      : currency === 'VND'
+      : currency === 'VND' && hasHighMagnitudeValues
         ? items.filter((item) => item.price >= 1000)
         : items;
 

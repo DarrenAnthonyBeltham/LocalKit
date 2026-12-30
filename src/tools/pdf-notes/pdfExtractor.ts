@@ -1,5 +1,10 @@
 import type { TextItem } from 'pdfjs-dist/types/src/display/api';
-import { releaseOcrWorker, runCanvasOcr } from '../../lib/ocr-engine';
+import {
+  applyAdaptiveEnhance,
+  isPageMostlyUniformWhite,
+  releaseOcrWorker,
+  runCanvasOcr,
+} from '../../lib/ocr-engine';
 import type { ExtractedPageLine, RawExtractedPage } from './types';
 
 type PdfJsModule = typeof import('pdfjs-dist');
@@ -172,75 +177,88 @@ export async function extractPagesFromPdfBytes(
 
     const pages: RawExtractedPage[] = [];
     let totalCharacters = 0;
+    let ocrPagesUsed = 0;
+    const maxOcrPages = 12;
 
-    for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
-      const page = await doc.getPage(pageNum);
-      try {
-        const textContent = await page.getTextContent();
-        const extracted = extractPageLines(textContent.items);
-        totalCharacters += extracted.rawText.trim().length;
-        pages.push({
-          pageNumber: pageNum,
-          lines: extracted.lines,
-          medianFontSize: extracted.medianFontSize,
-          rawText: extracted.rawText,
-        });
-      } finally {
-        page.cleanup();
-      }
-    }
+    try {
+      for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
+        const page = await doc.getPage(pageNum);
+        try {
+          const textContent = await page.getTextContent();
+          const extracted = extractPageLines(textContent.items);
+          const nativeChars = extracted.rawText.trim().length;
 
-    if (totalCharacters < 40) {
-      const maxOcrPages = Math.min(doc.numPages, 12);
-      const ocrPages: RawExtractedPage[] = [];
-      let ocrTotalChars = 0;
+          if (nativeChars >= 25 || ocrPagesUsed >= maxOcrPages) {
+            totalCharacters += nativeChars;
+            pages.push({
+              pageNumber: pageNum,
+              lines: extracted.lines,
+              medianFontSize: extracted.medianFontSize,
+              rawText: extracted.rawText,
+            });
+            continue;
+          }
 
-      try {
-        for (let pageNum = 1; pageNum <= maxOcrPages; pageNum++) {
-          const page = await doc.getPage(pageNum);
+          ocrPagesUsed += 1;
           const canvas = document.createElement('canvas');
           try {
-            const viewport = page.getViewport({ scale: 2.0 });
+            const viewport = page.getViewport({ scale: 2.2 });
             canvas.width = Math.max(1, Math.round(viewport.width));
             canvas.height = Math.max(1, Math.round(viewport.height));
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
-            if (!ctx) continue;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-            const result = await runCanvasOcr(canvas);
-            const textLines = result.text
-              .split(/\r?\n/)
-              .map((line) => line.trim())
-              .filter(Boolean);
-            const lines: ExtractedPageLine[] = textLines.map((text, idx) => ({
-              text,
-              fontSize: idx === 0 && text.length <= 72 ? 14 : 11,
-              isParagraphBreak: idx > 0 && text.length <= 60 && !/[.,;:]$/.test(textLines[idx - 1]),
-            }));
-            const rawText = textLines.join('\n');
-            ocrTotalChars += rawText.length;
-            ocrPages.push({
-              pageNumber: pageNum,
-              lines,
-              medianFontSize: 11,
-              rawText,
-            });
+            if (ctx) {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              if (!isPageMostlyUniformWhite(imgData.data, canvas.width, canvas.height)) {
+                applyAdaptiveEnhance(imgData.data, canvas.width, canvas.height, {
+                  strokeHeal: 0.2,
+                });
+                ctx.putImageData(imgData, 0, 0);
+              }
+              const result = await runCanvasOcr(canvas);
+              const textLines = result.text
+                .split(/\r?\n/)
+                .map((line) => line.trim())
+                .filter(Boolean);
+              const rawOcr = textLines.join('\n');
+              if (rawOcr.length > nativeChars) {
+                const lines: ExtractedPageLine[] = textLines.map((text, idx) => ({
+                  text,
+                  fontSize: idx === 0 && text.length <= 72 ? 14 : 11,
+                  isParagraphBreak:
+                    idx > 0 && text.length <= 60 && !/[.,;:]$/.test(textLines[idx - 1]),
+                }));
+                totalCharacters += rawOcr.length;
+                pages.push({
+                  pageNumber: pageNum,
+                  lines,
+                  medianFontSize: 11,
+                  rawText: rawOcr,
+                });
+                continue;
+              }
+            }
           } finally {
             canvas.width = 0;
             canvas.height = 0;
-            page.cleanup();
           }
-        }
-      } finally {
-        await releaseOcrWorker();
-      }
 
-      if (ocrTotalChars > totalCharacters) {
-        return {
-          pages: ocrPages,
-          pageCount: doc.numPages,
-        };
+          totalCharacters += nativeChars;
+          pages.push({
+            pageNumber: pageNum,
+            lines: extracted.lines,
+            medianFontSize: extracted.medianFontSize,
+            rawText: extracted.rawText,
+          });
+        } finally {
+          page.cleanup();
+        }
+      }
+    } finally {
+      if (ocrPagesUsed > 0) {
+        await releaseOcrWorker();
       }
     }
 

@@ -1,5 +1,10 @@
 import type { TextItem } from 'pdfjs-dist/types/src/display/api';
-import { releaseOcrWorker, runCanvasOcr } from '../../lib/ocr-engine';
+import {
+  applyAdaptiveEnhance,
+  isPageMostlyUniformWhite,
+  releaseOcrWorker,
+  runCanvasOcr,
+} from '../../lib/ocr-engine';
 
 type PdfJsModule = typeof import('pdfjs-dist');
 
@@ -134,56 +139,66 @@ export async function extractTextFromPdfFile(file: File): Promise<PdfExtractionR
   try {
     const doc = await loadingTask.promise;
     const pagesText: string[] = [];
+    let ocrPagesUsed = 0;
+    const maxOcrPages = 12;
 
-    for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
-      const page = await doc.getPage(pageNum);
-      try {
-        const textContent = await page.getTextContent();
-        const formatted = formatPageTextItems(textContent.items);
-        if (formatted.length > 0) {
-          pagesText.push(formatted);
-        }
-      } finally {
-        page.cleanup();
-      }
-    }
+    try {
+      for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
+        const page = await doc.getPage(pageNum);
+        try {
+          const textContent = await page.getTextContent();
+          const formatted = formatPageTextItems(textContent.items);
+          if (formatted.length >= 25 || ocrPagesUsed >= maxOcrPages) {
+            if (formatted.length > 0) {
+              pagesText.push(formatted);
+            }
+            continue;
+          }
 
-    let combined = pagesText.join('\n\n').trim();
-    if (combined.length < 40) {
-      const ocrPagesText: string[] = [];
-      const maxOcrPages = Math.min(doc.numPages, 10);
-      try {
-        for (let pageNum = 1; pageNum <= maxOcrPages; pageNum++) {
-          const page = await doc.getPage(pageNum);
+          ocrPagesUsed += 1;
           const canvas = document.createElement('canvas');
           try {
-            const viewport = page.getViewport({ scale: 2.0 });
+            const viewport = page.getViewport({ scale: 2.2 });
             canvas.width = Math.max(1, Math.round(viewport.width));
             canvas.height = Math.max(1, Math.round(viewport.height));
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
-            if (!ctx) continue;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-            const ocrResult = await runCanvasOcr(canvas);
-            const cleaned = ocrResult.text.trim();
-            if (cleaned.length > 0) {
-              ocrPagesText.push(cleaned);
+            if (ctx) {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              if (!isPageMostlyUniformWhite(imgData.data, canvas.width, canvas.height)) {
+                applyAdaptiveEnhance(imgData.data, canvas.width, canvas.height, {
+                  strokeHeal: 0.2,
+                });
+                ctx.putImageData(imgData, 0, 0);
+              }
+              const ocrResult = await runCanvasOcr(canvas);
+              const cleaned = ocrResult.text.trim();
+              if (cleaned.length > formatted.length) {
+                pagesText.push(cleaned);
+                continue;
+              }
             }
           } finally {
             canvas.width = 0;
             canvas.height = 0;
-            page.cleanup();
           }
+
+          if (formatted.length > 0) {
+            pagesText.push(formatted);
+          }
+        } finally {
+          page.cleanup();
         }
-      } finally {
+      }
+    } finally {
+      if (ocrPagesUsed > 0) {
         await releaseOcrWorker();
       }
-      const ocrCombined = ocrPagesText.join('\n\n').trim();
-      if (ocrCombined.length > combined.length) {
-        combined = ocrCombined;
-      }
     }
+
+    const combined = pagesText.join('\n\n').trim();
 
     if (combined.length === 0) {
       throw new Error(

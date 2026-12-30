@@ -12,7 +12,13 @@ import type {
   PDFPageProxy,
   RenderTask,
 } from 'pdfjs-dist';
-import { releaseOcrWorker, runCanvasOcrTextBoxes } from '../../lib/ocr-engine';
+import {
+  applyAdaptiveEnhance,
+  isPageMostlyUniformWhite,
+  releaseOcrWorker,
+  runCanvasOcrTextBoxes,
+} from '../../lib/ocr-engine';
+import { classifyFormFieldSemantic } from '../../lib/document-classifier';
 import type { DetectedFormField, FieldValueMap } from './types';
 
 type PdfJsModule = typeof import('pdfjs-dist');
@@ -983,8 +989,8 @@ export async function detectFlatFieldsOnPage(
       });
     }
 
-    if (textBoxes.length < 4) {
-      const ocrScale = 2.0;
+    if (textBoxes.length < 10) {
+      const ocrScale = 2.2;
       const ocrViewport = page.getViewport({ scale: ocrScale });
       const ocrCanvas = document.createElement('canvas');
       ocrCanvas.width = Math.max(1, Math.floor(ocrViewport.width));
@@ -995,11 +1001,20 @@ export async function detectFlatFieldsOnPage(
           ocrCtx.fillStyle = '#FFFFFF';
           ocrCtx.fillRect(0, 0, ocrCanvas.width, ocrCanvas.height);
           await page.render({ canvas: ocrCanvas, viewport: ocrViewport }).promise;
+          const imgData = ocrCtx.getImageData(0, 0, ocrCanvas.width, ocrCanvas.height);
+          if (!isPageMostlyUniformWhite(imgData.data, ocrCanvas.width, ocrCanvas.height)) {
+            applyAdaptiveEnhance(imgData.data, ocrCanvas.width, ocrCanvas.height, {
+              strokeHeal: 0.2,
+            });
+            ocrCtx.putImageData(imgData, 0, 0);
+          }
           const ocrResult = await runCanvasOcrTextBoxes(ocrCanvas);
-          if (ocrResult.boxes.length > textBoxes.length) {
-            textBoxes.length = 0;
-            for (const box of ocrResult.boxes) {
-              textBoxes.push(box);
+          if (ocrResult.boxes.length > textBoxes.length + 2 || textBoxes.length < 4) {
+            if (ocrResult.boxes.length > textBoxes.length) {
+              textBoxes.length = 0;
+              for (const box of ocrResult.boxes) {
+                textBoxes.push(box);
+              }
             }
           }
         }
@@ -1012,8 +1027,34 @@ export async function detectFlatFieldsOnPage(
 
     for (const tb of textBoxes) {
       const trimmed = tb.text.trim();
-      if (/^[☐□☑⬜]/.test(trimmed) || /^\[\s?[xX]?\s?\]/.test(trimmed)) {
-        const cleanLabel = trimmed.replace(/^[☐□☑⬜]|^\[\s?[xX]?\s?\]/, '').trim();
+
+      const inlineCheckMatches = Array.from(
+        trimmed.matchAll(/([☐□☑☒⬜]|\[[\s xX✓✔]?\]|\(\s?\))\s*([^☐□☑☒⬜[\]()]{1,28})/g)
+      );
+      if (inlineCheckMatches.length >= 2) {
+        const totalLen = Math.max(1, trimmed.length);
+        for (let cIdx = 0; cIdx < inlineCheckMatches.length; cIdx += 1) {
+          const match = inlineCheckMatches[cIdx];
+          const startIdx = match.index ?? 0;
+          const cbX = tb.x + (startIdx / totalLen) * tb.w;
+          const optLabel = match[2].trim();
+          results.push({
+            id: `flat-icb-${pageIndex}-${cIdx}-${crypto.randomUUID().slice(0, 5)}`,
+            pageIndex,
+            kind: 'checkbox',
+            source: 'detected',
+            label: optLabel || `Option ${cIdx + 1}`,
+            x: clampNorm(cbX),
+            y: clampNorm(tb.y),
+            w: clampNorm(Math.max(0.018, tb.h * 0.9), 0.015, 0.042),
+            h: clampNorm(Math.max(0.018, tb.h), 0.015, 0.042),
+          });
+        }
+        continue;
+      }
+
+      if (/^[☐□☑☒⬜]/.test(trimmed) || /^\[\s?[xX✓✔]?\s?\]/.test(trimmed)) {
+        const cleanLabel = trimmed.replace(/^[☐□☑☒⬜]|^\[\s?[xX✓✔]?\s?\]/, '').trim();
         results.push({
           id: `flat-ucb-${pageIndex}-${crypto.randomUUID().slice(0, 6)}`,
           pageIndex,
@@ -1028,15 +1069,19 @@ export async function detectFlatFieldsOnPage(
         continue;
       }
 
-      if (/_{4,}/.test(trimmed)) {
+      if (/(?:_{4,}|\.{5,}|-{5,})/.test(trimmed)) {
         const rawStr = tb.text;
         const totalChars = Math.max(1, rawStr.length);
-        const matches = Array.from(rawStr.matchAll(/_{4,}/g));
+        const matches = Array.from(rawStr.matchAll(/(?:_{4,}|\.{5,}|-{5,})/g));
         for (let mIdx = 0; mIdx < matches.length; mIdx += 1) {
           const match = matches[mIdx];
           const startIdx = match.index ?? 0;
           const segLen = match[0].length;
-          const prefixText = rawStr.slice(0, startIdx).replace(/_{4,}/g, '').replace(/[:]+$/, '').trim();
+          const prevEnd = mIdx > 0 ? (matches[mIdx - 1].index ?? 0) + matches[mIdx - 1][0].length : 0;
+          const prefixText = rawStr
+            .slice(prevEnd, startIdx)
+            .replace(/[:._-]+$/g, '')
+            .trim();
           const segX = tb.x + (startIdx / totalChars) * tb.w;
           const segW = Math.max(0.08, (segLen / totalChars) * tb.w);
 
@@ -1052,9 +1097,9 @@ export async function detectFlatFieldsOnPage(
             .map((other) => other.text.trim())
             .join(' ');
 
-          const isSignatureLine = /signature|sign\s*here|applicant['’]?s?\s*sign|authorized\s*sign/i.test(
-            `${prefixText} ${belowLabels}`
-          );
+          const combinedLabel = `${prefixText} ${belowLabels}`.trim();
+          const semantic = classifyFormFieldSemantic(combinedLabel);
+          const isSignatureLine = semantic === 'signature';
 
           if (isSignatureLine) {
             const sigH = Math.max(0.042, tb.h * 2.8);
@@ -1116,12 +1161,29 @@ export async function detectFlatFieldsOnPage(
         const fieldW = maxRight - startX;
         if (fieldW < 0.09) continue;
 
+        const cleanColonLabel = trimmed.replace(/\s*:\s*$/, '').trim();
+        const colonSemantic = classifyFormFieldSemantic(cleanColonLabel);
+        if (colonSemantic === 'signature') {
+          results.push({
+            id: `flat-sig-colon-${pageIndex}-${crypto.randomUUID().slice(0, 5)}`,
+            pageIndex,
+            kind: 'signature',
+            source: 'detected',
+            label: cleanColonLabel,
+            x: clampNorm(startX),
+            y: clampNorm(tb.y - 0.014),
+            w: clampNorm(fieldW, 0.14, 0.5),
+            h: clampNorm(Math.max(0.045, tb.h * 2.6), 0.038, 0.11),
+          });
+          continue;
+        }
+
         results.push({
           id: `flat-txt-${pageIndex}-${crypto.randomUUID().slice(0, 6)}`,
           pageIndex,
-          kind: 'text',
+          kind: colonSemantic === 'notes' ? 'textarea' : 'text',
           source: 'detected',
-          label: trimmed.replace(/\s*:\s*$/, '').trim(),
+          label: cleanColonLabel,
           x: clampNorm(startX),
           y: clampNorm(tb.y - 0.003),
           w: clampNorm(fieldW, 0.09, 0.8),

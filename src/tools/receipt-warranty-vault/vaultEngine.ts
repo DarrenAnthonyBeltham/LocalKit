@@ -37,6 +37,9 @@ export interface VaultReceiptRecord {
   imageDataUrl: string;
   imageWidth: number;
   imageHeight: number;
+  ocrEngine?: string;
+  ocrConfidence?: number;
+  ocrPass?: string;
   updatedAt: string;
 }
 

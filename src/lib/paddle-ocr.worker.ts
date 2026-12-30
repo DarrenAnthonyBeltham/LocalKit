@@ -6,6 +6,7 @@ import {
   fetchCachedBinary,
   fetchCachedDictionary,
   resolvePaddleModelSpec,
+  type PaddleModelVariant,
   type PaddleScriptPack,
 } from './paddle-models';
 import {
@@ -55,6 +56,7 @@ type WorkerRequest = RecognizeRequest | ReleaseRequest;
 interface LoadedRuntime {
   detPath: string;
   pack: PaddleScriptPack;
+  variant: PaddleModelVariant;
   detSession: ort.InferenceSession;
   recSession: ort.InferenceSession;
   dict: string[];
@@ -115,15 +117,25 @@ async function ensureRuntime(
     configuredWasmPath = targetWasmPath;
   }
 
-  const spec = resolvePaddleModelSpec(lang);
-  if (activeRuntime && activeRuntime.pack === spec.pack && activeRuntime.detPath === spec.detPath) {
+  const preferredVariant: PaddleModelVariant = typeof navigator !== 'undefined' && 'gpu' in navigator ? 'fp16' : 'default';
+  let spec = resolvePaddleModelSpec(lang, preferredVariant);
+  if (
+    activeRuntime &&
+    activeRuntime.pack === spec.pack &&
+    activeRuntime.detPath === spec.detPath &&
+    activeRuntime.variant === spec.variant
+  ) {
     return activeRuntime;
   }
 
   let existingDetSession: ort.InferenceSession | null = null;
   let existingDetBackend: PaddleExecutionBackend | null = null;
 
-  if (activeRuntime && activeRuntime.detPath === spec.detPath) {
+  if (
+    activeRuntime &&
+    activeRuntime.detPath === spec.detPath &&
+    activeRuntime.variant === spec.variant
+  ) {
     existingDetSession = activeRuntime.detSession;
     existingDetBackend = activeRuntime.backend;
     try {
@@ -134,8 +146,8 @@ async function ensureRuntime(
     await releaseRuntime();
   }
 
-  const detUrl = buildModelUrl(modelBaseUrl, spec.detPath);
-  const recUrl = buildModelUrl(modelBaseUrl, spec.recPath);
+  let detUrl = buildModelUrl(modelBaseUrl, spec.detPath);
+  let recUrl = buildModelUrl(modelBaseUrl, spec.recPath);
   const dictUrl = buildModelUrl(modelBaseUrl, spec.dictPath);
 
   let detSession = existingDetSession;
@@ -143,25 +155,52 @@ async function ensureRuntime(
 
   if (!detSession) {
     postProgress(id, 4, 'Loading text detector...');
-    const detBytes = await fetchCachedBinary(detUrl, (ratio) => {
-      postProgress(id, 4 + Math.round(ratio * 14), `Downloading detector (${Math.round(ratio * 100)}%)...`);
-    });
+    let detBytes: Uint8Array;
+    try {
+      detBytes = await fetchCachedBinary(detUrl, (ratio) => {
+        postProgress(id, 4 + Math.round(ratio * 14), `Downloading detector (${Math.round(ratio * 100)}%)...`);
+      });
+    } catch {
+      spec = resolvePaddleModelSpec(lang, 'default');
+      detUrl = buildModelUrl(modelBaseUrl, spec.detPath);
+      recUrl = buildModelUrl(modelBaseUrl, spec.recPath);
+      detBytes = await fetchCachedBinary(detUrl, (ratio) => {
+        postProgress(id, 4 + Math.round(ratio * 14), `Downloading detector (${Math.round(ratio * 100)}%)...`);
+      });
+    }
     const detCreated = await createSessionWithFallback(detBytes);
     detSession = detCreated.session;
     detWebGpu = detCreated.usedWebGpu;
   }
 
   postProgress(id, 20, `Loading ${spec.pack} recognizer...`);
-  const [recBytes, dict] = await Promise.all([
-    fetchCachedBinary(recUrl, (ratio) => {
-      postProgress(
-        id,
-        20 + Math.round(ratio * 24),
-        `Downloading ${spec.pack} model (${Math.round(ratio * 100)}%)...`
-      );
-    }),
-    fetchCachedDictionary(dictUrl),
-  ]);
+  let recBytes: Uint8Array;
+  let dict: string[];
+  try {
+    [recBytes, dict] = await Promise.all([
+      fetchCachedBinary(recUrl, (ratio) => {
+        postProgress(
+          id,
+          20 + Math.round(ratio * 24),
+          `Downloading ${spec.pack} model (${Math.round(ratio * 100)}%)...`
+        );
+      }),
+      fetchCachedDictionary(dictUrl),
+    ]);
+  } catch {
+    spec = resolvePaddleModelSpec(lang, 'default');
+    recUrl = buildModelUrl(modelBaseUrl, spec.recPath);
+    [recBytes, dict] = await Promise.all([
+      fetchCachedBinary(recUrl, (ratio) => {
+        postProgress(
+          id,
+          20 + Math.round(ratio * 24),
+          `Downloading ${spec.pack} model (${Math.round(ratio * 100)}%)...`
+        );
+      }),
+      fetchCachedDictionary(dictUrl),
+    ]);
+  }
 
   postProgress(id, 46, 'Initializing OCR engine...');
   const recCreated = await createSessionWithFallback(recBytes);
@@ -171,6 +210,7 @@ async function ensureRuntime(
   activeRuntime = {
     detPath: spec.detPath,
     pack: spec.pack,
+    variant: spec.variant,
     detSession,
     recSession: recCreated.session,
     dict,
@@ -187,7 +227,8 @@ async function detectBoxesOnFrame(
   mode: PaddleOcrMode,
   maxSideOverride?: number
 ): Promise<DetectedBox[]> {
-  const maxSideLen = maxSideOverride ?? 1600;
+  const defaultMaxSide = mode === 'receipt' ? 1600 : 1920;
+  const maxSideLen = maxSideOverride ?? defaultMaxSide;
   const detInput = buildDetectionTensor(rgba, width, height, maxSideLen);
   const detTensor = new ort.Tensor('float32', detInput.data, detInput.dims);
   let detOutputs: ort.InferenceSession.OnnxValueMapType | null = null;
@@ -219,11 +260,11 @@ async function detectBoxesOnFrame(
   }
 
   return extractTextBoxesFromProbMap(probData, mapW, mapH, width, height, {
-    thresh: 0.24,
-    boxThresh: mode === 'receipt' ? 0.38 : 0.44,
-    unclipRatio: mode === 'receipt' ? 1.72 : 1.72,
-    minBoxPixels: 3,
-    maxCandidates: mode === 'document' ? 950 : 650,
+    thresh: mode === 'form' ? 0.21 : 0.23,
+    boxThresh: mode === 'form' ? 0.34 : mode === 'receipt' ? 0.36 : 0.38,
+    unclipRatio: mode === 'form' ? 1.78 : 1.74,
+    minBoxPixels: mode === 'document' ? 3 : 2,
+    maxCandidates: mode === 'document' ? 1100 : 850,
   });
 }
 
@@ -277,8 +318,14 @@ async function recognizeBoxesOnFrame(
         const dec = decoded[j];
         if (!dec || !dec.text) continue;
         if (dec.text.length === 1) {
-          if (dec.confidence < 45) continue;
-          if (!/[\p{L}\p{N}]/u.test(dec.text) && dec.confidence < 65) continue;
+          const isImportantSymbol = /^[$€£¥￥₹฿₩₫₱₺%@#&*+×÷=:/\-☐□☑✓✗•]$/.test(dec.text);
+          if (isImportantSymbol) {
+            if (dec.confidence < 30) continue;
+          } else if (/[\p{L}\p{N}]/u.test(dec.text)) {
+            if (dec.confidence < 36) continue;
+          } else if (dec.confidence < 60) {
+            continue;
+          }
         }
         const box = boxes[slice[j].boxIndex];
         recognized.push({
@@ -429,7 +476,7 @@ async function runFullFramePipeline(
   id: number
 ): Promise<{ merged: RecognizedLine[]; confidence: number; detectedBoxCount: number }> {
   const strips =
-    mode === 'receipt'
+    mode === 'receipt' || (mode === 'document' && height / Math.max(1, width) > 2.2)
       ? planVerticalStrips(width, height)
       : [{ yStart: 0, yEnd: height, height }];
 
@@ -497,9 +544,10 @@ async function handleRecognize(req: RecognizeRequest): Promise<void> {
     req.mode !== 'form' &&
     shouldTryCjkAutoFallback(req.lang, result.detectedBoxCount, result.merged)
   ) {
-    postProgress(req.id, 78, 'Non-Latin script detected — switching to JP/CN OCR...');
+    const fallbackLang = typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('zh') ? 'chi_sim' : 'jpn';
+    postProgress(req.id, 78, 'Non-Latin script detected — switching to CJK OCR...');
     try {
-      const cjkRuntime = await ensureRuntime(req.id, 'jpn', modelBaseUrl, wasmBaseUrl);
+      const cjkRuntime = await ensureRuntime(req.id, fallbackLang, modelBaseUrl, wasmBaseUrl);
       const cjkResult = await runFullFramePipeline(
         cjkRuntime,
         oriented.rgba,

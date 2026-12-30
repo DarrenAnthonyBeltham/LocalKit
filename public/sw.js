@@ -1,5 +1,5 @@
 const CACHE_NAME = 'localkit-v5';
-const PERSISTENT_CACHES = new Set(['localkit-ocr-models-v1']);
+const PERSISTENT_CACHES = new Set(['localkit-ocr-models-v1', 'localkit-ocr-models-v2']);
 const PRECACHE_URLS = [
   '/',
   '/favicon.svg',

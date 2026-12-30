@@ -1,0 +1,14 @@
+[
+  {
+    "name": "comma-decimal-eur",
+    "currency": "EUR",
+    "expectedSubtotal": 24.5,
+    "expectedTotal": 26.95
+  },
+  {
+    "name": "idr-service-and-tax",
+    "currency": "IDR",
+    "expectedSubtotal": 120000,
+    "expectedTotal": 145200
+  }
+]

@@ -321,7 +321,19 @@ export default function ExpensePackWorkbench() {
       }
 
       if (Object.keys(patch).length > 0) {
-        updateReceipt(receipt.id, patch);
+        setPack((prev) => {
+          const shouldSyncCurrency =
+            Boolean(parsed.currency) &&
+            (prev.receipts.length <= 1 ||
+              prev.receipts.every((r) => r.id === receipt.id || r.amount === 0));
+          return {
+            ...prev,
+            currency: shouldSyncCurrency ? parsed.currency : prev.currency,
+            receipts: prev.receipts.map((item) =>
+              item.id === receipt.id ? { ...item, ...patch } : item
+            ),
+          };
+        });
         flashStatus(
           `OCR extracted fields (${Math.round(ocrResult.confidence)}% confidence, ${ocrResult.usedPass}).`
         );

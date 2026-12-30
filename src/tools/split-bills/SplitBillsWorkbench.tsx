@@ -268,10 +268,13 @@ export default function SplitBillsWorkbench() {
 
   async function handleIncomingFiles(files: File[]) {
     const img = files.find(
-      (f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|gif|avif)$/i.test(f.name)
+      (f) =>
+        f.type.startsWith('image/') ||
+        f.type === 'application/pdf' ||
+        /\.(png|jpe?g|webp|bmp|gif|avif|pdf)$/i.test(f.name)
     );
     if (!img) {
-      setErrorBanner('Please upload or drop a receipt photo (JPG, PNG, or WebP).');
+      setErrorBanner('Please upload or drop a receipt photo or PDF (JPG, PNG, WebP, or PDF).');
       return;
     }
     await runReceiptScan(img, 0);
@@ -582,15 +585,15 @@ export default function SplitBillsWorkbench() {
         <>
           <DropOverlay
         onDropFiles={(dropped) => void handleIncomingFiles(dropped)}
-        acceptLabel="Receipt Photos (JPG, PNG, WebP) • 100% browser OCR"
-        title="Drop receipt photo to scan & split"
+        acceptLabel="Receipt Photos or PDF (JPG, PNG, WebP, PDF) • 100% browser OCR"
+        title="Drop receipt photo or PDF to scan & split"
         subtitle="Preprocesses contrast locally and extracts line items with zero server uploads"
       />
 
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,.pdf,application/pdf"
         capture="environment"
         onChange={(e) => {
           const picked = e.target.files ? Array.from(e.target.files) : [];
@@ -630,7 +633,7 @@ export default function SplitBillsWorkbench() {
             onPrimaryAction={() => fileInputRef.current?.click()}
             sampleActionLabel="Scan Sample Receipt"
             onLoadSample={() => void handleLoadSampleReceipt()}
-            accept="image/*"
+            accept="image/*,.pdf,application/pdf"
             multiple={false}
             onFilesSelected={(picked) => void handleIncomingFiles(picked)}
             hint="Zero uploads • Browser WASM OCR + manual itemized editor"

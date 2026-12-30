@@ -115,6 +115,25 @@ let pageHideListenerRegistered = false;
 
 const OCR_WORKER_IDLE_MS = 2 * 60 * 1000;
 
+export function releaseCanvases(...canvases: Array<HTMLCanvasElement | null | undefined>): void {
+  for (const canvas of canvases) {
+    if (!canvas) continue;
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+function revokeObjectUrls(...urls: Array<string | null | undefined>): void {
+  for (const url of urls) {
+    if (!url) continue;
+    URL.revokeObjectURL(url);
+  }
+}
+
+function computeLuminance(r: number, g: number, b: number): number {
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
 function clearIdleWorkerTimer(): void {
   if (idleWorkerTimerId !== null && typeof window !== 'undefined') {
     window.clearTimeout(idleWorkerTimerId);
@@ -186,8 +205,8 @@ export function detectDocumentBounds(
     for (let x = 0; x < edgeX; x += 2) {
       const idxL = (rowOff + x) * 4;
       const idxR = (rowOff + (width - 1 - x)) * 4;
-      borderLumSum += 0.299 * data[idxL] + 0.587 * data[idxL + 1] + 0.114 * data[idxL + 2];
-      borderLumSum += 0.299 * data[idxR] + 0.587 * data[idxR + 1] + 0.114 * data[idxR + 2];
+      borderLumSum += computeLuminance(data[idxL], data[idxL + 1], data[idxL + 2]);
+      borderLumSum += computeLuminance(data[idxR], data[idxR + 1], data[idxR + 2]);
       borderCount += 2;
     }
   }
@@ -195,8 +214,8 @@ export function detectDocumentBounds(
     for (let y = 0; y < edgeY; y += 2) {
       const idxT = (y * width + x) * 4;
       const idxB = ((height - 1 - y) * width + x) * 4;
-      borderLumSum += 0.299 * data[idxT] + 0.587 * data[idxT + 1] + 0.114 * data[idxT + 2];
-      borderLumSum += 0.299 * data[idxB] + 0.587 * data[idxB + 1] + 0.114 * data[idxB + 2];
+      borderLumSum += computeLuminance(data[idxT], data[idxT + 1], data[idxT + 2]);
+      borderLumSum += computeLuminance(data[idxB], data[idxB + 1], data[idxB + 2]);
       borderCount += 2;
     }
   }
@@ -220,7 +239,7 @@ export function detectDocumentBounds(
       const r = data[idx];
       const g = data[idx + 1];
       const b = data[idx + 2];
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const lum = computeLuminance(r, g, b);
 
       if (lum >= lumCutoff && b >= blueCutoff) {
         colRatio[x] += 1 / height;
@@ -261,7 +280,7 @@ function buildGrayscale(data: Uint8ClampedArray, width: number, height: number):
   const gray = new Uint8Array(width * height);
   for (let i = 0; i < width * height; i += 1) {
     const idx = i * 4;
-    gray[i] = Math.round(0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]);
+    gray[i] = Math.round(computeLuminance(data[idx], data[idx + 1], data[idx + 2]));
   }
   return gray;
 }
@@ -630,12 +649,19 @@ export function reconstructRowsFromPage(page: Page): string {
   }
 
   return rows
-    .map((row) =>
-      row
-        .sort((a, b) => a.x0 - b.x0)
-        .map((w) => w.text)
-        .join(' ')
-    )
+    .map((row) => {
+      const sorted = row.sort((a, b) => a.x0 - b.x0);
+      let line = sorted[0].text;
+      for (let i = 1; i < sorted.length; i += 1) {
+        const prev = sorted[i - 1];
+        const curr = sorted[i];
+        const avgH = Math.max(8, (prev.h + curr.h) / 2);
+        const gap = curr.x0 - prev.x1;
+        line += gap > avgH * 2.5 ? '   ' : ' ';
+        line += curr.text;
+      }
+      return line;
+    })
     .join('\n');
 }
 
@@ -811,11 +837,8 @@ export async function prepareOcrCanvases(
     flatCanvas.height = targetOcrH;
     const fCtx = flatCanvas.getContext('2d', { willReadFrequently: true });
     if (!fCtx) {
-      URL.revokeObjectURL(previewUrl);
-      alignedCanvas.width = 0;
-      alignedCanvas.height = 0;
-      colorCanvas.width = 0;
-      colorCanvas.height = 0;
+      revokeObjectUrls(previewUrl);
+      releaseCanvases(alignedCanvas, colorCanvas);
       throw new Error('Enhanced OCR canvas unavailable.');
     }
     fCtx.drawImage(alignedCanvas, 0, 0);
@@ -932,6 +955,17 @@ function getPaddleOcrWorker(): Worker {
     };
     paddleWorker.onerror = (event) => {
       const error = new Error(event.message || 'PaddleOCR worker crashed.');
+      for (const [jobId, job] of pendingPaddleJobs.entries()) {
+        pendingPaddleJobs.delete(jobId);
+        job.reject(error);
+      }
+      if (paddleWorker) {
+        paddleWorker.terminate();
+        paddleWorker = null;
+      }
+    };
+    paddleWorker.onmessageerror = () => {
+      const error = new Error('PaddleOCR worker message deserialization failed.');
       for (const [jobId, job] of pendingPaddleJobs.entries()) {
         pendingPaddleJobs.delete(jobId);
         job.reject(error);
@@ -1117,13 +1151,23 @@ export function runCanvasOcr(
 ): Promise<{ text: string; confidence: number }> {
   return enqueueOcrTask(async () => {
     try {
+      let paddleError: unknown = null;
       try {
         const paddle = await runPaddleCanvasRecognize(canvas, 'document', onProgress);
         if (paddle.text.trim().length > 0 || paddle.confidence > 0) {
           return { text: paddle.text, confidence: paddle.confidence };
         }
-      } catch {}
-      return await runTesseractCanvasOcr(canvas, onProgress);
+      } catch (err) {
+        paddleError = err;
+      }
+      try {
+        return await runTesseractCanvasOcr(canvas, onProgress);
+      } catch (tessError) {
+        if (paddleError instanceof Error) {
+          throw new Error(`PaddleOCR failed (${paddleError.message}); Tesseract fallback failed.`);
+        }
+        throw tessError;
+      }
     } finally {
       scheduleIdleWorkerRelease();
     }
@@ -1264,7 +1308,11 @@ async function runTesseractSmartDualPassOcr(
     const confidence = Math.round(res.data.confidence || 0);
     candidates.push({ text, confidence, usedPass, deskewDeg, engine: 'tesseract' });
     scores.push(scoreOcrCandidate(text, confidence));
-    return { text, confidence };
+    const totalChars = text.trim().length;
+    if (totalChars > 0) {
+      return { text, confidence, usedPass, deskewDeg, engine: 'tesseract' };
+    }
+    return { text, confidence, usedPass, deskewDeg, engine: 'tesseract' };
   };
 
   try {
@@ -1382,4 +1430,284 @@ export function runSmartDualPassOcr(
       scheduleIdleWorkerRelease();
     }
   });
+}
+
+export interface UniversalDocumentOcrResult {
+  text: string;
+  confidence: number;
+  source: 'pdf-text' | 'pdf-ocr' | 'pdf-hybrid' | 'image-ocr';
+  usedPass: string;
+  pageCount: number;
+  ocrPagesCount: number;
+}
+
+function reconstructPdfPageRows(
+  items: readonly unknown[],
+  viewport: { convertToViewportPoint: (x: number, y: number) => number[] }
+): string {
+  const words: Array<{ text: string; x0: number; x1: number; yMid: number; h: number }> = [];
+  for (const raw of items) {
+    if (!raw || typeof raw !== 'object' || !('str' in raw)) continue;
+    const item = raw as { str?: unknown; transform?: unknown; width?: unknown; height?: unknown };
+    if (typeof item.str !== 'string') continue;
+    const text = item.str.trim();
+    if (!text) continue;
+    const tx = Array.isArray(item.transform) ? item.transform : [];
+    if (tx.length < 6) continue;
+    const x = Number(tx[4]) || 0;
+    const y = Number(tx[5]) || 0;
+    const pt = viewport.convertToViewportPoint(x, y);
+    const vx = Number(pt[0]) || 0;
+    const vy = Number(pt[1]) || 0;
+    const fontH = Math.max(
+      6,
+      typeof item.height === 'number' && item.height > 0
+        ? item.height
+        : Math.max(Math.abs(Number(tx[0]) || 0), Math.abs(Number(tx[3]) || 0), 10)
+    );
+    const w = Math.max(4, typeof item.width === 'number' && item.width > 0 ? item.width : text.length * fontH * 0.5);
+    words.push({
+      text,
+      x0: vx,
+      x1: vx + w,
+      yMid: vy - fontH * 0.35,
+      h: fontH,
+    });
+  }
+
+  if (words.length === 0) return '';
+
+  words.sort((a, b) => a.yMid - b.yMid || a.x0 - b.x0);
+  const rows: Array<Array<(typeof words)[number]>> = [];
+
+  for (const word of words) {
+    let placed = false;
+    for (let i = rows.length - 1; i >= Math.max(0, rows.length - 4); i -= 1) {
+      const row = rows[i];
+      const refY = row.reduce((s, w) => s + w.yMid, 0) / row.length;
+      const refH = row.reduce((s, w) => s + w.h, 0) / row.length;
+      const tol = Math.max(4, Math.min(18, Math.max(refH, word.h) * 0.55));
+      if (Math.abs(word.yMid - refY) <= tol) {
+        row.push(word);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      rows.push([word]);
+    }
+  }
+
+  return rows
+    .map((row) => {
+      const sorted = row.sort((a, b) => a.x0 - b.x0);
+      let line = sorted[0].text;
+      for (let i = 1; i < sorted.length; i += 1) {
+        const prev = sorted[i - 1];
+        const curr = sorted[i];
+        const avgH = Math.max(6, (prev.h + curr.h) / 2);
+        const gap = curr.x0 - prev.x1;
+        line += gap > avgH * 2.2 ? '   ' : gap > avgH * 0.12 ? ' ' : '';
+        line += curr.text;
+      }
+      return line.trim();
+    })
+    .filter(Boolean)
+    .join('\n');
+}
+
+export async function extractDocumentTextFromFile(
+  file: File,
+  options: {
+    preferredMode?: 'auto' | 'receipt' | 'document';
+    maxPdfPages?: number;
+    onProgress?: OcrProgressCallback;
+  } = {}
+): Promise<UniversalDocumentOcrResult> {
+  const isPdf =
+    file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+
+  if (!isPdf) {
+    let colorCanvas: HTMLCanvasElement | null = null;
+    let flatCanvas: HTMLCanvasElement | null = null;
+    let sauvolaCanvas: HTMLCanvasElement | null = null;
+    let previewUrl = '';
+    let ocrPreviewUrl = '';
+    try {
+      const prepared = await prepareOcrCanvases(file, {
+        autoCrop: true,
+        autoDeskew: true,
+      });
+      colorCanvas = prepared.colorCanvas;
+      flatCanvas = prepared.flatCanvas;
+      sauvolaCanvas = prepared.sauvolaCanvas;
+      previewUrl = prepared.previewUrl;
+      ocrPreviewUrl = prepared.ocrPreviewUrl;
+
+      const ocrResult = await runSmartDualPassOcr(
+        prepared.flatCanvas,
+        prepared.sauvolaCanvas,
+        prepared.deskewDeg,
+        options.onProgress,
+        prepared.colorCanvas,
+        options.preferredMode ?? 'auto'
+      );
+
+      return {
+        text: ocrResult.text,
+        confidence: ocrResult.confidence,
+        source: 'image-ocr',
+        usedPass: ocrResult.usedPass,
+        pageCount: 1,
+        ocrPagesCount: 1,
+      };
+    } finally {
+      if (colorCanvas) {
+        colorCanvas.width = 0;
+        colorCanvas.height = 0;
+      }
+      if (flatCanvas) {
+        flatCanvas.width = 0;
+        flatCanvas.height = 0;
+      }
+      if (sauvolaCanvas) {
+        sauvolaCanvas.width = 0;
+        sauvolaCanvas.height = 0;
+      }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (ocrPreviewUrl) URL.revokeObjectURL(ocrPreviewUrl);
+    }
+  }
+
+  const pdfjs = await import('pdfjs-dist');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+    'pdfjs-dist/build/pdf.worker.min.mjs',
+    import.meta.url
+  ).toString();
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.byteLength === 0) {
+    throw new Error('The selected PDF file is empty.');
+  }
+
+  const loadingTask = pdfjs.getDocument({ data: bytes.slice() });
+  try {
+    const doc = await loadingTask.promise;
+    const totalPages = Math.min(doc.numPages, options.maxPdfPages ?? 8);
+    const pageTexts: string[] = [];
+    let nativePagesCount = 0;
+    let ocrPagesCount = 0;
+    let confSum = 0;
+    let lastUsedPass = 'pdf-text';
+
+    for (let pageNum = 1; pageNum <= totalPages; pageNum += 1) {
+      const page = await doc.getPage(pageNum);
+      const basePct = Math.round(((pageNum - 1) / Math.max(1, totalPages)) * 100);
+      const spanPct = Math.max(10, Math.round(100 / Math.max(1, totalPages)));
+      try {
+        const baseViewport = page.getViewport({ scale: 1 });
+        const textContent = await page.getTextContent();
+        const nativeText = reconstructPdfPageRows(textContent.items, baseViewport);
+
+        if (nativeText.replace(/\s+/g, '').length >= 25) {
+          pageTexts.push(nativeText);
+          nativePagesCount += 1;
+          confSum += 98;
+          options.onProgress?.(Math.min(99, basePct + spanPct), `Read PDF page ${pageNum}/${totalPages}`);
+          continue;
+        }
+
+        const ocrScale = 2.2;
+        const viewport = page.getViewport({ scale: ocrScale });
+        const colorCanvas = document.createElement('canvas');
+        const flatCanvas = document.createElement('canvas');
+        const sauvolaCanvas = document.createElement('canvas');
+        colorCanvas.width = Math.max(1, Math.round(viewport.width));
+        colorCanvas.height = Math.max(1, Math.round(viewport.height));
+        flatCanvas.width = colorCanvas.width;
+        flatCanvas.height = colorCanvas.height;
+        sauvolaCanvas.width = colorCanvas.width;
+        sauvolaCanvas.height = colorCanvas.height;
+
+        try {
+          const cCtx = colorCanvas.getContext('2d', { willReadFrequently: true });
+          const fCtx = flatCanvas.getContext('2d', { willReadFrequently: true });
+          const sCtx = sauvolaCanvas.getContext('2d', { willReadFrequently: true });
+          if (cCtx && fCtx && sCtx) {
+            cCtx.fillStyle = '#FFFFFF';
+            cCtx.fillRect(0, 0, colorCanvas.width, colorCanvas.height);
+            await page.render({ canvasContext: cCtx, viewport, canvas: colorCanvas }).promise;
+
+            fCtx.drawImage(colorCanvas, 0, 0);
+            const fData = fCtx.getImageData(0, 0, flatCanvas.width, flatCanvas.height);
+            if (!isPageMostlyUniformWhite(fData.data, flatCanvas.width, flatCanvas.height)) {
+              applyAdaptiveEnhance(fData.data, flatCanvas.width, flatCanvas.height, {
+                strokeHeal: 0.2,
+              });
+              fCtx.putImageData(fData, 0, 0);
+            }
+
+            sCtx.drawImage(colorCanvas, 0, 0);
+            const sData = sCtx.getImageData(0, 0, sauvolaCanvas.width, sauvolaCanvas.height);
+            applySauvolaBinarization(sData.data, sauvolaCanvas.width, sauvolaCanvas.height, 0.14, 0.024);
+            sCtx.putImageData(sData, 0, 0);
+
+            const ocrRes = await runSmartDualPassOcr(
+              flatCanvas,
+              sauvolaCanvas,
+              0,
+              options.onProgress
+                ? (pct, stage) =>
+                    options.onProgress?.(
+                      Math.min(99, basePct + Math.round((pct / 100) * spanPct)),
+                      `Page ${pageNum}/${totalPages}: ${stage}`
+                    )
+                : undefined,
+              colorCanvas,
+              options.preferredMode ?? 'document'
+            );
+
+            const mergedPageText =
+              ocrRes.text.trim().length >= nativeText.trim().length ? ocrRes.text.trim() : nativeText;
+            if (mergedPageText) {
+              pageTexts.push(mergedPageText);
+            }
+            ocrPagesCount += 1;
+            confSum += ocrRes.confidence;
+            lastUsedPass = ocrRes.usedPass;
+          }
+        } finally {
+          colorCanvas.width = 0;
+          colorCanvas.height = 0;
+          flatCanvas.width = 0;
+          flatCanvas.height = 0;
+          sauvolaCanvas.width = 0;
+          sauvolaCanvas.height = 0;
+        }
+      } finally {
+        page.cleanup();
+      }
+    }
+
+    const combinedText = pageTexts.join('\n\n').trim();
+    const countedPages = Math.max(1, nativePagesCount + ocrPagesCount);
+    const source: UniversalDocumentOcrResult['source'] =
+      ocrPagesCount === 0
+        ? 'pdf-text'
+        : nativePagesCount === 0
+          ? 'pdf-ocr'
+          : 'pdf-hybrid';
+
+    options.onProgress?.(100, 'Extraction complete');
+    return {
+      text: combinedText,
+      confidence: Math.round(confSum / countedPages),
+      source,
+      usedPass: lastUsedPass,
+      pageCount: doc.numPages,
+      ocrPagesCount,
+    };
+  } finally {
+    await loadingTask.destroy();
+  }
 }

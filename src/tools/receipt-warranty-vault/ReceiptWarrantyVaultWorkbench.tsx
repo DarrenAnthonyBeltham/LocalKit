@@ -84,7 +84,11 @@ export default function ReceiptWarrantyVaultWorkbench() {
   const [imageHeight, setImageHeight] = useState(0);
   const [fileName, setFileName] = useState('');
 
+  const [ocrEngine, setOcrEngine] = useState('');
+  const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
+  const [ocrPass, setOcrPass] = useState('');
   const [ocrBusy, setOcrBusy] = useState(false);
+  const [rescanningId, setRescanningId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -176,8 +180,11 @@ export default function ReceiptWarrantyVaultWorkbench() {
             const m = Math.max(0, Math.trunc(Number(warrantyMonths) || 0));
             if (m > 0) setExpiryDate(addMonthsLocalIso(detectedDate, m));
           }
+          setOcrEngine(ocrResult.engine ?? 'tesseract');
+          setOcrConfidence(Math.round(ocrResult.confidence));
+          setOcrPass(ocrResult.usedPass);
           setNotice(
-            `OCR auto-filled detected fields (${Math.round(ocrResult.confidence)}% confidence, ${ocrResult.usedPass}) — review before saving.`
+            `OCR auto-filled detected fields (${Math.round(ocrResult.confidence)}% confidence, ${ocrResult.engine ?? 'tesseract'}/${ocrResult.usedPass}) — review before saving.`
           );
         } catch {
           setNotice('Photo attached. Local OCR could not parse text; fill fields manually.');
@@ -232,6 +239,9 @@ export default function ReceiptWarrantyVaultWorkbench() {
       imageDataUrl,
       imageWidth,
       imageHeight,
+      ocrEngine: ocrEngine || undefined,
+      ocrConfidence: ocrConfidence ?? undefined,
+      ocrPass: ocrPass || undefined,
       updatedAt: new Date().toISOString(),
     };
     const saved: SavedRecord = {
@@ -279,6 +289,98 @@ export default function ReceiptWarrantyVaultWorkbench() {
       window.setTimeout(() => setNotice(''), 2500);
     } catch {
       setError('Failed to save sample receipt.');
+    }
+  }
+
+  async function handleRescanRecord(item: VaultReceiptRecord) {
+    if (!item.imageDataUrl) {
+      setError('No receipt image attached to re-scan.');
+      return;
+    }
+    setError('');
+    setNotice('');
+    setRescanningId(item.id);
+    let colorCanvas: HTMLCanvasElement | null = null;
+    let flatCanvas: HTMLCanvasElement | null = null;
+    let sauvolaCanvas: HTMLCanvasElement | null = null;
+    let previewUrl = '';
+    let ocrPreviewUrl = '';
+    try {
+      const res = await fetch(item.imageDataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], item.fileName || 'receipt.jpg', {
+        type: blob.type || 'image/jpeg',
+      });
+      const prepared = await prepareOcrCanvases(file, {
+        autoCrop: true,
+        autoDeskew: true,
+      });
+      colorCanvas = prepared.colorCanvas;
+      flatCanvas = prepared.flatCanvas;
+      sauvolaCanvas = prepared.sauvolaCanvas;
+      previewUrl = prepared.previewUrl;
+      ocrPreviewUrl = prepared.ocrPreviewUrl;
+
+      const ocrResult = await runSmartDualPassOcr(
+        prepared.flatCanvas,
+        prepared.sauvolaCanvas,
+        prepared.deskewDeg,
+        undefined,
+        prepared.colorCanvas,
+        'receipt'
+      );
+      const parsed = parseReceiptText(ocrResult.text);
+      const detectedDate = extractReceiptDate(ocrResult.text);
+      const itemsSum = parsed.items.reduce((sum, entry) => sum + entry.price, 0);
+      const detectedAmount = parsed.total ?? parsed.subtotal ?? (itemsSum > 0 ? itemsSum : null);
+
+      const updated: VaultReceiptRecord = {
+        ...item,
+        merchant:
+          parsed.title && parsed.title !== 'Scanned Receipt' ? parsed.title : item.merchant,
+        total: detectedAmount !== null && detectedAmount > 0 ? detectedAmount : item.total,
+        currency: parsed.currency || item.currency,
+        purchaseDate: detectedDate || item.purchaseDate,
+        expiryDate:
+          detectedDate && item.warrantyMonths > 0
+            ? addMonthsLocalIso(detectedDate, item.warrantyMonths)
+            : item.expiryDate,
+        ocrEngine: ocrResult.engine ?? 'tesseract',
+        ocrConfidence: Math.round(ocrResult.confidence),
+        ocrPass: ocrResult.usedPass,
+        updatedAt: new Date().toISOString(),
+      };
+
+      await saveRecord({
+        id: updated.id,
+        category: 'receipts',
+        name: updated.merchant,
+        updatedAt: updated.updatedAt,
+        payload: updated,
+      });
+      setRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+      if (previewItem?.id === updated.id) setPreviewItem(updated);
+      setNotice(
+        `Re-scanned ${updated.merchant} (${Math.round(ocrResult.confidence)}% confidence, ${updated.ocrEngine}/${updated.ocrPass}).`
+      );
+    } catch {
+      setError('Failed to re-scan receipt image locally.');
+    } finally {
+      if (colorCanvas) {
+        colorCanvas.width = 0;
+        colorCanvas.height = 0;
+      }
+      if (flatCanvas) {
+        flatCanvas.width = 0;
+        flatCanvas.height = 0;
+      }
+      if (sauvolaCanvas) {
+        sauvolaCanvas.width = 0;
+        sauvolaCanvas.height = 0;
+      }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (ocrPreviewUrl) URL.revokeObjectURL(ocrPreviewUrl);
+      setRescanningId(null);
     }
   }
 
@@ -635,6 +737,8 @@ export default function ReceiptWarrantyVaultWorkbench() {
                         <p className="font-mono text-[10px] text-zinc-500">
                           {item.purchaseDate} • {item.category}
                           {item.serialModel ? ` • ${item.serialModel}` : ''}
+                          {item.ocrEngine ? ` • ${item.ocrEngine}` : ''}
+                          {typeof item.ocrConfidence === 'number' ? ` ${item.ocrConfidence}%` : ''}
                         </p>
                       </div>
                     </div>
@@ -660,6 +764,18 @@ export default function ReceiptWarrantyVaultWorkbench() {
                       </span>
 
                       <div className="flex items-center gap-1.5">
+                        {item.imageDataUrl && (
+                          <button
+                            type="button"
+                            disabled={rescanningId === item.id}
+                            onClick={() => void handleRescanRecord(item)}
+                            aria-label={`Re-scan ${item.merchant}`}
+                            className="flex h-7 items-center gap-1 rounded border border-zinc-200/80 dark:border-zinc-800/80 px-2 font-mono text-[10px] text-zinc-600 dark:text-zinc-300 disabled:opacity-40"
+                          >
+                            <ScanText className={`h-3.5 w-3.5 ${rescanningId === item.id ? 'animate-pulse' : ''}`} />
+                            {rescanningId === item.id ? 'Scanning' : 'Re-scan'}
+                          </button>
+                        )}
                         {item.expiryDate && (
                           <button
                             type="button"
